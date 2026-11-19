@@ -1,4 +1,4 @@
-"""The command line: ``check`` (the default command), ``baseline``, ``explain``, ``plurals``.
+"""The command line: ``check`` (default), ``init``, ``baseline``, ``explain``, ``plurals``.
 
 Exit codes: 0 no finding that fails the check; 1 findings; 2 configuration or usage error;
 3 internal error, reported with the version and where to report it.
@@ -12,12 +12,12 @@ import os
 import shlex
 import sys
 import traceback
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from importlib import resources
 from pathlib import Path
 from typing import NamedTuple, TextIO
 
-from i18n_gates import __version__, baseline, config, fix, locales, plurals, rules, runner
+from i18n_gates import __version__, baseline, config, fix, init, locales, plurals, rules, runner
 from i18n_gates.gates import GATES, Project
 from i18n_gates.model import Finding
 from i18n_gates.report import REPORTERS, ReportOptions
@@ -25,7 +25,7 @@ from i18n_gates.rules import Severity
 
 OK, FINDINGS, USAGE, INTERNAL = 0, 1, 2, 3
 ISSUES_URL = "https://github.com/bakissalabs/i18n-gates/issues"
-COMMANDS = ("check", "baseline", "explain", "plurals")
+COMMANDS = ("check", "init", "baseline", "explain", "plurals")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -85,6 +85,16 @@ def _parser() -> argparse.ArgumentParser:
         help=f"file to write (default: {baseline.BASELINE_FILE} next to the configuration file)",
     )
 
+    init_command = commands.add_parser(
+        "init", help="detect the catalogs, write a commented configuration, then run check"
+    )
+    init_command.add_argument(
+        "root", nargs="?", type=Path, default=Path(), help="project folder (default: current)"
+    )
+    init_command.add_argument(
+        "--force", action="store_true", help=f"replace an existing {config.CONFIG_FILE}"
+    )
+
     explain = commands.add_parser("explain", help="show the documentation of a rule")
     explain.add_argument("rule", help="rule ID or slug, such as I001 or missing-key")
 
@@ -124,13 +134,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             reconfigure(errors="backslashreplace")
     try:
         options = _parser().parse_args(arguments)
-        if options.command == "explain":
-            return _explain(options.rule)
-        if options.command == "plurals":
-            return _plurals(options.locale)
-        if options.command == "baseline":
-            return _baseline(options)
-        return _check(options)
+        return _COMMANDS.get(options.command, _check)(options)
     except SystemExit as exit_:
         return exit_.code if isinstance(exit_.code, int) else USAGE
     except Exception:  # noqa: BLE001 - the last resort turns any bug into exit code 3
@@ -297,6 +301,15 @@ def _count(count: int, noun: str) -> str:
     return f"{count} {noun}{'' if count == 1 else 's'}"
 
 
+def _init(root: Path, *, force: bool) -> int:
+    try:
+        path = init.run(root, force=force, out=sys.stdout)
+    except init.InitError as error:
+        sys.stderr.write(f"i18n-gates: error: {error}\n")
+        return USAGE
+    return _check(_parser().parse_args(["check", "--config", str(path)]))
+
+
 def _gate_names(value: str | None) -> list[str] | None:
     if value is None:
         return None
@@ -391,3 +404,12 @@ def describe_plurals(locale: str, found: plurals.PluralRules) -> str:
         )
     )
     return "\n".join(lines) + "\n"
+
+
+#: The command each subcommand runs; ``check`` is the default.
+_COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
+    "init": lambda options: _init(options.root, force=options.force),
+    "baseline": _baseline,
+    "explain": lambda options: _explain(options.rule),
+    "plurals": lambda options: _plurals(options.locale),
+}

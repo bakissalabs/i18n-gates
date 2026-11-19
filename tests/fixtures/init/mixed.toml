@@ -1,0 +1,52 @@
+# i18n-gates configuration, written by `i18n-gates init` from the catalogs it found:
+# review it, then run `i18n-gates check`. Every key is described by the JSON schema,
+# https://github.com/bakissalabs/i18n-gates/blob/main/schema/i18n-gates.schema.json
+# and every rule by `i18n-gates explain <ID>`, or at
+# https://github.com/bakissalabs/i18n-gates/tree/main/docs/rules
+version = 1
+
+[i18n]
+# Read from the sourceLanguage of ios/App/Localizable.xcstrings.
+source-locale = "en"
+
+# Android string resources: values/ holds the source locale, values-<locale>/ each translation;
+# other folders (values-night…) are left out. Locales: en, fr.
+[[i18n.surfaces]]
+name = "android"
+format = "android-strings"
+files = "android/app/src/main/res/values{android}/strings.xml"
+
+# A String Catalog (Xcode 15 and later): every locale in one file. Locales: en, fr.
+[[i18n.surfaces]]
+name = "ios"
+format = "xcstrings"
+files = "ios/App/Localizable.xcstrings"
+
+# JSON message bundles, one file per locale. Locales: en, fr.
+[[i18n.surfaces]]
+name = "web"
+format = "json"
+files = "web/messages/{locale}.json"
+# The values hold ICU arguments, such as {name}.
+placeholders = "icu"
+
+# The gates below are off until you uncomment them.
+#
+# constants: values that must be identical across the languages of the codebase,
+# such as error codes (Go, Swift, Kotlin, TypeScript, JavaScript, Dart).
+# [[constants.sets]]
+# name = "error-codes"
+# sources = [
+#   { name = "backend", files = "backend/errors/*.go" },
+#   { name = "ios", files = "ios/App/ServerError.swift" },
+# ]
+#
+# a11y: SwiftUI and Compose patterns that break large text or screen readers.
+# Found Compose code in android/app/src/main/java/com/acme/ui and SwiftUI code in ios/App.
+# [a11y]
+# compose = "android/app/src/main/java/com/acme/ui"
+# swiftui = "ios/App"
+#
+# The severity of a rule, by ID: "error", "warn" or "off".
+# [rules]
+# I402 = "warn"

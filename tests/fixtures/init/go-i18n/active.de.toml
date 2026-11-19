@@ -1,0 +1,8 @@
+[PersonCats]
+hash = "sha1-6a65d17f53981a3657db1897630e9cb069053ea8"
+one = "{{.Name}} hat {{.Count}} Katze."
+other = "{{.Name}} hat {{.Count}} Katzen."
+
+[HelloPerson]
+hash = "sha1-5b49bfdad81fedaeefb224b0ffc2acc58b09cff5"
+other = "Hallo {{.Name}}"

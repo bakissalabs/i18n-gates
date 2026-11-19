@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Acme</string>
+    <string name="greeting">Hello %1$s</string>
+    <string name="discount">%1$d%% off</string>
+    <plurals name="files">
+        <item quantity="one">One file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+</resources>

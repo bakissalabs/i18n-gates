@@ -1,0 +1,5 @@
+{
+  "@@locale": "de",
+  "helloWorld": "Hallo Welt!",
+  "nWombats": "{count, plural, =0{keine Wombats} =1{1 Wombat} one{{count} Wombat} other{{count} Wombats}}"
+}

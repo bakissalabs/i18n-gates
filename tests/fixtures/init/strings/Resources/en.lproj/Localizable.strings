@@ -1,0 +1,8 @@
+/* Checkout button */
+"cart.checkout" = "Check out";
+
+/* Greets the user by name */
+"cart.greeting" = "Hello, %@!";
+
+/* Title of the cart screen */
+"cart.title" = "Cart";

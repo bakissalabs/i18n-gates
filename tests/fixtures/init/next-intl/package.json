@@ -1,0 +1,4 @@
+{
+  "name": "shop",
+  "dependencies": {"next-intl": "4.3.0"}
+}

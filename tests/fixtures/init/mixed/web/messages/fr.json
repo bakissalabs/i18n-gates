@@ -1,0 +1,7 @@
+{
+  "cart": {
+    "items": "{count, plural, one {# article} many {# d'articles} other {# articles}}",
+    "open": "Ouvrir {app}"
+  },
+  "title": "Votre panier"
+}
