@@ -35,7 +35,16 @@ from typing import NoReturn
 from xml.parsers import expat
 
 from i18n_gates.formats import ParseError, SourceFile, _expat
-from i18n_gates.model import PLURAL_CATEGORIES, Catalog, Finding, Location, Message, PluralFamily
+from i18n_gates.model import (
+    PLURAL_CATEGORIES,
+    Catalog,
+    Finding,
+    Location,
+    Message,
+    PluralFamily,
+    make_location,
+    make_message,
+)
 
 _TOOLS_IGNORE = "http://schemas.android.com/tools ignore"
 _IGNORED_BY = frozenset({"missingtranslation", "all"})
@@ -88,10 +97,11 @@ class _Text:
     def message(self, key: str, *, formatted: bool) -> Message | None:
         """The message this text holds, or ``None`` when it is a reference to a resource."""
         raw = "".join(self.pieces)
-        if _REFERENCE.fullmatch(raw.strip(_SPACES)):
+        stripped = raw.strip(_SPACES)
+        if stripped.startswith(("@", "?")) and _REFERENCE.fullmatch(stripped):
             return None
         where = self.value_location or self.start or self.location
-        return Message(key, _decode(raw), self.location, where, formatted)
+        return make_message((key, _decode(raw), self.location, where, formatted, None))
 
 
 @dataclass(slots=True)
@@ -156,7 +166,8 @@ class _Parser:
 
     def _here(self) -> Location:
         line = self._expat.CurrentLineNumber
-        return Location(self.path, line, self._column(line, self._expat.CurrentColumnNumber))
+        column = self._expat.CurrentColumnNumber
+        return make_location((self.path, line, column if line == 1 and self.bom else column + 1))
 
     def _prolog(self, data: str) -> None:
         self._prolog_end = _end_of(
@@ -220,13 +231,16 @@ class _Parser:
         if text.value_location is None:
             line = self._expat.CurrentLineNumber
             column = self._column(line, self._expat.CurrentColumnNumber)
+            start = make_location((self.path, line, column))
             if text.start is None:
-                text.start = Location(self.path, line, column)
+                text.start = start
             # Expat hands every line break as data of its own: what is skipped is on this line.
             skipped = len(data) - len(data.lstrip(_SPACES))
             if skipped < len(data):
                 skipped += data[skipped] == '"'
-                text.value_location = Location(self.path, line, column + skipped)
+                text.value_location = (
+                    make_location((self.path, line, column + skipped)) if skipped else start
+                )
         text.pieces.append(data)
 
 
@@ -246,6 +260,8 @@ def _display(name: str) -> str:
 
 def _ignores_missing(attributes: dict[str, str]) -> bool:
     """Whether ``tools:ignore`` silences lint's MissingTranslation check."""
+    if _TOOLS_IGNORE not in attributes:
+        return False
     ids = {part.strip().lower() for part in attributes.get(_TOOLS_IGNORE, "").split(",")}
     return not ids.isdisjoint(_IGNORED_BY)
 

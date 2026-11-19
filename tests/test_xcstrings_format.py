@@ -530,6 +530,16 @@ def test_plural_forms_keep_cldr_order_and_their_positions() -> None:
     )
 
 
+def test_a_form_with_more_than_its_unit_reads_the_same() -> None:
+    one: Json = {"stringUnit": {"state": "translated", "value": "%lld article", "x": 1}, "y": 2}
+    forms = {"one": one, **plural(other="%lld articles")["variations"]["plural"]}
+    text = document({"%lld items": {"localizations": {"fr": {"variations": {"plural": forms}}}}})
+    fr = read_text(text)["fr"]
+    assert fr.findings == []
+    form = fr.families["%lld items"].forms["one"]
+    assert (form.value, form.value_location) == ("%lld article", inside(text, "%lld article"))
+
+
 def test_device_variants() -> None:
     text = document(
         {

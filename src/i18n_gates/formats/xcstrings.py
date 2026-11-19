@@ -43,11 +43,21 @@ from __future__ import annotations
 import functools
 import re
 from dataclasses import dataclass
+from operator import itemgetter
 from typing import NoReturn
 
 from i18n_gates import jsonpos, locales
 from i18n_gates.formats import ParseError, SourceFile, apple, json
-from i18n_gates.model import PLURAL_CATEGORIES, Catalog, Finding, Location, Message, PluralFamily
+from i18n_gates.model import (
+    PLURAL_CATEGORIES,
+    Catalog,
+    Finding,
+    Location,
+    Message,
+    PluralFamily,
+    make_location,
+    make_message,
+)
 
 #: The rule this module reports besides G001 and I004, which every reader reports.
 RULES = ("I403",)
@@ -66,6 +76,7 @@ _Node = tuple[jsonpos.JsonValue, int]
 _State = tuple[int, str] | None
 # Every localization names its locale: each distinct code is normalized once.
 _normalize = functools.cache(locales.normalize)
+_NAME = itemgetter(0)
 
 
 def read(source: SourceFile) -> list[Catalog]:
@@ -163,14 +174,16 @@ class _Reader:
 
     def location(self, offset: int, *, inside: bool = False) -> Location:
         """The location of an offset; ``inside`` moves past the opening quote of a string."""
-        line, column = self.document.position(offset + inside)
-        return Location(self.path, line, column)
+        return make_location((self.path, *self.document.position(offset + inside)))
 
     def unique(
         self, node: jsonpos.JsonObject, catalog: Catalog, prefix: str, key: str | None
     ) -> _Members:
         """The members of an object by name, the first of each; the others are I004."""
-        members: _Members = {}
+        members: _Members = dict(zip(map(_NAME, node), node, strict=True))
+        if len(members) == len(node):
+            return members  # no member written twice: the common case, built at C speed
+        members = {}
         for member in node:
             name = member[0]
             first = members.get(name)
@@ -314,6 +327,14 @@ class _Reader:
         self, catalog: Catalog, key: str, localization: jsonpos.JsonMember
     ) -> list[_Built] | None:
         code, code_at, node, node_at = localization
+        simple = _simple_unit(node)
+        if simple is not None:
+            # A lone stringUnit, as most localizations are: read without the general walk.
+            value, value_at, state = simple
+            path, position = self.path, self.document.position
+            where = make_location((path, *position(code_at)))
+            value_where = make_location((path, *position(value_at + 1)))
+            return [_Built(make_message((key, value, where, value_where, True, None)), None, state)]
         reader = _Localization(self, catalog, key, f"localizations.{code}")
         try:
             return reader.read(node, node_at, code_at)
@@ -540,20 +561,24 @@ class _Localization:
                     f"{', '.join(PLURAL_CATEGORIES)}",
                     category_at,
                 )
-            form_path = f"{path}.{category}"
-            unit = self._object(value, value_at, form_path).get("stringUnit")
-            if unit is None:
-                self._fail(f"{form_path} has no stringUnit", value_at)
-            text, text_at, form_state = self._unit(unit[2], unit[3], f"{form_path}.stringUnit")
+            simple = _simple_unit(value)
+            if simple is not None:
+                text, text_at, form_state = simple
+            else:
+                form_path = f"{path}.{category}"
+                unit = self._object(value, value_at, form_path).get("stringUnit")
+                if unit is None:
+                    self._fail(f"{form_path} has no stringUnit", value_at)
+                text, text_at, form_state = self._unit(unit[2], unit[3], f"{form_path}.stringUnit")
             if substitution is not None:
                 text = _compile_arg(text, substitution.arg)
-            forms[category] = Message(
-                f"{key}.{category}",
-                text,
-                reader.location(category_at),
-                reader.location(text_at, inside=True),
+            where_written = reader.location(category_at)
+            value_where = reader.location(text_at, inside=True)
+            forms[category] = make_message(
+                (f"{key}.{category}", text, where_written, value_where, True, None)
             )
-            state = _first(state, form_state)
+            if form_state is not None:
+                state = _first(state, form_state)
         ordered = {category: forms[category] for category in PLURAL_CATEGORIES if category in forms}
         return PluralFamily(key, ordered, reader.location(where)), state
 
@@ -578,6 +603,37 @@ class _Localization:
 
     def _add(self, entry: Message | PluralFamily, base: str | None, state: _State) -> None:
         self.built.append(_Built(entry, base, state))
+
+
+def _simple_unit(node: jsonpos.JsonValue) -> tuple[str, int, _State] | None:
+    """The value, offset and flagged state of a localization that is a lone ``stringUnit``.
+
+    The unit holds a string ``value`` and maybe a string ``state``, each written once; any
+    other shape is ``None``, left to the general reading, which reports what is wrong.
+    """
+    if not isinstance(node, jsonpos.JsonObject) or len(node) != 1:
+        return None
+    name, _name_at, unit, _unit_at = node[0]
+    if name != "stringUnit" or not isinstance(unit, jsonpos.JsonObject):
+        return None
+    value: str | None = None
+    value_at = 0
+    state: _State = None
+    seen_state = False
+    for field, _field_at, content, content_at in unit:
+        if not isinstance(content, str):
+            return None
+        if field == "value" and value is None:
+            value, value_at = content, content_at
+        elif field == "state" and not seen_state:
+            seen_state = True
+            if content in _FLAGGED:
+                state = (content_at, content)
+        else:
+            return None
+    if value is None:
+        return None
+    return value, value_at, state
 
 
 def _compile_arg(value: str, arg: str) -> str:

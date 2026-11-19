@@ -6,6 +6,7 @@ found but not declared), I006 partial namespaces. I004 duplicates are found whil
 
 from __future__ import annotations
 
+import operator
 from collections.abc import Iterator
 
 from i18n_gates import config, files, locales
@@ -18,6 +19,7 @@ RULES = ("G001", "G002", "I001", "I002", "I003", "I004", "I005", "I006")
 
 #: How many missing keys an I006 message names before eliding the rest.
 _NAMED_KEYS = 3
+_VALUE = operator.itemgetter(1)
 
 
 def check(surface: Surface) -> Iterator[Finding]:
@@ -126,6 +128,8 @@ def _empty_values(surface: Surface) -> Iterator[Finding]:
         messages = list(catalog.messages.values())
         for family in catalog.families.values():
             messages.extend(family.forms.values())
+        if "" not in map(str.strip, map(_VALUE, messages)):
+            continue  # no blank value: tested at C speed, the common case
         for message in messages:
             if not message.value.strip():
                 yield Finding(

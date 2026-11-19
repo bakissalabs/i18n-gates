@@ -19,7 +19,8 @@ import json
 import re
 from bisect import bisect_right
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, NamedTuple, TypeAlias
+from functools import partial
+from typing import TYPE_CHECKING, Any, NamedTuple, TypeAlias, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,6 +37,11 @@ class Position(NamedTuple):
 
     line: int
     column: int
+
+
+# ``Position(line, column)`` from a ``(line, column)`` tuple, without the Python ``__new__`` of
+# the class: readers ask for a position or two per value.
+_new_position = cast("Callable[[tuple[int, int]], Position]", partial(tuple.__new__, Position))
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,7 +113,7 @@ class Document:
         line_starts = self._line_starts
         if line_starts is not None:
             line = bisect_right(line_starts, offset)
-            return Position(line, offset - line_starts[line - 1] + 1)
+            return _new_position((line, offset - line_starts[line - 1] + 1))
         last, line, start = self._cursor
         text = self.text
         if offset >= last:
@@ -121,7 +127,7 @@ class Document:
                 line -= breaks
                 start = text.rfind("\n", 0, offset) + 1
         self._cursor = (offset, line, start)
-        return Position(line, offset - start + 1)
+        return _new_position((line, offset - start + 1))
 
 
 class JsonError(ValueError):

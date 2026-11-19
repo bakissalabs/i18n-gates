@@ -23,16 +23,18 @@ from i18n_gates.placeholders import Parsed, Placeholder
 # Quantifiers are possessive where giving back a digit or a flag can never let the rest match:
 # a long run of digits then costs one pass, not a square. `%%` and `%#@name@` come first, so
 # that neither reads as a specifier with a `%` or `#` in it.
-_SPECIFIER = re.compile(
+_PATTERN = (
     r"%%"
     r"|%(?:(?P<variable_index>[0-9]++)\$)?#@(?P<variable>[^\s%@]++)@"
     r"|%(?:(?P<index>[0-9]++)\$)?[-+ #0']*+"
     r"(?P<width>[0-9]++|\*(?:[0-9]++\$)?+)?+"
     r"(?:\.(?P<precision>\*(?:[0-9]++\$)?+|[0-9]*+))?+"
     r"(?P<length>hh|h|ll|l|q|L|z|t|j)?"
-    r"(?P<conversion>[@diuxXoOfFeEgGcCsSpaADU])",
-    re.ASCII,
+    r"(?P<conversion>[@diuxXoOfFeEgGcCsSpaADU])"
 )
+_SPECIFIER = re.compile(_PATTERN, re.ASCII)
+# The same pattern without its groups, which findall then returns whole matches of.
+_WRITTEN = re.compile(re.sub(r"\(\?P<\w+>", "(?:", _PATTERN), re.ASCII)
 
 # Synonyms that read the same argument: `q` (quad) is `ll`, and the uppercase forms below only
 # change the rendering, or are deprecated spellings of their lowercase.
@@ -53,6 +55,15 @@ _CONVERSIONS = {
 def _index(digits: str) -> str:
     """An explicit index as tokens spell it, without leading zeros."""
     return digits.lstrip("0") or "0"
+
+
+def specifiers(text: str) -> list[str]:
+    """The specifiers of a value as written, in order, ``%%`` included.
+
+    :func:`parse` reads nothing else: two values with the same specifiers have the same
+    placeholders, offsets aside, and the same issues, wording and offsets aside.
+    """
+    return _WRITTEN.findall(text)
 
 
 def parse(text: str) -> Parsed:
