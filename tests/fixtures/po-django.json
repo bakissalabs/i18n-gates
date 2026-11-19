@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "i18n-gates",
+    "version": "0.1.0.dev0"
+  },
+  "summary": {
+    "errors": 3,
+    "warnings": 2
+  },
+  "findings": [
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "django/conf/locale/en/LC_MESSAGES/django.po",
+      "line": 72,
+      "column": 1,
+      "message": "\"Task|Ready\" is missing from ar (django/conf/locale/ar/LC_MESSAGES/django.po)",
+      "surface": "django",
+      "locale": "ar",
+      "key": "Task|Ready",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "django/conf/locale/fr/LC_MESSAGES/django.po",
+      "line": 31,
+      "column": 9,
+      "message": "\"Enter a valid date/time.\" is 1.7\u00d7 its source (40 characters for 24): check that it fits on screen",
+      "surface": "django",
+      "locale": "fr",
+      "key": "Enter a valid date/time.",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I404",
+      "slug": "edge-whitespace",
+      "severity": "warning",
+      "path": "django/conf/locale/pl/LC_MESSAGES/django.po",
+      "line": 63,
+      "column": 9,
+      "message": "\"Enter a valid %(protocol)s address.\" ends with \" \" where its source ends with \"\": a trace of concatenation",
+      "surface": "django",
+      "locale": "pl",
+      "key": "Enter a valid %(protocol)s address.",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I404.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "django/conf/locale/pt_BR/LC_MESSAGES/django.po",
+      "line": 79,
+      "column": 1,
+      "message": "\"Ensure that there are no more than %(max)s digit in total.\" has [one, other, msgstr[2]]; pt-BR needs [one, many, other] (CLDR 49): add many; remove msgstr[2], never selected in pt-BR",
+      "surface": "django",
+      "locale": "pt-BR",
+      "key": "Ensure that there are no more than %(max)s digit in total.",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "django/conf/locale/pt_BR/LC_MESSAGES/django.po",
+      "line": 86,
+      "column": 1,
+      "message": "\"Ensure this value has at least %(limit_value)d character (it has %(show_value)d).\" has [one, other, msgstr[2]]; pt-BR needs [one, many, other] (CLDR 49): add many; remove msgstr[2], never selected in pt-BR",
+      "surface": "django",
+      "locale": "pt-BR",
+      "key": "Ensure this value has at least %(limit_value)d character (it has %(show_value)d).",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    }
+  ]
+}

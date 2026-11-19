@@ -1,0 +1,9 @@
+version = 1
+
+[i18n]
+source-locale = "en"
+
+[[i18n.surfaces]]
+name = "django"
+format = "po"
+files = "django/conf/locale/{locale}/LC_MESSAGES/django.po"

@@ -114,6 +114,11 @@ def test_lookup_finds_syntaxes_and_dialects() -> None:
         lookup("nothing")
 
 
+def test_a_syntax_without_a_module_cannot_load() -> None:
+    with pytest.raises(LookupError, match="has no reader"):
+        Syntax("later", None, "not yet").load()
+
+
 def test_the_loader_tells_the_reader_which_file_is_the_source(tmp_path: Path) -> None:
     check(tmp_path, {"en.po": ["a\t-\tA"], "fr.po": ["a\t-\tB"]})
     assert sorted(SEEN) == [("en.po", True), ("fr.po", False)]
@@ -238,3 +243,13 @@ def test_a_plain_translation_of_a_plural_source_is_its_other_form(
     assert found == [
         'fr.po:1:1 I201 "n" has [other]; fr needs [one, many, other] (CLDR 49): add one, many'
     ]
+
+
+def test_without_a_source_catalog_plain_messages_stay_plain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(
+        FORMATS, "po", Format("po", reader="stand_in_format:read", plain_is_other=True)
+    )
+    found = check(tmp_path, {"fr.po": ["n\t-\tFichiers"]})
+    assert found == ['i18n-gates.toml G002 surface "app": no catalog for the source locale en']

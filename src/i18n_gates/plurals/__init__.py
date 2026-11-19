@@ -48,8 +48,8 @@ class Category:
     def integer_samples(self) -> tuple[int, ...]:
         """The integer samples, ranges expanded and compact forms written out, in CLDR order."""
         samples: list[int] = []
-        for item in self.integers.split(","):
-            item = item.strip()
+        for written in self.integers.split(","):
+            item = written.strip()
             if not item or item == _AND_SO_ON:
                 continue
             low, _, high = item.partition("~")

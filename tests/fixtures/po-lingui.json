@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "i18n-gates",
+    "version": "0.1.0.dev0"
+  },
+  "summary": {
+    "errors": 1,
+    "warnings": 1
+  },
+  "findings": [
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "src/locales/es.po",
+      "line": 20,
+      "column": 9,
+      "message": "\"{count, plural, one {# developer} other {# developers}}\": plural {count} has [one, other]; es needs [one, many, other] (CLDR 49): add many",
+      "surface": "web",
+      "locale": "es",
+      "key": "{count, plural, one {# developer} other {# developers}}",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "src/locales/es.po",
+      "line": 64,
+      "column": 9,
+      "message": "\"Translation Demo\" is 1.7\u00d7 its source (26 characters for 16): check that it fits on screen",
+      "surface": "web",
+      "locale": "es",
+      "key": "Translation Demo",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    }
+  ]
+}

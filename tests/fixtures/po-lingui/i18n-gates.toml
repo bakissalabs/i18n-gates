@@ -1,0 +1,10 @@
+version = 1
+
+[i18n]
+source-locale = "en"
+
+[[i18n.surfaces]]
+name = "web"
+format = "po"
+placeholders = "icu"
+files = "src/locales/{locale}.po"

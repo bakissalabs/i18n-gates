@@ -1,8 +1,9 @@
 """Placeholders: every translation passes the arguments of its source, and only those.
 
 I101 an invented argument, I102 a lost one, and the defects of the syntax itself: I103 invalid
-ICU, I104 an unbalanced Go template, I105 a bare ``%`` in an Android format string, I106 an
-ICU apostrophe that quotes an argument out, I202 an ICU plural or select without ``other``.
+ICU, I104 an unbalanced Go template, I105 a format string its runtime refuses (a bare ``%`` in
+an Android string, a C directive, Python ``%`` or ``{}`` formatting), I106 an ICU apostrophe
+that quotes an argument out, I202 an ICU plural or select without ``other``.
 
 A translation may drop an argument only in a plural form: Polish writes the number in its
 ``few`` form where English says "Last day" in ``one``. A plural family therefore compares the

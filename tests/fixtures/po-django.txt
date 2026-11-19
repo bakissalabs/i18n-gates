@@ -1,0 +1,7 @@
+django/conf/locale/en/LC_MESSAGES/django.po:72:1  error  I001  "Task|Ready" is missing from ar (django/conf/locale/ar/LC_MESSAGES/django.po)
+django/conf/locale/fr/LC_MESSAGES/django.po:31:9  warning  I401  "Enter a valid date/time." is 1.7× its source (40 characters for 24): check that it fits on screen
+django/conf/locale/pl/LC_MESSAGES/django.po:63:9  warning  I404  "Enter a valid %(protocol)s address." ends with " " where its source ends with "": a trace of concatenation
+django/conf/locale/pt_BR/LC_MESSAGES/django.po:79:1  error  I201  "Ensure that there are no more than %(max)s digit in total." has [one, other, msgstr[2]]; pt-BR needs [one, many, other] (CLDR 49): add many; remove msgstr[2], never selected in pt-BR
+django/conf/locale/pt_BR/LC_MESSAGES/django.po:86:1  error  I201  "Ensure this value has at least %(limit_value)d character (it has %(show_value)d)." has [one, other, msgstr[2]]; pt-BR needs [one, many, other] (CLDR 49): add many; remove msgstr[2], never selected in pt-BR
+
+Found 3 errors and 2 warnings.
