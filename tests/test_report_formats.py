@@ -10,10 +10,12 @@ diff.
 from __future__ import annotations
 
 import dataclasses
+import io
 import json
 import os
 import re
 import string
+import sys
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from functools import cache
@@ -482,3 +484,22 @@ def test_junit_without_finding_is_one_passing_test() -> None:
     assert cases[0].findall("failure") == []
     assert root.get("failures") == "0"
     assert root.get("tests") == "1"
+
+
+def test_github_output_is_utf8_whatever_the_console(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "i18n-gates.toml").write_text(
+        'version = 1\n[i18n]\nsource-locale = "en"\n'
+        '[[i18n.surfaces]]\nname = "web"\nformat = "json"\nfiles = "{locale}.json"\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "en.json").write_text('{"café": "Café", "b": "B"}', encoding="utf-8")
+    (tmp_path / "fr.json").write_text('{"b": "B"}', encoding="utf-8")
+    raw = io.BytesIO()
+    console = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
+    monkeypatch.setattr(sys, "stdout", console)
+    code = cli.main(["check", "--config", str(tmp_path / "i18n-gates.toml"), "--format", "github"])
+    console.flush()
+    assert code == cli.FINDINGS
+    assert '"café" is missing' in raw.getvalue().decode("utf-8")

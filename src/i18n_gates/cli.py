@@ -252,6 +252,11 @@ def _check(options: argparse.Namespace) -> int:
     report = REPORTERS[options.format](
         findings, ReportOptions(version=__version__, color=color_enabled(sys.stdout))
     )
+    if options.format == "github":
+        # The runner reads workflow commands as UTF-8, whatever the console code page.
+        reconfigure = getattr(sys.stdout, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8")
     sys.stdout.write(report)
     failing = {Severity.ERROR, Severity.WARNING} if options.strict else {Severity.ERROR}
     return FINDINGS if any(finding.severity in failing for finding in findings) else OK
