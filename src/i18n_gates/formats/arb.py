@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from i18n_gates import files, jsonpos, locales
 from i18n_gates.formats import ParseError, SourceFile
-from i18n_gates.model import Catalog, Finding, Location, Message
+from i18n_gates.model import Catalog, Finding, Message
 from i18n_gates.placeholders import flutter_icu
 
 #: The dialect of every message: ICU with literal apostrophes.
@@ -76,10 +76,8 @@ class _Reader:
     def __init__(self, catalog: Catalog, document: jsonpos.Document) -> None:
         self.catalog = catalog
         self.document = document
-
-    def location(self, offset: int) -> Location:
-        line, column = self.document.position(offset)
-        return Location(self.catalog.path, line, column)
+        #: The location of an offset of the document.
+        self.location = document.locator(catalog.path)
 
     def unique(
         self, node: jsonpos.JsonObject, owner: str | None = None, within: str = ""

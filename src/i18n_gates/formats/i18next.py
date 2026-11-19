@@ -68,10 +68,8 @@ class _Reader:
     def __init__(self, catalog: Catalog, document: jsonpos.Document) -> None:
         self.catalog = catalog
         self.document = document
-
-    def location(self, offset: int) -> Location:
-        line, column = self.document.position(offset)
-        return Location(self.catalog.path, line, column)
+        #: The location of an offset of the document.
+        self.location = document.locator(catalog.path)
 
     def object(self, node: jsonpos.JsonObject, prefix: str) -> None:
         seen: dict[str, int | None] = {}

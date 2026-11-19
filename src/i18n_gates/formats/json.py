@@ -8,9 +8,14 @@ silently replaced by its last value.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from i18n_gates import files, jsonpos
 from i18n_gates.formats import ParseError, SourceFile
-from i18n_gates.model import Catalog, Finding, Location, make_location, make_message
+from i18n_gates.model import Catalog, Finding, Location, make_message
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 def read(source: SourceFile) -> list[Catalog]:
@@ -25,7 +30,7 @@ def read(source: SourceFile) -> list[Catalog]:
             f"a catalog is a JSON object, not {jsonpos.kind(root)}", position.line, position.column
         )
     catalog = Catalog(source.path, source.locale)
-    _flatten(root, "", catalog, document)
+    _flatten(root, "", catalog, document.locator(source.path))
     return [catalog]
 
 
@@ -40,23 +45,20 @@ def parse(data: bytes) -> jsonpos.Document:
 
 
 def _flatten(
-    node: jsonpos.JsonObject, prefix: str, catalog: Catalog, document: jsonpos.Document
+    node: jsonpos.JsonObject, prefix: str, catalog: Catalog, locate: Callable[[int], Location]
 ) -> None:
-    path = catalog.path
-    position = document.position
     messages = catalog.messages
-    seen: dict[str, int] = {}
+    seen: dict[str, int | None] = {}
     for name, name_at, value, value_at in node:
         key = f"{prefix}.{name}" if prefix else name
-        line, column = position(name_at)
-        where = make_location((path, line, column))
+        where = locate(name_at)
         # A runtime keeps one of two members with the same name, so the other one is lost
         # whatever it holds; only the first is read, to report each loss once.
         first_line = seen.get(name)
         if first_line is not None:
             _duplicate(catalog, key, where, first_line)
             continue
-        seen[name] = line
+        seen[name] = where.line
         if isinstance(value, str):
             existing = messages.get(key)
             if existing is not None:
@@ -64,16 +66,16 @@ def _flatten(
                 _duplicate(catalog, key, where, existing.location.line)
                 continue
             # The value starts past its opening quote; an empty one where its text would.
-            value_where = make_location((path, *position(value_at + 1)))
+            value_where = locate(value_at + 1)
             messages[key] = make_message((key, value, where, value_where, True, None))
         elif isinstance(value, jsonpos.JsonObject):
-            _flatten(value, key, catalog, document)
+            _flatten(value, key, catalog, locate)
         else:
             catalog.findings.append(
                 Finding(
                     "G001",
                     f'"{key}" is {jsonpos.kind(value)}; a value is a string or an object',
-                    Location(path, *position(value_at)),
+                    locate(value_at),
                     locale=catalog.locale,
                     key=key,
                 )

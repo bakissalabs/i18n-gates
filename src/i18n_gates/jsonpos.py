@@ -22,6 +22,8 @@ from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Any, NamedTuple, TypeAlias, cast
 
+from i18n_gates.model import Location, make_location
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -128,6 +130,42 @@ class Document:
                 start = text.rfind("\n", 0, offset) + 1
         self._cursor = (offset, line, start)
         return _new_position((line, offset - start + 1))
+
+    def locator(self, path: str) -> Callable[[int], Location]:
+        """A function from an offset of the text to its location in the file at ``path``.
+
+        It does what :meth:`position` does with a cursor of its own, and builds the location
+        in the same call: a reader asks for one or two per value.
+        """
+        line_starts = self._line_starts
+        if line_starts is not None:
+            starts = line_starts
+            line_of = partial(bisect_right, starts)
+
+            def indexed(offset: int) -> Location:
+                line = line_of(offset)
+                return make_location((path, line, offset - starts[line - 1] + 1))
+
+            return indexed
+        count, rfind = self.text.count, self.text.rfind
+        last, line, start = 0, 1, 0
+
+        def counted(offset: int) -> Location:
+            nonlocal last, line, start
+            if offset >= last:
+                breaks = count("\n", last, offset)
+                if breaks:
+                    line += breaks
+                    start = rfind("\n", last, offset) + 1
+            else:
+                breaks = count("\n", offset, last)
+                if breaks:
+                    line -= breaks
+                    start = rfind("\n", 0, offset) + 1
+            last = offset
+            return make_location((path, line, offset - start + 1))
+
+        return counted
 
 
 class JsonError(ValueError):
