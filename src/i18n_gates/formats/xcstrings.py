@@ -55,7 +55,6 @@ from i18n_gates.model import (
     Location,
     Message,
     PluralFamily,
-    make_location,
     make_message,
 )
 
@@ -169,12 +168,13 @@ class _Reader:
     def __init__(self, path: str, document: jsonpos.Document, source_locale: str) -> None:
         self.path = path
         self.document = document
+        self.locate = document.locator(path)
         self.source = Catalog(path, source_locale)
         self.catalogs = {source_locale: self.source}
 
     def location(self, offset: int, *, inside: bool = False) -> Location:
         """The location of an offset; ``inside`` moves past the opening quote of a string."""
-        return make_location((self.path, *self.document.position(offset + inside)))
+        return self.locate(offset + inside)
 
     def unique(
         self, node: jsonpos.JsonObject, catalog: Catalog, prefix: str, key: str | None
@@ -284,6 +284,10 @@ class _Reader:
         source = self.source
         built: list[_Built] = []
         if localization is not None:
+            simple = self._simple(source, key, localization)
+            if simple is not None:
+                source.messages[key] = simple[0]
+                return
             read = self._read_localization(source, key, localization)
             if read is None:
                 return
@@ -301,6 +305,13 @@ class _Reader:
     def _read_translation(
         self, catalog: Catalog, key: str, localization: jsonpos.JsonMember
     ) -> None:
+        simple = self._simple(catalog, key, localization)
+        if simple is not None:
+            message, state = simple
+            catalog.messages[key] = message
+            if state is not None:
+                self._flag(catalog, key, state)
+            return
         built = self._read_localization(catalog, key, localization)
         source = self.source
         for item in built or ():
@@ -308,33 +319,46 @@ class _Reader:
             if not self._store(catalog, entry):
                 continue
             if item.state is not None:
-                offset, state = item.state
-                catalog.findings.append(
-                    Finding(
-                        "I403",
-                        f'"{entry.key}" {_FLAGGED[state]} in {catalog.locale}',
-                        self.location(offset, inside=True),
-                        locale=catalog.locale,
-                        key=entry.key,
-                    )
-                )
+                self._flag(catalog, entry.key, item.state)
             if item.base is not None and not (
                 entry.key in source.messages or entry.key in source.families
             ):
                 self._fill(entry.key, item.base)
 
+    def _flag(self, catalog: Catalog, key: str, state: tuple[int, str]) -> None:
+        """Report a model entry of a translation whose value is unconfirmed (I403)."""
+        offset, name = state
+        catalog.findings.append(
+            Finding(
+                "I403",
+                f'"{key}" {_FLAGGED[name]} in {catalog.locale}',
+                self.location(offset, inside=True),
+                locale=catalog.locale,
+                key=key,
+            )
+        )
+
+    def _simple(
+        self, catalog: Catalog, key: str, localization: jsonpos.JsonMember
+    ) -> tuple[Message, _State] | None:
+        """The message of a localization that is a lone ``stringUnit``, as most are.
+
+        ``None`` for any other shape, or when the catalog already has the key: the general
+        reading then reads it, or reports it.
+        """
+        _code, code_at, node, _node_at = localization
+        simple = _simple_unit(node)
+        if simple is None or key in catalog.messages or key in catalog.families:
+            return None
+        value, value_at, state = simple
+        locate = self.locate
+        where = locate(code_at)
+        return make_message((key, value, where, locate(value_at + 1), True, None)), state
+
     def _read_localization(
         self, catalog: Catalog, key: str, localization: jsonpos.JsonMember
     ) -> list[_Built] | None:
         code, code_at, node, node_at = localization
-        simple = _simple_unit(node)
-        if simple is not None:
-            # A lone stringUnit, as most localizations are: read without the general walk.
-            value, value_at, state = simple
-            path, position = self.path, self.document.position
-            where = make_location((path, *position(code_at)))
-            value_where = make_location((path, *position(value_at + 1)))
-            return [_Built(make_message((key, value, where, value_where, True, None)), None, state)]
         reader = _Localization(self, catalog, key, f"localizations.{code}")
         try:
             return reader.read(node, node_at, code_at)

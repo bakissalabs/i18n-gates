@@ -815,3 +815,21 @@ def test_a_malformed_entry_is_skipped(entry: Any, message: str, needle: str) -> 
     (en,) = read_text(text).values()
     assert list(en.messages) == ["Inbox"]
     assert en.findings == [Finding("G001", message, where(text, needle), locale="en", key="Cart")]
+
+
+def test_a_device_variant_without_a_state_is_read_without_a_finding() -> None:
+    text = document(
+        {
+            "Delete": {
+                "localizations": {
+                    "en": unit("Delete"),
+                    "fr": devices(
+                        other=unit("Supprimer"), mac={"stringUnit": {"value": "Effacer"}}
+                    ),
+                }
+            }
+        }
+    )
+    fr = read_text(text)["fr"]
+    assert values(fr) == {"Delete": "Supprimer", "Delete[device=mac]": "Effacer"}
+    assert fr.findings == []
