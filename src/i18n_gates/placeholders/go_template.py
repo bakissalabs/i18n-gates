@@ -25,6 +25,9 @@ _QUOTE = re.compile("[\"'`]")
 # A run of whitespace in an action body, which its token writes as one space.
 _SPACE_RUN = re.compile(r"[ \t\r\n]+")
 _WORD = re.compile(r"\w+")
+# Each stretch of a value that the lexer reads as one action, or as actions that end at the
+# same ``}}``: from a ``{{`` to the next ``}}``, or to the end when none follows.
+_ACTION_SPAN = re.compile(r"\{\{.*?(?:\}\}|\Z)", re.DOTALL)
 _OPENERS = frozenset({"if", "range", "with", "block", "define"})
 # {{block}} and {{define}} start a template of their own: an enclosing {{range}} does not
 # reach into them, and they take no {{else}}.
@@ -34,6 +37,19 @@ _ELSE_HOSTS = frozenset({"if", "range", "with"})
 _CHAINED = frozenset({"if", "with"})
 # What a value without any action reads as: most values of a catalog.
 _TEXT = Parsed(())
+
+
+def specifiers(text: str) -> list[str]:
+    """What :func:`parse` reads in a value: its actions as written, in order.
+
+    Two values with the same actions have the same placeholders, offsets aside, and the same
+    issues, wording and offsets aside. A literal or a comment may hide a ``}}`` from the lexer,
+    so a value with a quote or a ``/*`` is its own key: the whole text, after an empty item
+    that no action list starts with.
+    """
+    if _QUOTE.search(text) or "/*" in text:
+        return ["", text]
+    return _ACTION_SPAN.findall(text)
 
 
 def parse(text: str) -> Parsed:
