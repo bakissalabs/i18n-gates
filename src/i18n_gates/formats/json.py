@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from i18n_gates import files, jsonpos
 from i18n_gates.formats import ParseError, SourceFile
-from i18n_gates.model import Catalog, Finding, Location, Message
+from i18n_gates.model import Catalog, Finding, Location, make_location, make_message
 
 
 def read(source: SourceFile) -> list[Catalog]:
@@ -49,7 +49,7 @@ def _flatten(
     for name, name_at, value, value_at in node:
         key = f"{prefix}.{name}" if prefix else name
         line, column = position(name_at)
-        where = Location(path, line, column)
+        where = make_location((path, line, column))
         # A runtime keeps one of two members with the same name, so the other one is lost
         # whatever it holds; only the first is read, to report each loss once.
         first_line = seen.get(name)
@@ -64,8 +64,8 @@ def _flatten(
                 _duplicate(catalog, key, where, existing.location.line)
                 continue
             # The value starts past its opening quote; an empty one where its text would.
-            value_where = Location(path, *position(value_at + 1))
-            messages[key] = Message(key, value, where, value_where)
+            value_where = make_location((path, *position(value_at + 1)))
+            messages[key] = make_message((key, value, where, value_where, True, None))
         elif isinstance(value, jsonpos.JsonObject):
             _flatten(value, key, catalog, document)
         else:

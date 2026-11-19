@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import NamedTuple
+from functools import partial
+from typing import TYPE_CHECKING, NamedTuple, cast
 
 from i18n_gates.rules import BY_ID, Severity
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 #: The CLDR plural categories, in CLDR order.
 PLURAL_CATEGORIES: tuple[str, ...] = ("zero", "one", "two", "few", "many", "other")
@@ -85,6 +89,19 @@ class Message(NamedTuple):
     value_location: Location
     formatted: bool = True
     syntax: str | None = None
+
+
+#: ``make_location((path, line, column))`` is ``Location(path, line, column)``, and
+#: ``make_message((key, value, location, value_location, formatted, syntax))`` is that
+#: ``Message``, every field given: built at C speed, where a call of the class runs a Python
+#: ``__new__`` that costs twice as much. Readers build a message and two locations per value.
+make_location = cast(
+    "Callable[[tuple[str, int | None, int | None]], Location]", partial(tuple.__new__, Location)
+)
+make_message = cast(
+    "Callable[[tuple[str, str, Location, Location, bool, str | None]], Message]",
+    partial(tuple.__new__, Message),
+)
 
 
 @dataclass(frozen=True, slots=True)
