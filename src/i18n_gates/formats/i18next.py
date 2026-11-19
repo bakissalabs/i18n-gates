@@ -36,8 +36,8 @@ Unlike ``json.loads``, a key written twice is reported, not silently replaced by
 
 from __future__ import annotations
 
-from i18n_gates import files, jsonpos, plurals
-from i18n_gates.formats import ParseError, SourceFile
+from i18n_gates import jsonpos, plurals
+from i18n_gates.formats import ParseError, SourceFile, json
 from i18n_gates.model import PLURAL_CATEGORIES, Catalog, Finding, Location, Message, PluralFamily
 from i18n_gates.plurals import Kind
 
@@ -49,12 +49,7 @@ def read(source: SourceFile) -> list[Catalog]:
     """Read an i18next JSON catalog."""
     if source.locale is None:
         raise AssertionError("an i18next file names its locale in its path")
-    try:
-        root = jsonpos.parse(files.decode_utf8(source.data))
-    except files.FileReadError as error:
-        raise ParseError(error.message, error.line, error.column) from error
-    except jsonpos.JsonError as error:
-        raise ParseError(error.message, error.position.line, error.position.column) from error
+    root = json.parse(source.data)
     if not isinstance(root, jsonpos.JsonObject):
         position = root.position
         raise ParseError(

@@ -114,9 +114,11 @@ def test_lookup_finds_syntaxes_and_dialects() -> None:
         lookup("nothing")
 
 
-def test_a_syntax_without_a_module_cannot_load() -> None:
+def test_a_syntax_or_format_without_a_module_cannot_load() -> None:
     with pytest.raises(LookupError, match="has no reader"):
         Syntax("later", None, "not yet").load()
+    with pytest.raises(LookupError, match="has no reader"):
+        Format("later", reader=None).load_reader()
 
 
 def test_the_loader_tells_the_reader_which_file_is_the_source(tmp_path: Path) -> None:
