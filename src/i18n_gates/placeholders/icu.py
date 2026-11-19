@@ -16,6 +16,7 @@ The first invalid construct stops the reading (I103). A block without an ``other
 
 from __future__ import annotations
 
+import functools
 import re
 from typing import Final, NamedTuple, cast
 
@@ -70,7 +71,13 @@ _MAX_DIGITS: Final = 19
 
 def parse(text: str) -> Parsed:
     """Read the arguments of an ICU message and the defects of its syntax."""
-    return _Reader(text).read()
+    if _SYNTAX.search(text) is None:
+        return _TEXT  # without a brace or an apostrophe, the whole value is text
+    return _reading(text)[0]
+
+
+# What a message without any syntax reads as: most messages of a catalog.
+_TEXT: Final = Parsed(())
 
 
 def plural_blocks(text: str) -> list[PluralBlock]:
@@ -78,15 +85,40 @@ def plural_blocks(text: str) -> list[PluralBlock]:
 
     The blocks come in written order; an invalid message (I103) has none.
     """
-    return blocks_of(_Reader(text))
+    if _has_no_block(text):
+        return []
+    return list(_reading(text)[1])
+
+
+@functools.lru_cache(maxsize=1 << 15)
+def _reading(text: str) -> tuple[Parsed, tuple[PluralBlock, ...]]:
+    """What :func:`parse` and :func:`plural_blocks` return, read once for both.
+
+    The placeholder check and the plural check read the same values, and a plural message
+    is the costliest of all to read.
+    """
+    reader = _Reader(text)
+    parsed = reader.read()
+    return parsed, tuple(_blocks(reader, parsed))
 
 
 def blocks_of(reader: _Reader) -> list[PluralBlock]:
     """The blocks a reader finds in its message, in written order; none if it is invalid."""
-    parsed = reader.read()
+    if _has_no_block(reader.text):
+        return []
+    return _blocks(reader, reader.read())
+
+
+def _blocks(reader: _Reader, parsed: Parsed) -> list[PluralBlock]:
+    """The blocks of a message once read, in written order; none if it is invalid."""
     if any(issue.rule == "I103" for issue in parsed.issues):
         return []
     return sorted(reader.blocks, key=lambda block: block.offset)
+
+
+def _has_no_block(text: str) -> bool:
+    """Whether a message lacks the keyword of every block: plural, select, selectordinal."""
+    return "plural" not in text and "select" not in text
 
 
 class _InvalidMessageError(Exception):

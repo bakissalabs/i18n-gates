@@ -17,18 +17,19 @@ def read(source: SourceFile) -> list[Catalog]:
     """Read a JSON catalog."""
     if source.locale is None:
         raise AssertionError("a json file names its locale in its path")
-    root = parse(source.data)
+    document = parse(source.data)
+    root = document.root
     if not isinstance(root, jsonpos.JsonObject):
-        position = root.position
+        position = document.position(document.offset)
         raise ParseError(
             f"a catalog is a JSON object, not {jsonpos.kind(root)}", position.line, position.column
         )
     catalog = Catalog(source.path, source.locale)
-    _flatten(root, "", catalog)
+    _flatten(root, "", catalog, document)
     return [catalog]
 
 
-def parse(data: bytes) -> jsonpos.JsonValue:
+def parse(data: bytes) -> jsonpos.Document:
     """Decode and parse a JSON file with positions; ParseError where it is invalid."""
     try:
         return jsonpos.parse(files.decode_utf8(data))
@@ -38,40 +39,39 @@ def parse(data: bytes) -> jsonpos.JsonValue:
         raise ParseError(error.message, error.position.line, error.position.column) from error
 
 
-def _location(path: str, position: jsonpos.Position) -> Location:
-    return Location(path, position.line, position.column)
-
-
-def _flatten(node: jsonpos.JsonObject, prefix: str, catalog: Catalog) -> None:
+def _flatten(
+    node: jsonpos.JsonObject, prefix: str, catalog: Catalog, document: jsonpos.Document
+) -> None:
+    path = catalog.path
+    position = document.position
+    messages = catalog.messages
     seen: dict[str, int] = {}
-    for member in node.members:
-        key = f"{prefix}.{member.key}" if prefix else member.key
-        where = _location(catalog.path, member.key_position)
+    for name, name_at, value, value_at in node:
+        key = f"{prefix}.{name}" if prefix else name
+        line, column = position(name_at)
+        where = Location(path, line, column)
         # A runtime keeps one of two members with the same name, so the other one is lost
         # whatever it holds; only the first is read, to report each loss once.
-        first_line = seen.get(member.key)
+        first_line = seen.get(name)
         if first_line is not None:
             _duplicate(catalog, key, where, first_line)
             continue
-        seen[member.key] = member.key_position.line
-        value = member.value
-        if isinstance(value, jsonpos.JsonObject):
-            _flatten(value, key, catalog)
-        elif isinstance(value, jsonpos.JsonString):
-            existing = catalog.messages.get(key)
+        seen[name] = line
+        if isinstance(value, str):
+            existing = messages.get(key)
             if existing is not None:
                 # "a.b" written flat and as {"a": {"b": …}} collide once flattened.
                 _duplicate(catalog, key, where, existing.location.line)
                 continue
-            catalog.messages[key] = Message(
-                key, value.value, where, _location(catalog.path, value.position)
-            )
+            messages[key] = Message(key, value, where, Location(path, *position(value_at)))
+        elif isinstance(value, jsonpos.JsonObject):
+            _flatten(value, key, catalog, document)
         else:
             catalog.findings.append(
                 Finding(
                     "G001",
                     f'"{key}" is {jsonpos.kind(value)}; a value is a string or an object',
-                    _location(catalog.path, value.position),
+                    Location(path, *position(value_at)),
                     locale=catalog.locale,
                     key=key,
                 )

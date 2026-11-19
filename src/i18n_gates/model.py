@@ -122,7 +122,10 @@ class Catalog:
 
     @property
     def keys(self) -> set[str]:
-        """Every entry of the catalog: plain keys and plural family keys."""
+        """Every entry of the catalog: plain keys and plural family keys.
+
+        A new set at every access: a loop keeps it in a variable rather than test ``in`` it.
+        """
         return self.messages.keys() | self.families.keys()
 
     def location_of(self, key: str) -> Location:

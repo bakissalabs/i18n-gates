@@ -29,10 +29,14 @@ _DEFINITIONS = frozenset({"block", "define"})
 _ELSE_HOSTS = frozenset({"if", "range", "with"})
 # {{else if}} continues an {{if}} and {{else with}} a {{with}}, under the same {{end}}.
 _CHAINED = frozenset({"if", "with"})
+# What a value without any action reads as: most values of a catalog.
+_TEXT = Parsed(())
 
 
 def parse(text: str) -> Parsed:
     """Read the actions of a Go template value and the defects of its structure."""
+    if "{{" not in text:
+        return _TEXT
     reader = _Reader(text)
     reader.read()
     issues = reader.issues + _structure(reader.actions)
