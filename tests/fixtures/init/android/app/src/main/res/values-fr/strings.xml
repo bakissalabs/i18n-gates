@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="greeting">Bonjour %1$s</string>
+    <string name="discount">%1$d %% de remise</string>
+    <plurals name="files">
+        <item quantity="one">Un fichier</item>
+        <item quantity="many">%d de fichiers</item>
+        <item quantity="other">%d fichiers</item>
+    </plurals>
+</resources>

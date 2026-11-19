@@ -1,4 +1,4 @@
-"""The command line: ``i18n-gates check`` (the default command), ``explain`` and ``plurals``.
+"""The command line: ``i18n-gates check`` (the default command), ``init``, ``explain``, ``plurals``.
 
 Exit codes: 0 no finding that fails the check; 1 findings; 2 configuration or usage error;
 3 internal error, reported with the version and where to report it.
@@ -16,14 +16,14 @@ from importlib import resources
 from pathlib import Path
 from typing import TextIO
 
-from i18n_gates import __version__, config, fix, locales, plurals, rules, runner
+from i18n_gates import __version__, config, fix, init, locales, plurals, rules, runner
 from i18n_gates.gates import GATES, Project
 from i18n_gates.report import REPORTERS, ReportOptions
 from i18n_gates.rules import Severity
 
 OK, FINDINGS, USAGE, INTERNAL = 0, 1, 2, 3
 ISSUES_URL = "https://github.com/bakissalabs/i18n-gates/issues"
-COMMANDS = ("check", "explain", "plurals")
+COMMANDS = ("check", "init", "explain", "plurals")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -70,6 +70,16 @@ def _parser() -> argparse.ArgumentParser:
         "--format", choices=tuple(REPORTERS), default="text", help="output format (default: text)"
     )
 
+    init_command = commands.add_parser(
+        "init", help="detect the catalogs, write a commented configuration, then run check"
+    )
+    init_command.add_argument(
+        "root", nargs="?", type=Path, default=Path(), help="project folder (default: current)"
+    )
+    init_command.add_argument(
+        "--force", action="store_true", help=f"replace an existing {config.CONFIG_FILE}"
+    )
+
     explain = commands.add_parser("explain", help="show the documentation of a rule")
     explain.add_argument("rule", help="rule ID or slug, such as I001 or missing-key")
 
@@ -96,6 +106,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _explain(options.rule)
         if options.command == "plurals":
             return _plurals(options.locale)
+        if options.command == "init":
+            return _init(options.root, force=options.force)
         return _check(options)
     except SystemExit as exit_:
         return exit_.code if isinstance(exit_.code, int) else USAGE
@@ -139,6 +151,15 @@ def _check(options: argparse.Namespace) -> int:
     sys.stdout.write(report)
     failing = {Severity.ERROR, Severity.WARNING} if options.strict else {Severity.ERROR}
     return FINDINGS if any(finding.severity in failing for finding in findings) else OK
+
+
+def _init(root: Path, *, force: bool) -> int:
+    try:
+        path = init.run(root, force=force, out=sys.stdout)
+    except init.InitError as error:
+        sys.stderr.write(f"i18n-gates: error: {error}\n")
+        return USAGE
+    return _check(_parser().parse_args(["check", "--config", str(path)]))
 
 
 def _gate_names(value: str | None) -> list[str] | None:

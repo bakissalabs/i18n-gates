@@ -1,0 +1,7 @@
+{
+  "cart": {
+    "item_one": "{{count}} item",
+    "item_other": "{{count}} items"
+  },
+  "welcome": "Welcome, {{name}}"
+}

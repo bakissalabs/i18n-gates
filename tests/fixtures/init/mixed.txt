@@ -1,0 +1,8 @@
+Found 3 catalog sets:
+  android  android-strings  android/app/src/main/res/values{android}/strings.xml  en, fr
+  ios      xcstrings        ios/App/Localizable.xcstrings                         en, fr
+  web      json (icu)       web/messages/{locale}.json                            en, fr
+Source locale: en. Read from the sourceLanguage of ios/App/Localizable.xcstrings.
+Wrote <root>/i18n-gates.toml. Running i18n-gates check:
+
+No problems found.
