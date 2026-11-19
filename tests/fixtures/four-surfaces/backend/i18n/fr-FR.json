@@ -1,0 +1,9 @@
+{
+  "email.subject": "Votre résumé de la semaine",
+  "email.greeting": "",
+  "email.subject": "Votre résumé hebdomadaire",
+  "email.footer": "Se désabonner",
+  "reminder.days.one": "{{.Count}} jour restant",
+  "reminder.days.many": "{{.Count}} de jours restants",
+  "reminder.days.other": "{{.Count}} jours restants"
+}

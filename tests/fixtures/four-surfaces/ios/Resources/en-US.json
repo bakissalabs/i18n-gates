@@ -1,0 +1,12 @@
+{
+  "cart": {
+    "title": "Your cart",
+    "items": {
+      "one": "%d item",
+      "other": "%d items"
+    }
+  },
+  "settings": {
+    "title": "Settings"
+  }
+}

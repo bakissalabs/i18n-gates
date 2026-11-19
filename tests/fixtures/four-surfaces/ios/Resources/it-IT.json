@@ -1,0 +1,13 @@
+{
+  "cart": {
+    "title": "Il tuo carrello",
+    "items": {
+      "one": "%d articolo",
+      "many": "%d di articoli",
+      "other": "%d articoli"
+    }
+  },
+  "settings": {
+    "title": "Impostazioni"
+  }
+}

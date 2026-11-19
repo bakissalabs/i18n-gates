@@ -1,0 +1,13 @@
+{
+  "cart": {
+    "title": "Twój koszyk",
+    "items": {
+      "one": "%d produkt",
+      "few": "%d produkty",
+      "many": "%d produktów"
+    }
+  },
+  "settings": {
+    "title": "Ustawienia"
+  }
+}

@@ -1,0 +1,136 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "i18n-gates"
+dynamic = ["version"]
+description = "Catch broken translations before your users do: one CI gate for iOS, Android, Flutter, Go and web catalogs."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Rivel BABINDAMANA KOUKEBA" }]
+keywords = ["i18n", "l10n", "localization", "translation", "cldr", "plurals", "ci", "lint"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Internationalization",
+  "Topic :: Software Development :: Localization",
+  "Topic :: Software Development :: Quality Assurance",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/bakissalabs/i18n-gates"
+Issues = "https://github.com/bakissalabs/i18n-gates/issues"
+
+[project.scripts]
+i18n-gates = "i18n_gates.cli:main"
+
+[dependency-groups]
+dev = [
+  "coverage[toml]==7.17.3",
+  "hatchling==1.33.0",
+  "jsonschema==4.26.0",
+  "mypy==2.4.1",
+  "pytest==9.2.0",
+  "ruff==0.17.5",
+  "uv==0.13.9",
+]
+
+[tool.uv]
+package = false
+
+[tool.hatch.version]
+path = "src/i18n_gates/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/i18n_gates"]
+
+# The rule pages ship inside the wheel so that `i18n-gates explain` works offline.
+[tool.hatch.build.targets.wheel.force-include]
+"docs/rules" = "i18n_gates/rules_docs"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "docs", "tests", "schema", "LICENSE", "README.md", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["--strict-markers", "--strict-config", "-ra"]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["i18n_gates"]
+
+[tool.coverage.paths]
+source = ["src/i18n_gates", "*/site-packages/i18n_gates"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "raise AssertionError",
+  "@overload",
+  "if __name__ == .__main__.:",
+]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+mypy_path = "src"
+files = ["src", "tests"]
+warn_unreachable = true
+enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code", "possibly-undefined"]
+
+[[tool.mypy.overrides]]
+module = ["jsonschema", "jsonschema.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "SIM", "PT", "RET", "RUF", "PL", "PERF",
+  "S", "BLE", "FBT", "ISC", "PIE", "PTH", "TRY", "ERA", "D",
+]
+ignore = [
+  "D105",    # magic methods document themselves
+  "D107",    # __init__ is documented on the class
+  "D203",    # conflicts with D211
+  "D213",    # conflicts with D212
+  "D401",    # "The …" reads better than an imperative for properties and lookups
+  "PLR2004", # small literal constants read better inline
+  "TRY003",  # messages are built at the raise site on purpose
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D", "PLR0913", "FBT", "ISC004"]
+"tools/**" = ["D", "T201"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["i18n_gates.config.option"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.ruff.format]
+docstring-code-format = true

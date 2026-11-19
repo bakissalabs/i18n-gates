@@ -1,0 +1,6 @@
+{
+  "email.subject": "Your weekly summary",
+  "email.greeting": "Hello {{.Name}},",
+  "reminder.days.one": "{{.Count}} day left",
+  "reminder.days.other": "{{.Count}} days left"
+}

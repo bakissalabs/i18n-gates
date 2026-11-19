@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "i18n-gates",
+    "version": "<version>"
+  },
+  "summary": {
+    "errors": 8,
+    "warnings": 0
+  },
+  "findings": [
+    {
+      "rule": "I004",
+      "slug": "duplicate-key",
+      "severity": "error",
+      "path": "admin/locales/fr-FR.json",
+      "line": 4,
+      "column": 5,
+      "message": "\"users.title\" is defined twice; the first definition is on line 2",
+      "surface": "admin",
+      "locale": "fr-FR",
+      "key": "users.title",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md"
+    },
+    {
+      "rule": "I003",
+      "slug": "empty-value",
+      "severity": "error",
+      "path": "backend/i18n/fr-FR.json",
+      "line": 3,
+      "column": 21,
+      "message": "\"email.greeting\" is empty",
+      "surface": "backend",
+      "locale": "fr-FR",
+      "key": "email.greeting",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I003.md"
+    },
+    {
+      "rule": "I004",
+      "slug": "duplicate-key",
+      "severity": "error",
+      "path": "backend/i18n/fr-FR.json",
+      "line": 4,
+      "column": 3,
+      "message": "\"email.subject\" is defined twice; the first definition is on line 2",
+      "surface": "backend",
+      "locale": "fr-FR",
+      "key": "email.subject",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md"
+    },
+    {
+      "rule": "I002",
+      "slug": "orphan-key",
+      "severity": "error",
+      "path": "backend/i18n/fr-FR.json",
+      "line": 5,
+      "column": 3,
+      "message": "\"email.footer\" is not in the source locale en-US",
+      "surface": "backend",
+      "locale": "fr-FR",
+      "key": "email.footer",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I002.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "ios/Resources/en-US.json",
+      "line": 10,
+      "column": 5,
+      "message": "\"settings.title\" is missing from fr-FR (ios/Resources/fr-FR.json)",
+      "surface": "ios",
+      "locale": "fr-FR",
+      "key": "settings.title",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I005",
+      "slug": "locale-mismatch",
+      "severity": "error",
+      "path": "ios/Resources/it-IT.json",
+      "line": null,
+      "column": null,
+      "message": "the it-IT catalog serves no locale declared in ios/SupportedLocale.swift",
+      "surface": "ios",
+      "locale": "it-IT",
+      "key": null,
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md"
+    },
+    {
+      "rule": "I005",
+      "slug": "locale-mismatch",
+      "severity": "error",
+      "path": "ios/SupportedLocale.swift",
+      "line": 5,
+      "column": 20,
+      "message": "de-DE is declared but has no catalog (expected ios/Resources/de-DE.json)",
+      "surface": "ios",
+      "locale": "de-DE",
+      "key": null,
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md"
+    },
+    {
+      "rule": "I006",
+      "slug": "partial-namespace",
+      "severity": "error",
+      "path": "web/messages/de-DE.json",
+      "line": 6,
+      "column": 5,
+      "message": "\"legal.*\" is partly translated in de-DE (1 of 2 keys): translate all or none; missing \"legal.privacy\"",
+      "surface": "web",
+      "locale": "de-DE",
+      "key": "legal.*",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I006.md"
+    }
+  ]
+}

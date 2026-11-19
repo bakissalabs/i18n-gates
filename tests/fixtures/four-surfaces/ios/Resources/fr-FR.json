@@ -1,0 +1,10 @@
+{
+  "cart": {
+    "title": "Votre panier",
+    "items": {
+      "one": "%d article",
+      "many": "%d d’articles",
+      "other": "%d articles"
+    }
+  }
+}

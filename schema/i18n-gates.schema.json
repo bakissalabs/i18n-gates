@@ -1,0 +1,467 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/bakissalabs/i18n-gates/main/schema/i18n-gates.schema.json",
+  "title": "i18n-gates configuration",
+  "type": "object",
+  "description": "An i18n-gates configuration, version 1.",
+  "properties": {
+    "version": {
+      "description": "Configuration format version.",
+      "type": "integer",
+      "const": 1
+    },
+    "i18n": {
+      "description": "The i18n gate.",
+      "$ref": "#/$defs/I18n"
+    },
+    "constants": {
+      "description": "The constants gate.",
+      "$ref": "#/$defs/Constants"
+    },
+    "a11y": {
+      "description": "The a11y gate.",
+      "$ref": "#/$defs/A11y"
+    },
+    "rules": {
+      "description": "Severity of rules by ID: error, warn or off.",
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "error",
+          "warn",
+          "off"
+        ]
+      },
+      "propertyNames": {
+        "description": "A rule ID."
+      },
+      "default": {}
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "version"
+  ],
+  "$defs": {
+    "A11y": {
+      "type": "object",
+      "description": "The a11y gate: SwiftUI and Compose patterns that break large text or screen readers.",
+      "properties": {
+        "compose": {
+          "description": "Jetpack Compose source directories or files.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "default": []
+        },
+        "swiftui": {
+          "description": "SwiftUI source directories or files.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "default": []
+        },
+        "numeric-text": {
+          "description": "Regular expressions of calls that produce numeric text (A001).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConstantSet": {
+      "type": "object",
+      "description": "Values that must be identical across sources.",
+      "properties": {
+        "name": {
+          "description": "Name of the set, shown in the output.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "sources": {
+          "description": "Where the values are declared.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConstantSource"
+          },
+          "minItems": 1
+        },
+        "expected": {
+          "description": "Values every source must declare; otherwise every source declares the same set.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sources"
+      ]
+    },
+    "ConstantSource": {
+      "type": "object",
+      "description": "Source files that declare the values of a set.",
+      "properties": {
+        "name": {
+          "description": "Name of the source, shown in the output.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "files": {
+          "description": "Source files, relative to the configuration.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "language": {
+          "description": "Language of the files; inferred from their extension.",
+          "enum": [
+            "go",
+            "swift",
+            "kotlin",
+            "typescript",
+            "javascript",
+            "dart"
+          ]
+        },
+        "pattern": {
+          "description": "Regular expression whose first group is a value, instead of a language.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "files"
+      ]
+    },
+    "Constants": {
+      "type": "object",
+      "description": "The constants gate: values that must be identical across languages are.",
+      "properties": {
+        "sets": {
+          "description": "The sets of values to compare.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConstantSet"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "sets"
+      ]
+    },
+    "I18n": {
+      "type": "object",
+      "description": "The i18n gate: every locale of every surface is complete and safe to display.",
+      "properties": {
+        "source-locale": {
+          "description": "Locale every other locale is compared with.",
+          "type": "string"
+        },
+        "surfaces": {
+          "description": "The catalogs to check.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Surface"
+          },
+          "minItems": 1
+        },
+        "brand-names": {
+          "description": "Names written identically in every language, never inflected (I302).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "brand-apostrophe": {
+          "description": "Whether a suffix after an apostrophe, as in Turkish, inflects a brand name (I302).",
+          "enum": [
+            "allow",
+            "forbid"
+          ],
+          "default": "allow"
+        },
+        "same-locales": {
+          "description": "Require every surface to serve the same locales (I005).",
+          "type": "boolean",
+          "default": false
+        },
+        "plurals": {
+          "description": "Plural categories to require for a language instead of the CLDR ones (I201).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "zero",
+                "one",
+                "two",
+                "few",
+                "many",
+                "other"
+              ]
+            }
+          },
+          "propertyNames": {
+            "description": "A locale."
+          },
+          "default": {}
+        },
+        "length-ratio": {
+          "description": "Longest translation, as a multiple of the source length (I401).",
+          "type": "number",
+          "exclusiveMinimum": 1,
+          "default": 1.6
+        },
+        "length-ratio-min-length": {
+          "description": "Source length under which I401 does not apply.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 12
+        },
+        "untranslated-allow": {
+          "description": "Values allowed to stay identical to the source (I402).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "ignore": {
+          "description": "Rules suspended on every surface.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ignore"
+          },
+          "default": []
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "surfaces"
+      ]
+    },
+    "Ignore": {
+      "type": "object",
+      "description": "Suspend a rule for some keys or locales.",
+      "properties": {
+        "rule": {
+          "description": "Rule ID, such as I001.",
+          "type": "string"
+        },
+        "keys": {
+          "description": "Key patterns: '*' matches any run of characters, '?' one character. Every key when omitted.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "locales": {
+          "description": "Locales concerned; every locale when omitted.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "reason": {
+          "description": "Why the rule is suspended.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "rule"
+      ]
+    },
+    "LocalesFrom": {
+      "type": "object",
+      "description": "Read the locales of a surface from its source code.",
+      "properties": {
+        "from": {
+          "description": "File that declares the locales, relative to the configuration.",
+          "type": "string"
+        },
+        "pattern": {
+          "description": "Regular expression matching each locale, with one capture group or a group named 'locale'.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "pattern"
+      ]
+    },
+    "Partial": {
+      "type": "object",
+      "description": "Keys that only some locales translate: other locales omit them all or none.",
+      "properties": {
+        "keys": {
+          "description": "Key patterns: '*' matches any run of characters, '?' one character.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "locales": {
+          "description": "Locales that translate these keys.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "keys",
+        "locales"
+      ]
+    },
+    "Surface": {
+      "type": "object",
+      "description": "A set of catalogs in one format: an app, a backend, a website.",
+      "properties": {
+        "name": {
+          "description": "Unique name of the surface, shown in the output.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "format": {
+          "description": "Catalog format.",
+          "type": "string",
+          "enum": [
+            "json",
+            "android-strings",
+            "xcstrings",
+            "strings",
+            "stringsdict",
+            "i18next",
+            "arb",
+            "go-i18n-toml",
+            "po"
+          ]
+        },
+        "files": {
+          "description": "Catalog files, relative to the configuration: '*', '**', and the placeholder {locale} (or {android} for an Android resource folder qualifier).",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "placeholders": {
+          "description": "Placeholder syntax; defaults to the format's own.",
+          "type": "string",
+          "enum": [
+            "printf",
+            "apple-printf",
+            "icu",
+            "go-template",
+            "i18next",
+            "python-brace"
+          ]
+        },
+        "source-locale": {
+          "description": "Source locale of this surface; defaults to i18n.source-locale.",
+          "type": "string"
+        },
+        "locales": {
+          "description": "Locales the surface serves: a list, or read from code; defaults to the catalogs found.",
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "$ref": "#/$defs/LocalesFrom"
+            }
+          ]
+        },
+        "partial": {
+          "description": "Keys translated by some locales only.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Partial"
+          },
+          "default": []
+        },
+        "ignore": {
+          "description": "Rules suspended on this surface.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ignore"
+          },
+          "default": []
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "format",
+        "files"
+      ]
+    }
+  }
+}

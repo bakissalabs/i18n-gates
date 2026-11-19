@@ -1,0 +1,10 @@
+admin/locales/fr-FR.json:4:5  error  I004  "users.title" is defined twice; the first definition is on line 2
+backend/i18n/fr-FR.json:3:21  error  I003  "email.greeting" is empty
+backend/i18n/fr-FR.json:4:3  error  I004  "email.subject" is defined twice; the first definition is on line 2
+backend/i18n/fr-FR.json:5:3  error  I002  "email.footer" is not in the source locale en-US
+ios/Resources/en-US.json:10:5  error  I001  "settings.title" is missing from fr-FR (ios/Resources/fr-FR.json)
+ios/Resources/it-IT.json  error  I005  the it-IT catalog serves no locale declared in ios/SupportedLocale.swift
+ios/SupportedLocale.swift:5:20  error  I005  de-DE is declared but has no catalog (expected ios/Resources/de-DE.json)
+web/messages/de-DE.json:6:5  error  I006  "legal.*" is partly translated in de-DE (1 of 2 keys): translate all or none; missing "legal.privacy"
+
+Found 8 errors and 0 warnings.

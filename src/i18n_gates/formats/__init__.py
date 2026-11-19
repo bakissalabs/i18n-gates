@@ -1,0 +1,123 @@
+"""The registry of catalog formats.
+
+A format names its reader as ``"module:function"``; ``None`` marks a format this version
+declares but cannot read yet, which the configuration refuses with a clear message. A reader
+takes a :class:`SourceFile` and returns its catalogs (several for a multi-locale file), or
+raises :class:`ParseError` when the file cannot be read at all.
+"""
+
+from __future__ import annotations
+
+import importlib
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import cast
+
+from i18n_gates.model import Catalog
+
+
+@dataclass(frozen=True, slots=True)
+class SourceFile:
+    """A file handed to a reader.
+
+    ``data`` is the raw content: each format knows its encodings. ``locale`` is the locale its
+    path names, or ``None`` for a multi-locale file.
+    """
+
+    path: str
+    data: bytes
+    locale: str | None
+
+
+class ParseError(Exception):
+    """A file that a reader cannot read, with where it stopped."""
+
+    def __init__(self, message: str, line: int | None = None, column: int | None = None) -> None:
+        super().__init__(message)
+        self.message = message
+        self.line = line
+        self.column = column
+
+
+Reader = Callable[[SourceFile], list[Catalog]]
+
+
+@dataclass(frozen=True, slots=True)
+class Format:
+    """A catalog format.
+
+    ``multi_locale`` formats hold every locale in one file, so their ``files`` pattern takes no
+    locale placeholder. ``implicit_plurals`` formats write plural forms as ``key.<category>``
+    keys, which the loader gathers into families. ``placeholders`` is the default argument
+    syntax, ``None`` when the format has none of its own.
+    """
+
+    name: str
+    reader: str | None
+    multi_locale: bool = False
+    implicit_plurals: bool = False
+    placeholders: str | None = None
+
+    @property
+    def available(self) -> bool:
+        """Whether this version can read the format."""
+        return self.reader is not None
+
+    def load_reader(self) -> Reader:
+        """Import the reader function."""
+        if self.reader is None:
+            raise LookupError(f"format {self.name!r} has no reader")
+        module, _, function = self.reader.partition(":")
+        return cast("Reader", getattr(importlib.import_module(module), function))
+
+
+FORMATS: dict[str, Format] = {
+    format_.name: format_
+    for format_ in (
+        Format(
+            "json",
+            reader="i18n_gates.formats.json:read",
+            implicit_plurals=True,
+        ),
+        Format(
+            "android-strings",
+            reader=None,
+            placeholders="printf",
+        ),
+        Format(
+            "xcstrings",
+            reader=None,
+            multi_locale=True,
+            placeholders="apple-printf",
+        ),
+        Format(
+            "strings",
+            reader=None,
+            placeholders="apple-printf",
+        ),
+        Format(
+            "stringsdict",
+            reader=None,
+            placeholders="apple-printf",
+        ),
+        Format(
+            "i18next",
+            reader=None,
+            placeholders="i18next",
+        ),
+        Format(
+            "arb",
+            reader=None,
+            placeholders="icu",
+        ),
+        Format(
+            "go-i18n-toml",
+            reader=None,
+            placeholders="go-template",
+        ),
+        Format(
+            "po",
+            reader=None,
+        ),
+    )
+}

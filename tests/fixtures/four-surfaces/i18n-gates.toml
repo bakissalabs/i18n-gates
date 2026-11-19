@@ -1,0 +1,31 @@
+version = 1
+
+[i18n]
+source-locale = "en-US"
+
+# Nested bundles; the locales the app serves are read from its code.
+[[i18n.surfaces]]
+name = "ios"
+format = "json"
+files = "ios/Resources/{locale}.json"
+locales = { from = "ios/SupportedLocale.swift", pattern = 'case \w+ = "([a-z]{2}-[A-Z]{2})"' }
+
+# Flat go-i18n bundles with plural suffixes.
+[[i18n.surfaces]]
+name = "backend"
+format = "json"
+files = "backend/i18n/{locale}.json"
+
+# The legal pages exist in English and French only: other locales omit them entirely.
+[[i18n.surfaces]]
+name = "web"
+format = "json"
+files = "web/messages/{locale}.json"
+partial = [{ keys = "legal.*", locales = ["en-US", "fr-FR"] }]
+
+[[i18n.surfaces]]
+name = "admin"
+format = "json"
+files = "admin/locales/{locale}.json"
+locales = ["en-US", "fr-FR"]
+ignore = [{ rule = "I002", keys = "debug.*", reason = "debug strings are English-only" }]

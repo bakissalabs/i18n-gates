@@ -1,0 +1,9 @@
+{
+  "users.title": "Utilisateurs",
+  "users": {
+    "title": "Les utilisateurs",
+    "invite": "Inviter un utilisateur"
+  },
+  "debug.cache": "Vider le cache",
+  "debug.trace": "Trace"
+}
