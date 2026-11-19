@@ -9,7 +9,7 @@ from i18n_gates import rules
 from i18n_gates.formats import FORMATS, xcstrings
 from i18n_gates.gates import GATES, a11y, constants
 from i18n_gates.gates.i18n import keys, language, placeholders, plurals, quality
-from i18n_gates.placeholders import SYNTAXES
+from i18n_gates.placeholders import DIALECTS, SYNTAXES
 
 ROOT = Path(__file__).parent.parent
 
@@ -53,6 +53,8 @@ def test_the_registries_declare_every_format_syntax_and_gate() -> None:
     assert list(SYNTAXES) == [
         "printf", "apple-printf", "icu", "go-template", "i18next", "python-brace",
     ]  # fmt: skip
+    assert list(DIALECTS) == ["c-printf", "python-percent", "flutter-icu"]
+    assert not DIALECTS.keys() & SYNTAXES.keys()
     assert list(GATES) == ["i18n", "constants", "a11y"]
     for format_ in FORMATS.values():
         assert format_.placeholders is None or format_.placeholders in SYNTAXES
@@ -71,7 +73,7 @@ def test_registered_entry_points_resolve() -> None:
         else:
             with pytest.raises(LookupError):
                 gate.load()
-    for syntax in SYNTAXES.values():
+    for syntax in (*SYNTAXES.values(), *DIALECTS.values()):
         assert syntax.summary
         if syntax.available:
             assert callable(syntax.load())
