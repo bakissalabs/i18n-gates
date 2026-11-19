@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from functools import cached_property
 from typing import NamedTuple
 
 from i18n_gates.gates.a11y.tokenizer import Kind, Language, Lexed, Token
@@ -21,6 +22,21 @@ _DOTS = frozenset((".", "?."))
 # An escape in a string literal, dropped before deciding whether it holds a word.
 _ESCAPE = re.compile(r"\\u\{[0-9A-Fa-f]+\}|\\u[0-9A-Fa-f]{4}|\\.")
 _OPERATORS = frozenset(("+", "-", "*", "/", "(", ")"))
+# Keywords followed by the name they declare, in Kotlin or Swift.
+_DECLARING = frozenset(
+    ("fun", "func", "class", "struct", "enum", "object", "interface", "protocol", "extension",
+     "actor", "val", "var", "let")
+)  # fmt: skip
+# Keywords that declare themselves, without a name.
+_SELF_NAMED = frozenset(("init", "deinit", "constructor", "subscript"))
+# After these, a keyword is a member (`x.let { … }`) or a binding in a condition (`if let`).
+_NOT_DECLARING_AFTER = frozenset((".", "?.", "::", "if", "guard", "while", "case", "catch", ","))
+# A line that ends with one of these, or starts with one of the next ones, continues the line
+# before it: the declaration it started is still being written.
+_CONTINUES_AFTER = frozenset(
+    ("(", "[", "<", "=", ":", ",", ".", "?.", "->", "?:", "&&", "||", "+", "-", "*", "/", "@")
+)
+_CONTINUES_BEFORE = frozenset(("{", ".", "?.", ":", "=", "->", "?:", "&&", "||", "where"))
 
 
 class Argument(NamedTuple):
@@ -74,9 +90,96 @@ class Source:
         return 0 <= index < len(self.tokens) and self.tokens[index].kind is Kind.NAME
 
     def finding(self, rule: str, message: str, index: int) -> Finding:
-        """A finding at the token ``index``."""
+        """A finding at the token ``index``, anchored to its site (see :meth:`site`)."""
         token = self.tokens[index]
-        return Finding(rule, message, Location(self.path, token.line, token.column))
+        location = Location(self.path, token.line, token.column)
+        return Finding(rule, message, location, anchor=self.site(index))
+
+    # ------------------------------------------------------------------------ identity
+
+    def site(self, index: int) -> str:
+        """A name for the token ``index`` that survives edits elsewhere in the file.
+
+        The path of the declarations around it (``Card.body``, ``PriceRow``), then its tokens
+        through the parentheses and trailing blocks of its call, joined by single spaces:
+        neither a line number nor the layout of the code enters it, so that a baseline keeps
+        knowing the finding when lines are added above it or the call is reformatted.
+        Renaming a declaration or editing the call makes it another site.
+        """
+        end = index
+        while self.text(end + 1) in ("(", "{"):
+            end = self.partner[end + 1]
+        call = " ".join(self.texts(index, end + 1))
+        return f"{self.declaration(index)}: {call}"
+
+    def declaration(self, index: int) -> str:
+        """The dotted names of the declarations whose body holds the token ``index``."""
+        names: list[str] = []
+        enclosing = self.parent[index]
+        while enclosing is not None:
+            name = self.bodies.get(enclosing)
+            if name is not None:
+                names.append(name)
+            enclosing = self.parent[enclosing]
+        return ".".join(reversed(names))
+
+    @cached_property
+    def bodies(self) -> dict[int, str]:
+        """For each ``{`` that opens the body of a declaration, the name declared.
+
+        A declaration keyword (``fun``, ``struct``, ``var``…) followed by a name opens the
+        next brace at its own bracket level, unless a line ends in between without a sign
+        that the declaration goes on (``var x = 0`` then ``Button {`` on the next line).
+        """
+        bodies: dict[int, str] = {}
+        pending: dict[int | None, str] = {}  # by bracket level: the name awaiting its body
+        last: dict[int | None, Token] = {}  # by bracket level: the last token read
+        for index, token in enumerate(self.tokens):
+            level = self.parent[index]
+            name = pending.get(level)
+            before = last.get(level)
+            if name is not None:
+                if token.text == "{":
+                    bodies[index] = name
+                    del pending[level]
+                elif (
+                    before is not None
+                    and token.line > before.line
+                    and before.text not in _CONTINUES_AFTER
+                    and token.text not in _CONTINUES_BEFORE
+                ):
+                    del pending[level]
+            last[level] = token
+            declared = self._declared_name(index) if token.kind is Kind.NAME else None
+            if declared is not None:
+                pending[level] = declared
+        return bodies
+
+    def _declared_name(self, index: int) -> str | None:
+        """The name a declaration keyword at ``index`` declares, if it is one."""
+        keyword = self.text(index)
+        if self.text(index - 1) in _NOT_DECLARING_AFTER:
+            return None
+        if keyword in _SELF_NAMED:
+            return keyword
+        if keyword not in _DECLARING:
+            return None
+        cursor = index + 1
+        if self.text(cursor) == "<":  # Kotlin's `fun <T> name`
+            depth = 0
+            while cursor < len(self.tokens):
+                depth += {"<": 1, ">": -1}.get(self.text(cursor), 0)
+                cursor += 1
+                if depth == 0:
+                    break
+        name = self.text(cursor)
+        if not self.is_name(cursor) or name in _DECLARING or name in _SELF_NAMED:
+            return None  # `enum class`, `companion object {`, `val (a, b) =`
+        parts = [name]
+        while self.text(cursor + 1) == "." and self.is_name(cursor + 2):  # `fun Modifier.x`
+            cursor += 2
+            parts.append(self.text(cursor))
+        return ".".join(parts)
 
     def texts(self, start: int, end: int) -> tuple[str, ...]:
         """The texts of the tokens ``start`` to ``end`` (exclusive)."""

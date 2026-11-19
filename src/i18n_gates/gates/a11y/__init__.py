@@ -90,7 +90,8 @@ def _sources(
                 if found
                 else f'a11y.{platform.key}: no {platform.label} file matches "{entry}"'
             )
-            findings.append(Finding("G002", message, Location(project.config_file)))
+            anchor = f"{platform.key}: {entry}"
+            findings.append(Finding("G002", message, Location(project.config_file), anchor=anchor))
         paths.update(matched)
     return sorted(paths)
 
@@ -113,10 +114,28 @@ def _check_file(
     previews = preview_ranges(source)
     shipped = (
         finding
-        for finding in check(source)
+        for finding in _ranked(check(source))
         if not any(_inside(source, finding, start, end) for start, end in previews)
     )
     return list(_suspend(shipped, lexed.suppressions))
+
+
+def _ranked(findings: Iterable[Finding]) -> list[Finding]:
+    """The findings of a file in order, the anchor of a repeated one suffixed by its rank.
+
+    Two identical calls in one declaration share a site; ``#2`` tells the second one apart
+    from the first, so that each finding has its own fingerprint. Preview code and
+    suspended findings keep their rank: suppressing one finding renames no other.
+    """
+    ranked: list[Finding] = []
+    seen: dict[tuple[str, str | None], int] = {}
+    for finding in sorted(set(findings), key=Finding.sort_key):
+        identity = (finding.rule, finding.anchor)
+        rank = seen[identity] = seen.get(identity, 0) + 1
+        if rank > 1:
+            finding = dataclasses.replace(finding, anchor=f"{finding.anchor} #{rank}")  # noqa: PLW2901
+        ranked.append(finding)
+    return ranked
 
 
 def _inside(source: Source, finding: Finding, start: int, end: int) -> bool:
