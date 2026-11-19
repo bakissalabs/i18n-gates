@@ -39,7 +39,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from i18n_gates import config, rules
+from i18n_gates import config, rules, runner
 from i18n_gates.model import Finding
 
 #: The file name of the baseline, next to the configuration file.
@@ -73,7 +73,9 @@ def fingerprint(finding: Finding) -> str:
         finding.key or "",
         finding.anchor or "",
     )
-    return hashlib.sha256(_SEPARATOR.join(parts).encode("utf-8")).hexdigest()[:32]
+    # A lone surrogate (an undecodable file name, a ``"\ud800"`` JSON key) is kept, not fatal.
+    data = _SEPARATOR.join(parts).encode("utf-8", "surrogatepass")
+    return hashlib.sha256(data).hexdigest()[:32]
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,10 +121,7 @@ def scope(settings: config.Config, gates: Sequence[str], *, preview: bool) -> Sc
 
     def checks(rule_id: str) -> bool:
         rule = rules.BY_ID.get(rule_id)
-        if rule is None or settings.severity_of(rule) is rules.Severity.OFF:
-            return False
-        enabled = rule.maturity is rules.Maturity.STABLE or preview or rule.id in settings.rules
-        if not enabled:
+        if rule is None or not runner.enabled(settings, rule, preview=preview):
             return False
         return every_gate if rule.gate is None else rule.gate in ran
 

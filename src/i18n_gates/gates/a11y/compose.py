@@ -17,6 +17,9 @@ from i18n_gates.model import Finding
 _TEXTS = frozenset(("Text", "BasicText"))
 _DECLARATIONS = frozenset(("fun", "class", "interface", "object", "val", "var", "typealias"))
 _DOTS = frozenset((".", "?."))
+#: Jetpack Glance, the app widget toolkit, has a `Text` of its own: it takes no `overflow` and
+#: ends a cut line with an ellipsis, so none of the Compose text rules apply to it.
+_GLANCE_TEXT = "androidx.glance.text"
 
 # ----------------------------------------------------------------------- A001 detectors
 
@@ -125,7 +128,10 @@ def _text_argument(arguments: list[Argument]) -> Argument | None:
 
 
 def _clipped_numbers(source: Source, numeric: tuple[re.Pattern[str], ...]) -> Iterator[Finding]:
+    glance = _text_is_glance(source)
     for index in _calls(source, _TEXTS):
+        if source.text(index) == "Text" and (glance or _qualified_glance(source, index)):
+            continue
         arguments = source.arguments(index + 1)
         clip = _clip(source, arguments)
         text = _text_argument(arguments)
@@ -137,6 +143,49 @@ def _clipped_numbers(source: Source, numeric: tuple[re.Pattern[str], ...]) -> It
             "number without any sign; let it wrap, or set autoSize",
             index,
         )
+
+
+def _imports(source: Source) -> Iterator[tuple[str, str | None]]:
+    """The imports of a Kotlin file: the dotted path (``a.b.*`` for a star) and its alias."""
+    tokens = source.tokens
+    for index, token in enumerate(tokens):
+        if token.kind is not Kind.NAME or token.text != "import" or source.text(index - 1) == ".":
+            continue
+        parts = [source.text(index + 1)]
+        cursor = index + 2
+        while source.text(cursor) == "." and (
+            source.is_name(cursor + 1) or source.text(cursor + 1) == "*"
+        ):
+            parts.append(source.text(cursor + 1))
+            cursor += 2
+        alias = source.text(cursor + 1) if source.text(cursor) == "as" else None
+        yield ".".join(parts), alias
+
+
+def _text_is_glance(source: Source) -> bool:
+    """Whether a plain ``Text`` call in this file is Glance's, by Kotlin's import rules.
+
+    An explicit import of a ``Text`` (unaliased) decides; without one, a star import of
+    Glance's text package does, unless a Compose package is star-imported too.
+    """
+    explicit: str | None = None
+    stars: set[str] = set()
+    for path, alias in _imports(source):
+        package, _, name = path.rpartition(".")
+        if name == "Text" and alias is None:
+            explicit = package
+        elif name == "*":
+            stars.add(package)
+    if explicit is not None:
+        return explicit == _GLANCE_TEXT
+    compose = any(package.startswith("androidx.compose.") for package in stars)
+    return _GLANCE_TEXT in stars and not compose
+
+
+def _qualified_glance(source: Source, index: int) -> bool:
+    """Whether the call at ``index`` is written ``androidx.glance.text.Text(``."""
+    qualifier = [source.text(index - offset) for offset in (6, 5, 4, 3, 2, 1)]
+    return qualifier == ["androidx", ".", "glance", ".", "text", "."]
 
 
 def _clip(source: Source, arguments: list[Argument]) -> str | None:

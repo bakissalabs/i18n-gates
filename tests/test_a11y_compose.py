@@ -53,6 +53,49 @@ def test_numeric_text_is_detected(text: str) -> None:
     assert at(f"Text(text = {text}, maxLines = 1)") == ["1:1 A001"]
 
 
+GLANCE_CALL = 'Text("%.2f".format(total), maxLines = 1)\n'
+
+
+@pytest.mark.parametrize(
+    "imports",
+    [
+        "import androidx.glance.text.Text\n",
+        "import androidx.glance.text.*\n",
+        "import androidx.compose.material3.*\nimport androidx.glance.text.Text\n",
+        "import androidx.glance.text.Text\nimport androidx.compose.ui.text.style.TextOverflow\n",
+    ],
+)
+def test_glance_text_is_not_compose_text(imports: str) -> None:
+    # Glance's Text has no overflow parameter and ends a cut line with an ellipsis.
+    assert at(imports + GLANCE_CALL) == []
+
+
+@pytest.mark.parametrize(
+    "imports",
+    [
+        "",
+        "import androidx.compose.material3.Text\n",
+        "import androidx.glance.text.Text as GlanceText\n",
+        "import androidx.glance.text.*\nimport androidx.compose.material3.*\n",
+        "import androidx.glance.text.TextStyle\n",
+        "import androidx.glance.text.Text\nimport androidx.compose.material3.Text\n",
+    ],
+)
+def test_compose_text_stays_checked_next_to_glance(imports: str) -> None:
+    line = imports.count("\n") + 1
+    assert at(imports + GLANCE_CALL) == [f"{line}:1 A001"]
+
+
+def test_qualified_glance_text_is_skipped_and_basic_text_is_not() -> None:
+    code = (
+        "import androidx.glance.text.Text\n"
+        'androidx.glance.text.Text("%.2f".format(total), maxLines = 1)\n'
+        'BasicText("%.2f".format(total), maxLines = 1)\n'
+    )
+    assert at(code) == ["3:1 A001"]
+    assert at('androidx.glance.text.Text("%d".format(n), maxLines = 1)') == []
+
+
 @pytest.mark.parametrize(
     "text",
     [

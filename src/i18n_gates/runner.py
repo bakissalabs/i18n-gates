@@ -41,8 +41,13 @@ def run(
     settled: list[Finding] = []
     for finding in findings:
         rule = rules.BY_ID[finding.rule]
-        severity = config.severity_of(rule)
-        enabled = rule.maturity is rules.Maturity.STABLE or preview or rule.id in config.rules
-        if severity is not rules.Severity.OFF and enabled:
-            settled.append(dataclasses.replace(finding, severity=severity))
+        if enabled(config, rule, preview=preview):
+            settled.append(dataclasses.replace(finding, severity=config.severity_of(rule)))
     return sorted(set(settled), key=Finding.sort_key)
+
+
+def enabled(config: Config, rule: rules.Rule, *, preview: bool) -> bool:
+    """Whether a rule reports: not ``off``, and stable, or preview turned on."""
+    if config.severity_of(rule) is rules.Severity.OFF:
+        return False
+    return rule.maturity is rules.Maturity.STABLE or preview or rule.id in config.rules
