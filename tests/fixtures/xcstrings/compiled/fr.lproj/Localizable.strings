@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Archive</key>
+	<string>Archiver</string>
+	<key>Inbox</key>
+	<string>Boîte de réception</string>
+	<key>Legacy banner</key>
+	<string>Ancienne bannière</string>
+	<key>Swipe to delete</key>
+	<string>Supprimer</string>
+	<key>Welcome back, %@</key>
+	<string>Bon retour, %@</string>
+</dict>
+</plist>

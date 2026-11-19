@@ -119,18 +119,19 @@ def _fix_file(root: Path, path: str, target: _Target) -> int | None:
     fixed: set[tuple[str, Location]] = set()
     for catalog in before:
         for message in _messages(catalog):
-            location = message.value_location
-            if (catalog.locale, location) not in target.values:
+            place = (catalog.locale, message.value_location)
+            # A String Catalog's source may copy a value under a variant key: fix it once.
+            if place not in target.values or place in fixed:
                 continue
             count = sum(message.value.count(letter) for letter in CEDILLA_FIXES)
-            start = _offset(line_starts, location)
+            start = _offset(line_starts, message.value_location)
             if count == 0 or start is None:
                 continue
             changed = _replace_cedillas(text, start, count, upper=upper)
             if changed is None:
                 return None
             text = changed
-            fixed.add((catalog.locale, location))
+            fixed.add(place)
     if not fixed:
         return 0
     new_data = bom + text.encode("utf-8")

@@ -86,18 +86,18 @@ FORMATS: dict[str, Format] = {
         ),
         Format(
             "xcstrings",
-            reader=None,
+            reader="i18n_gates.formats.xcstrings:read",
             multi_locale=True,
             placeholders="apple-printf",
         ),
         Format(
             "strings",
-            reader=None,
+            reader="i18n_gates.formats.strings:read",
             placeholders="apple-printf",
         ),
         Format(
             "stringsdict",
-            reader=None,
+            reader="i18n_gates.formats.stringsdict:read",
             placeholders="apple-printf",
         ),
         Format(

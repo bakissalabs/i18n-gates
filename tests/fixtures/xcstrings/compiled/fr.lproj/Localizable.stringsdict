@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld threads from %lld senders</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@threads@ de %2$#@senders@</string>
+		<key>senders</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$lld expéditeur</string>
+			<key>other</key>
+			<string>%2$lld expéditeurs</string>
+		</dict>
+		<key>threads</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld fil</string>
+			<key>other</key>
+			<string>%1$lld fils</string>
+		</dict>
+	</dict>
+	<key>%lld unread messages</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld de messages non lus</string>
+			<key>one</key>
+			<string>%lld message non lu</string>
+			<key>other</key>
+			<string>%lld messages non lus</string>
+		</dict>
+	</dict>
+	<key>Swipe to delete</key>
+	<dict>
+		<key>NSStringDeviceSpecificRuleType</key>
+		<dict>
+			<key>iphone</key>
+			<string>Balayez pour supprimer</string>
+			<key>mac</key>
+			<string>Clic droit pour supprimer</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

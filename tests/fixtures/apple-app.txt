@@ -1,0 +1,15 @@
+App/Localizable.xcstrings:42:9  error  I201  "%lld items" has [one, other]; es needs [one, many, other] (CLDR 49): add many
+App/Localizable.xcstrings:136:9  error  I001  "%lld items in %lld folders" is missing from es (App/Localizable.xcstrings)
+App/Localizable.xcstrings:142:13  error  I001  "%lld items in %lld folders[folders]" is missing from es (App/Localizable.xcstrings)
+App/Localizable.xcstrings:162:13  error  I001  "%lld items in %lld folders[items]" is missing from es (App/Localizable.xcstrings)
+App/Localizable.xcstrings:190:13  error  I201  "%lld items in %lld folders[folders]" has [one, other]; fr needs [one, many, other] (CLDR 49): add many
+App/Localizable.xcstrings:210:13  error  I201  "%lld items in %lld folders[items]" has [one, other]; fr needs [one, many, other] (CLDR 49): add many
+App/Localizable.xcstrings:238:24  warning  I403  "Cart" needs review in de
+App/Localizable.xcstrings:314:5  warning  I403  "Free shipping" is stale: no code uses it any more
+App/Localizable.xcstrings:354:24  error  I101  "Hello, %@!" has %d, which its source does not have
+App/Localizable.xcstrings:354:24  error  I102  "Hello, %@!" lost %@ of its source
+Legacy/Resources/en.lproj/Localizable.strings:11:1  error  I001  "cart.total" is missing from de (Legacy/Resources/de.lproj/Localizable.strings)
+Legacy/Resources/fr.lproj/Localizable.strings:5:20  error  I102  "cart.greeting" lost %@ of its source
+Legacy/Resources/fr.lproj/Localizable.stringsdict:9:3  error  I201  "cart.items" has [one, other]; fr needs [one, many, other] (CLDR 49): add many
+
+Found 11 errors and 2 warnings.

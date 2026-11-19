@@ -308,7 +308,10 @@ files = 3
     assert len(found) == 4, found
 
 
-def test_semantic_checks() -> None:
+def test_semantic_checks(monkeypatch: pytest.MonkeyPatch) -> None:
+    undelivered = dataclasses.replace(formats.FORMATS["xcstrings"], reader=None)
+    monkeypatch.setitem(formats.FORMATS, "xcstrings", undelivered)
+    supported = ", ".join(name for name, format_ in formats.FORMATS.items() if format_.available)
     found = issues(
         """
 version = 1
@@ -329,7 +332,7 @@ source-locale = "en"
         "i18n.surfaces[0].files[0]: add {locale} (or {android}) where the path names the locale",
         "i18n.surfaces[1].name: duplicate surface name 'web'",
         "i18n.surfaces[1].format: format 'xcstrings' is not supported by this version "
-        "(supported: json, android-strings)",
+        f"(supported: {supported})",
     ]
 
 

@@ -102,7 +102,7 @@ def load(settings: config.Surface, i18n: config.I18n, project: Project) -> Surfa
                 surface=surface.name,
             )
         )
-    elif None not in matched and source_locale not in matched:
+    elif _lacks_source(matched, surface):
         surface.report(
             Finding(
                 "G002",
@@ -116,6 +116,18 @@ def load(settings: config.Surface, i18n: config.I18n, project: Project) -> Surfa
         _group_plurals(surface)
     surface.declared = _declared_locales(surface, project)
     return surface
+
+
+def _lacks_source(matched: set[str | None], surface: Surface) -> bool:
+    """Whether the files read hold no catalog of the source locale.
+
+    A multi-locale file names its locales inside: a String Catalog whose ``sourceLanguage``
+    is not the configured source locale would otherwise check nothing. A file that could not
+    be read at all is reported once, by its G001.
+    """
+    if None not in matched:
+        return surface.source_locale not in matched
+    return bool(surface.catalogs) and surface.source_locale not in surface.catalogs
 
 
 class _Skip:

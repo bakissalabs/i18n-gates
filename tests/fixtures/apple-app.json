@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "i18n-gates",
+    "version": "0.1.0.dev0"
+  },
+  "summary": {
+    "errors": 11,
+    "warnings": 2
+  },
+  "findings": [
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "App/Localizable.xcstrings",
+      "line": 42,
+      "column": 9,
+      "message": "\"%lld items\" has [one, other]; es needs [one, many, other] (CLDR 49): add many",
+      "surface": "catalog",
+      "locale": "es",
+      "key": "%lld items",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "App/Localizable.xcstrings",
+      "line": 136,
+      "column": 9,
+      "message": "\"%lld items in %lld folders\" is missing from es (App/Localizable.xcstrings)",
+      "surface": "catalog",
+      "locale": "es",
+      "key": "%lld items in %lld folders",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "App/Localizable.xcstrings",
+      "line": 142,
+      "column": 13,
+      "message": "\"%lld items in %lld folders[folders]\" is missing from es (App/Localizable.xcstrings)",
+      "surface": "catalog",
+      "locale": "es",
+      "key": "%lld items in %lld folders[folders]",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "App/Localizable.xcstrings",
+      "line": 162,
+      "column": 13,
+      "message": "\"%lld items in %lld folders[items]\" is missing from es (App/Localizable.xcstrings)",
+      "surface": "catalog",
+      "locale": "es",
+      "key": "%lld items in %lld folders[items]",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "App/Localizable.xcstrings",
+      "line": 190,
+      "column": 13,
+      "message": "\"%lld items in %lld folders[folders]\" has [one, other]; fr needs [one, many, other] (CLDR 49): add many",
+      "surface": "catalog",
+      "locale": "fr",
+      "key": "%lld items in %lld folders[folders]",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "App/Localizable.xcstrings",
+      "line": 210,
+      "column": 13,
+      "message": "\"%lld items in %lld folders[items]\" has [one, other]; fr needs [one, many, other] (CLDR 49): add many",
+      "surface": "catalog",
+      "locale": "fr",
+      "key": "%lld items in %lld folders[items]",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I403",
+      "slug": "xcstrings-state",
+      "severity": "warning",
+      "path": "App/Localizable.xcstrings",
+      "line": 238,
+      "column": 24,
+      "message": "\"Cart\" needs review in de",
+      "surface": "catalog",
+      "locale": "de",
+      "key": "Cart",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I403.md"
+    },
+    {
+      "rule": "I403",
+      "slug": "xcstrings-state",
+      "severity": "warning",
+      "path": "App/Localizable.xcstrings",
+      "line": 314,
+      "column": 5,
+      "message": "\"Free shipping\" is stale: no code uses it any more",
+      "surface": "catalog",
+      "locale": "en",
+      "key": "Free shipping",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I403.md"
+    },
+    {
+      "rule": "I101",
+      "slug": "placeholder-unknown",
+      "severity": "error",
+      "path": "App/Localizable.xcstrings",
+      "line": 354,
+      "column": 24,
+      "message": "\"Hello, %@!\" has %d, which its source does not have",
+      "surface": "catalog",
+      "locale": "fr",
+      "key": "Hello, %@!",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I101.md"
+    },
+    {
+      "rule": "I102",
+      "slug": "placeholder-missing",
+      "severity": "error",
+      "path": "App/Localizable.xcstrings",
+      "line": 354,
+      "column": 24,
+      "message": "\"Hello, %@!\" lost %@ of its source",
+      "surface": "catalog",
+      "locale": "fr",
+      "key": "Hello, %@!",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I102.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "Legacy/Resources/en.lproj/Localizable.strings",
+      "line": 11,
+      "column": 1,
+      "message": "\"cart.total\" is missing from de (Legacy/Resources/de.lproj/Localizable.strings)",
+      "surface": "strings",
+      "locale": "de",
+      "key": "cart.total",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I102",
+      "slug": "placeholder-missing",
+      "severity": "error",
+      "path": "Legacy/Resources/fr.lproj/Localizable.strings",
+      "line": 5,
+      "column": 20,
+      "message": "\"cart.greeting\" lost %@ of its source",
+      "surface": "strings",
+      "locale": "fr",
+      "key": "cart.greeting",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I102.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "Legacy/Resources/fr.lproj/Localizable.stringsdict",
+      "line": 9,
+      "column": 3,
+      "message": "\"cart.items\" has [one, other]; fr needs [one, many, other] (CLDR 49): add many",
+      "surface": "stringsdict",
+      "locale": "fr",
+      "key": "cart.items",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    }
+  ]
+}

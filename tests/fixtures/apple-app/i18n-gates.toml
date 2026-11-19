@@ -1,0 +1,19 @@
+version = 1
+
+[i18n]
+source-locale = "en"
+
+[[i18n.surfaces]]
+name = "catalog"
+format = "xcstrings"
+files = "App/Localizable.xcstrings"
+
+[[i18n.surfaces]]
+name = "strings"
+format = "strings"
+files = "Legacy/Resources/{locale}.lproj/Localizable.strings"
+
+[[i18n.surfaces]]
+name = "stringsdict"
+format = "stringsdict"
+files = "Legacy/Resources/{locale}.lproj/Localizable.stringsdict"

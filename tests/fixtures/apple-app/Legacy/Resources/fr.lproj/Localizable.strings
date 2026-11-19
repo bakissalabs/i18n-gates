@@ -1,0 +1,11 @@
+/* Checkout button */
+"cart.checkout" = "Payer";
+
+/* Greets the user by name */
+"cart.greeting" = "Bonjour !";
+
+/* Title of the cart screen */
+"cart.title" = "Panier";
+
+/* Total amount, with currency */
+"cart.total" = "Total : %@";

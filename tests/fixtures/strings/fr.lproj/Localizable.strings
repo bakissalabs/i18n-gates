@@ -1,0 +1,18 @@
+/* Number of items in the cart */
+"%lld items" = "%lld articles";
+
+/* Non-ASCII key */
+"Café" = "Café";
+
+/* Title of the cart screen */
+"Cart" = "Panier";
+
+/* Checkout button */
+"checkout.button" = "Payer";
+
+/* Greeting with the user name */
+"Hello, %@!" = "Bonjour, %@ !";
+
+/* Two lines with quotes */
+"Say \"hi\"\nthen leave" = "Dites « salut »\npuis partez";
+
