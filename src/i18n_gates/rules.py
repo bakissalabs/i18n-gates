@@ -107,13 +107,13 @@ RULES: tuple[Rule, ...] = (
          "An expected value is missing from a source."),
     Rule("C002", "constant-extra", _E, _STABLE, "constants",
          "A source has a value that the others do not have."),
-    Rule("A001", "compose-clipped-number", _E, _PREVIEW, "a11y",
+    Rule("A001", "compose-clipped-number", _E, _STABLE, "a11y",
          "Numeric text is clipped in Compose instead of wrapping or scaling."),
     Rule("A002", "fixed-height-text", _E, _PREVIEW, "a11y",
          "Text sits in a fixed height that large text sizes overflow."),
-    Rule("A003", "compose-semantics-erased", _E, _PREVIEW, "a11y",
+    Rule("A003", "compose-semantics-erased", _E, _STABLE, "a11y",
          "clearAndSetSemantics erases the actions of its children."),
-    Rule("A004", "swiftui-fixed-font-size", _E, _PREVIEW, "a11y",
+    Rule("A004", "swiftui-fixed-font-size", _E, _STABLE, "a11y",
          "A SwiftUI font size that does not scale with Dynamic Type."),
 )  # fmt: skip
 

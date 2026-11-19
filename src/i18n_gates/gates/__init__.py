@@ -69,7 +69,7 @@ GATES: dict[str, Gate] = {
         ),
         Gate(
             "a11y",
-            runner=None,
+            runner="i18n_gates.gates.a11y:run",
             summary="SwiftUI and Compose patterns that break large text or screen readers",
         ),
     )

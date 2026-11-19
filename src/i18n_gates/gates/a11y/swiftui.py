@@ -1,0 +1,404 @@
+"""The SwiftUI rules: fixed heights on text (A002) and fixed font sizes (A004).
+
+As in Compose, a site is reported only when it is a defect on any reading: a height or a size
+whose value scales, or cannot be told, is left alone.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterator
+
+from i18n_gates.gates.a11y.syntax import Argument, Link, Source
+from i18n_gates.gates.a11y.tokenizer import Kind
+from i18n_gates.model import Finding
+
+_DOTS = frozenset((".", "?."))
+_DECLARATIONS = frozenset((
+    "func", "init", "struct", "class", "enum", "extension", "protocol", "typealias", "case",
+    "let", "var", "actor",
+))  # fmt: skip
+#: Views whose own content is text.
+TEXT_VIEWS = frozenset(("Text", "Label", "TextField", "SecureField"))
+#: Stacks whose closure lays out their children.
+STACKS = frozenset(("HStack", "VStack", "ZStack"))
+#: Above this height (points), a stack holds two lines of text at the largest Dynamic Type
+#: sizes, and is most often a banner or a card sized for its picture.
+STACK_HEIGHT_LIMIT = 96
+_FRAMED = TEXT_VIEWS | STACKS | {"Button"}
+_NOT_A_VIEW = _DECLARATIONS | _DOTS
+#: Views that show text; ``Button`` only with a title, which is checked apart.
+_TEXTUAL = frozenset((
+    "Text", "Label", "TextField", "SecureField", "TextEditor", "Toggle", "Link", "Menu",
+    "Picker", "Stepper", "DatePicker",
+))  # fmt: skip
+#: Names whose presence in a value means it follows the user's text size.
+_SCALING = frozenset(("scaledValue", "UIFontMetrics", "dynamicTypeSize", "sizeCategory"))
+#: Modifiers after which a fixed frame no longer truncates the text, or the text is not shown.
+_FITTING = frozenset(("minimumScaleFactor", "dynamicTypeSize", "hidden"))
+_SWIFT_MODIFIERS = frozenset((
+    "private", "fileprivate", "internal", "public", "open", "static", "nonisolated", "lazy",
+))  # fmt: skip
+
+
+def check(source: Source) -> Iterator[Finding]:
+    """Run the SwiftUI rules on a Swift source."""
+    scaled = _scaled_metrics(source)
+    constants = _constants(source)
+    yield from _fixed_heights(source, scaled, constants)
+    yield from _fixed_fonts(source, scaled, constants)
+
+
+def _named(arguments: list[Argument]) -> dict[str, Argument]:
+    return {argument.label: argument for argument in arguments if argument.label is not None}
+
+
+# ------------------------------------------------------------------------ declarations
+
+
+def _scaled_metrics(source: Source) -> frozenset[str]:
+    """The properties declared ``@ScaledMetric`` in the file: their value follows Dynamic Type."""
+    names: set[str] = set()
+    for index, token in enumerate(source.tokens):
+        if token.text != "ScaledMetric" or source.text(index - 1) != "@":
+            continue
+        cursor = index + 1
+        while True:
+            if source.text(cursor) == "(":
+                cursor = source.partner[cursor] + 1
+            elif source.text(cursor) == "@" and source.is_name(cursor + 1):
+                cursor += 2
+            elif source.text(cursor) in _SWIFT_MODIFIERS:
+                cursor += 1
+            else:
+                break
+        if source.text(cursor) in ("var", "let") and source.is_name(cursor + 1):
+            names.add(source.text(cursor + 1))
+    return frozenset(names)
+
+
+def _constants(source: Source) -> dict[str, float]:
+    """The ``let name: CGFloat = 44`` constants of the file, by name.
+
+    A name that is declared twice, or that also labels an argument or a parameter
+    (``height: height``), may refer to something else at the site, and is left out.
+    """
+    declared: dict[str, list[float | None]] = {}
+    labels: dict[str, int] = {}
+    tokens = source.tokens
+    for index, token in enumerate(tokens):
+        if token.kind is not Kind.NAME:
+            continue
+        if source.text(index + 1) == ":":
+            labels[token.text] = labels.get(token.text, 0) + 1
+        if token.text not in ("let", "var") or not source.is_name(index + 1):
+            continue
+        name = source.text(index + 1)
+        cursor = index + 2
+        if source.text(cursor) == ":" and source.is_name(cursor + 1):
+            labels[name] = labels.get(name, 0) - 1  # its own type annotation
+            cursor += 2
+        value = None
+        number = cursor + 1
+        if (
+            token.text == "let"
+            and source.text(cursor) == "="
+            and number < len(tokens)
+            and tokens[number].kind is Kind.NUMBER
+            and (
+                number + 1 == len(tokens)
+                or tokens[number + 1].line != tokens[number].line
+                or tokens[number + 1].text in (";", "}")
+            )
+        ):
+            value = _number(tokens[number].text)
+        declared.setdefault(name, []).append(value)
+    return {
+        name: values[0]
+        for name, values in declared.items()
+        if len(values) == 1 and values[0] is not None and labels.get(name, 0) <= 0
+    }
+
+
+def _number(text: str) -> float | None:
+    try:
+        return float(text.replace("_", ""))
+    except ValueError:  # hexadecimal and other forms no height is written in
+        return None
+
+
+def _fixed_value(
+    source: Source, value: Argument, scaled: frozenset[str], constants: dict[str, float]
+) -> float | None:
+    """The fixed number a value stands for, ``inf`` when fixed but not a single number.
+
+    ``None`` when the value scales or cannot be told: a ``@ScaledMetric`` property, a
+    geometry (``proxy.size.height``), a parameter.
+    """
+    texts = source.texts(value.start, value.end)
+    if any(text in scaled or text in _SCALING for text in texts):
+        return None
+    if source.is_literal_number(value.start, value.end):
+        return _number(texts[0]) if len(texts) == 1 else math.inf
+    # `rowHeight`, `Layout.rowHeight`, `Self.rowHeight`: a constant of this file.
+    if (
+        texts[-1] in constants
+        and all(text == "." for text in texts[1::2])
+        and all(source.is_name(value.start + offset) for offset in range(0, len(texts), 2))
+    ):
+        return constants[texts[-1]]
+    return None
+
+
+# ----------------------------------------------------------------------------- A002
+
+
+def _fixed_heights(
+    source: Source, scaled: frozenset[str], constants: dict[str, float]
+) -> Iterator[Finding]:
+    for index, token in enumerate(source.tokens):
+        name = token.text
+        if (
+            token.kind is not Kind.NAME
+            or name not in _FRAMED
+            or source.text(index - 1) in _NOT_A_VIEW
+        ):
+            continue
+        holds = _holds_text(source, index, scaled, constants)
+        if holds is None:
+            continue
+        end, text_line = holds
+        links = source.chain_after(end)
+        if name in TEXT_VIEWS and not _text_grows(source, links, scaled, constants):
+            continue
+        found = _frame_height(source, links, scaled, constants, icon=name == "Label")
+        if found is None:
+            continue
+        anchor, spelled, value = found
+        what = f"{name} has a fixed height (.frame(height: {spelled}))"
+        if name in STACKS:
+            if value > STACK_HEIGHT_LIMIT:
+                continue
+            what += f" and holds the text on line {text_line}"
+        yield source.finding(
+            "A002",
+            f"{what}: at large Dynamic Type sizes the text is truncated; use "
+            "frame(minHeight:) instead, or a @ScaledMetric height",
+            anchor,
+        )
+
+
+def _holds_text(
+    source: Source, index: int, scaled: frozenset[str], constants: dict[str, float]
+) -> tuple[int, int] | None:
+    """Where the view at ``index`` ends and the line of its text, if it shows text."""
+    name = source.text(index)
+    paren = index + 1 if source.text(index + 1) == "(" else None
+    end = _view_end(source, index)
+    arguments = source.arguments(paren) if paren is not None else []
+    positional = [argument for argument in arguments if argument.label is None]
+    title = positional[0] if positional else None
+    if name in TEXT_VIEWS or (name == "Button" and title is not None):
+        if paren is None or (title is not None and source.is_glyph(title.start, title.end)):
+            return None
+        return end, source.tokens[index].line
+    closed = source.partner[paren] if paren is not None else index
+    content = _content_closure(name, arguments, source.closures_after(closed))
+    if content is None:
+        return None
+    for call in source.direct_calls(content, control=False):
+        if (
+            source.text(call) in ("Text", "Label")
+            and source.text(call + 1) == "("
+            and _text_grows(source, source.chain_after(_view_end(source, call)), scaled, constants)
+        ):
+            return end, source.tokens[call].line
+    return None
+
+
+def _view_end(source: Source, index: int) -> int:
+    """The last token of the view built at ``index``: its arguments and trailing closures."""
+    end = source.partner[index + 1] if source.text(index + 1) == "(" else index
+    closures = source.closures_after(end)
+    return source.partner[closures[-1][1]] if closures else end
+
+
+def _content_closure(
+    name: str, arguments: list[Argument], closures: list[tuple[str | None, int]]
+) -> int | None:
+    """The closure that holds a stack's children, or a button's label."""
+    if not closures:
+        return None
+    if name in STACKS:
+        return closures[0][1]
+    labelled = dict(closures)
+    if "label" in labelled:
+        return labelled["label"]
+    if "action" in _named(arguments):
+        return closures[0][1]
+    return None  # `Button { action }`: the only closure is the action
+
+
+def _text_grows(
+    source: Source, links: list[Link], scaled: frozenset[str], constants: dict[str, float]
+) -> bool:
+    """Whether the text a chain applies to grows with Dynamic Type and is shown.
+
+    Not when it shrinks to fit (``minimumScaleFactor``), caps its size (``dynamicTypeSize``),
+    is hidden (a spacer made of text), or has a fixed font, which A004 reports itself.
+    """
+    for link in links:
+        name = source.text(link.name)
+        if name in _FITTING or (name == "font" and _fixed_font_in(source, link, scaled, constants)):
+            return False
+    return True
+
+
+def _frame_height(
+    source: Source,
+    links: list[Link],
+    scaled: frozenset[str],
+    constants: dict[str, float],
+    *,
+    icon: bool,
+) -> tuple[int, str, float] | None:
+    """The first ``.frame(height:)`` of a chain that fixes the height of the text, if any.
+
+    With ``icon``, a ``Label`` framed in a fixed width as well, or styled ``.iconOnly``, shows
+    its icon alone: it holds no text to truncate.
+    """
+    for link in links:
+        name = source.text(link.name)
+        if name == "fixedSize":
+            # The text takes its full height and overflows the frame instead of truncating.
+            return None
+        if icon and name == "labelStyle" and "iconOnly" in _link_texts(source, link):
+            return None
+        if name != "frame" or link.paren is None:
+            continue
+        named = _named(source.arguments(link.paren))
+        height = named.get("height")
+        if height is None or "minHeight" in named or (icon and "width" in named):
+            continue
+        value = _fixed_value(source, height, scaled, constants)
+        if value is not None:
+            return link.name, source.excerpt(height.start, height.end), value
+    return None
+
+
+def _link_texts(source: Source, link: Link) -> tuple[str, ...]:
+    if link.paren is None:
+        return ()
+    return source.texts(link.paren + 1, source.partner[link.paren])
+
+
+def _fixed_font_in(
+    source: Source, link: Link, scaled: frozenset[str], constants: dict[str, float]
+) -> bool:
+    """Whether a ``.font(…)`` link sets a size that does not scale."""
+    if link.paren is None:
+        return False
+    return any(
+        _fixed_system(source, index, scaled, constants) is not None
+        or _fixed_custom(source, index) is not None
+        for index in range(link.paren + 1, source.partner[link.paren])
+    )
+
+
+# ----------------------------------------------------------------------------- A004
+
+
+def _fixed_system(
+    source: Source, index: int, scaled: frozenset[str], constants: dict[str, float]
+) -> Argument | None:
+    """The size of a ``.system(size:)`` font at ``index`` that is fixed, if it is one.
+
+    Fixed means a number, or a constant of the file: a size computed from the view's
+    geometry, a parameter or a ``@ScaledMetric`` property may well scale.
+    """
+    if (
+        source.text(index) != "system"
+        or source.text(index - 1) not in _DOTS
+        or source.text(index + 1) != "("
+    ):
+        return None
+    size = _named(source.arguments(index + 1)).get("size")
+    if size is None or _fixed_value(source, size, scaled, constants) is None:
+        return None
+    return size
+
+
+def _fixed_custom(source: Source, index: int) -> Argument | None:
+    """The size of a ``.custom(_, fixedSize:)`` font at ``index``, if it is one."""
+    if (
+        source.text(index) != "custom"
+        or source.text(index - 1) not in _DOTS
+        or source.text(index + 1) != "("
+    ):
+        return None
+    return _named(source.arguments(index + 1)).get("fixedSize")
+
+
+def _fixed_fonts(
+    source: Source, scaled: frozenset[str], constants: dict[str, float]
+) -> Iterator[Finding]:
+    for index in range(len(source.tokens)):
+        size = _fixed_system(source, index, scaled, constants)
+        if size is not None and not _sizes_a_picture(source, index):
+            spelled = source.excerpt(size.start, size.end)
+            yield source.finding(
+                "A004",
+                f".system(size: {spelled}) is a fixed point size: the text ignores Dynamic Type "
+                "and stays small for people who enlarge it; use a text style (.body, "
+                ".headline), or a @ScaledMetric size",
+                index,
+            )
+        fixed = _fixed_custom(source, index)
+        if fixed is not None:
+            spelled = source.excerpt(fixed.start, fixed.end)
+            yield source.finding(
+                "A004",
+                f".custom(…, fixedSize: {spelled}) never scales with Dynamic Type; use "
+                f".custom(name, size: {spelled}, relativeTo: .body) so it grows with the text",
+                index,
+            )
+
+
+#: Modifiers that only apply to an image or an SF Symbol.
+_SYMBOL_MODIFIERS = frozenset(
+    ("imageScale", "symbolRenderingMode", "symbolVariant", "symbolEffect", "resizable")
+)
+
+
+def _sizes_a_picture(source: Source, system: int) -> bool:
+    """Whether a ``.system(size:)`` font at ``system`` sizes an image rather than text.
+
+    ``Image(systemName: "star").font(.system(size: 24))`` sizes an SF Symbol in points: it
+    does not grow with Dynamic Type, but it truncates no text either. So does a chain with a
+    symbol modifier (``.imageScale``), the icon of a label style (``configuration.icon``), a
+    button or a stack whose content is images only, and a glyph such as ``Text("🎉")``.
+    """
+    paren = source.parent[system]
+    if paren is None or source.text(paren - 1) != "font" or source.text(paren - 2) not in _DOTS:
+        return False
+    root = source.chain_root(paren - 2)
+    links = source.chain_after(source.expression_end(root))
+    names = [source.text(link.name) for link in links]
+    if any(name in _SYMBOL_MODIFIERS for name in names) or (
+        source.text(root) == "configuration" and names[:1] == ["icon"]
+    ):
+        return True
+    if source.text(root) == "Text" and source.text(root + 1) == "(":
+        arguments = source.arguments(root + 1)
+        return bool(arguments) and source.is_glyph(arguments[0].start, arguments[0].end)
+    images = False
+    for index in range(root, source.expression_end(root) + 1):
+        if source.text(index + 1) != "(" or not source.is_name(index):
+            continue
+        name = source.text(index)
+        if name in _TEXTUAL:
+            return False
+        if name == "Button" and any(a.label is None for a in source.arguments(index + 1)):
+            return False
+        images = images or name == "Image"
+    return images

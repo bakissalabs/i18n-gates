@@ -7,7 +7,7 @@ import pytest
 
 from i18n_gates import rules
 from i18n_gates.formats import FORMATS
-from i18n_gates.gates import GATES, constants
+from i18n_gates.gates import GATES, a11y, constants
 from i18n_gates.gates.i18n import keys, language, placeholders, plurals, quality
 from i18n_gates.placeholders import SYNTAXES
 
@@ -22,6 +22,7 @@ DELIVERED = tuple(
         + language.RULES
         + quality.RULES
         + constants.RULES
+        + a11y.RULES
     )
 )
 

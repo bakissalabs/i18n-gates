@@ -1,0 +1,7 @@
+version = 1
+
+[a11y]
+compose = "android"
+# The second entry matches nothing: a gate that read nothing fails instead of passing.
+swiftui = ["ios/App", "ios/Widgets/*.swift"]
+numeric-text = ['\bbalanceLabel\(']

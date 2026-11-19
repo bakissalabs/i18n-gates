@@ -1,0 +1,122 @@
+# The corpus of the a11y gate: open-source Jetpack Compose and SwiftUI apps, each pinned to a
+# commit, on which a preview rule must report no false positive before it becomes stable.
+# `tools/corpus.py` fetches every app at its pinned commit and runs the gate on it.
+#
+# The repositories are read as data only: they are never built, run or imported, and their
+# hooks, submodules, LFS objects and symbolic links are never materialized.
+#
+# Each [[app]] has:
+#   name        short slug, also the clone directory under --workdir
+#   repository  https URL of the git repository
+#   commit      full 40-character SHA, the only revision ever read
+#   license     SPDX expression of the repository's license
+#   platform    compose or swiftui
+#   compose / swiftui
+#               directories, relative to the repository root, holding the UI sources the gate
+#               reads: the app and UI modules as a whole, tests included, without build
+#               tooling, scripts or vendored code
+
+# --------------------------------------------------------------------------- Jetpack Compose
+
+[[app]]
+name = "nowinandroid"
+repository = "https://github.com/android/nowinandroid"
+commit = "2982e63cb691ad49cd009aab43dc206fee6699c2"
+license = "Apache-2.0"
+platform = "compose"
+compose = ["app", "app-nia-catalog", "core", "feature"]
+
+[[app]]
+name = "compose-samples"
+repository = "https://github.com/android/compose-samples"
+commit = "09aae2013b3e5897f9679e2b7539f505f4f6f7f6"
+license = "Apache-2.0"
+platform = "compose"
+compose = ["JetLagged", "JetNews", "Jetcaster", "Jetchat", "Jetsnack", "Reply"]
+
+[[app]]
+name = "element-x-android"
+repository = "https://github.com/element-hq/element-x-android"
+commit = "2d8c735c0960d0c782d6591dfa7ad7387c71564a"
+license = "AGPL-3.0-only OR LicenseRef-Element-Commercial"
+platform = "compose"
+compose = ["app", "appicon", "appnav", "features", "libraries"]
+
+[[app]]
+name = "bitwarden-android"
+repository = "https://github.com/bitwarden/android"
+commit = "0150af5a2f36a48f5f0e2171bf5592dc0b3d4af3"
+license = "GPL-3.0-only"
+platform = "compose"
+compose = ["app", "authenticator", "ui"]
+
+[[app]]
+name = "mihon"
+repository = "https://github.com/mihonapp/mihon"
+commit = "f64d82b94218b42410c36e6c85da818574865a28"
+license = "Apache-2.0"
+platform = "compose"
+compose = ["app", "presentation-core", "presentation-widget"]
+
+[[app]]
+name = "pocket-casts-android"
+repository = "https://github.com/Automattic/pocket-casts-android"
+commit = "cbf21e1a7a19ca8453818e9001d5551494ebf154"
+license = "MPL-2.0"
+platform = "compose"
+compose = ["automotive", "modules", "tv", "wear"]
+
+# ----------------------------------------------------------------------------------- SwiftUI
+
+[[app]]
+name = "food-truck"
+repository = "https://github.com/apple/sample-food-truck"
+commit = "3954a769e99f3cc53297d94f2b960ceb2665b3d6"
+license = "MIT"
+platform = "swiftui"
+swiftui = ["App", "FoodTruckKit", "Widgets"]
+
+[[app]]
+name = "backyard-birds"
+repository = "https://github.com/apple/sample-backyard-birds"
+commit = "1843d5655bf884b501e2889ad9862ec58978fdbe"
+license = "MIT"
+platform = "swiftui"
+swiftui = [
+  "BackyardBirdsData",
+  "BackyardBirdsUI",
+  "LayeredArtworkLibrary",
+  "Multiplatform",
+  "Watch",
+  "Widgets",
+]
+
+[[app]]
+name = "element-x-ios"
+repository = "https://github.com/element-hq/element-x-ios"
+commit = "093ece2ab0ee8094bb7afc88817c102a766097e6"
+license = "AGPL-3.0-only OR LicenseRef-Element-Commercial"
+platform = "swiftui"
+swiftui = ["ElementX", "ShareExtension", "compound-ios"]
+
+[[app]]
+name = "bitwarden-ios"
+repository = "https://github.com/bitwarden/ios"
+commit = "1eaf766cf424da4c151071eb5f490ede99bac63d"
+license = "GPL-3.0-only"
+platform = "swiftui"
+swiftui = [
+  "AuthenticatorShared",
+  "BitwardenKit",
+  "BitwardenShared",
+  "BitwardenWatchApp",
+  "BitwardenWatchWidgetExtension",
+]
+
+[[app]]
+name = "ice-cubes"
+repository = "https://github.com/Dimillian/IceCubesApp"
+commit = "98098b9c4b5928f89f338203193c2bf40ab7f38c"
+license = "AGPL-3.0-only"
+platform = "swiftui"
+swiftui = ["IceCubesApp", "IceCubesAppWidgetsExtension", "Packages"]

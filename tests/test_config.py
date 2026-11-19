@@ -44,12 +44,6 @@ files = {files}
 """
 
 
-@pytest.fixture
-def a11y_available(monkeypatch: pytest.MonkeyPatch) -> None:
-    gate = dataclasses.replace(gates.GATES["a11y"], runner="tests:none")
-    monkeypatch.setitem(gates.GATES, "a11y", gate)
-
-
 def test_minimal_configuration() -> None:
     settings = parse(MINIMAL)
     assert settings.version == 1
@@ -357,14 +351,10 @@ def test_rules_table() -> None:
     ]
 
 
-def test_gates_not_supported_yet() -> None:
-    found = issues(
-        """
-version = 1
-[a11y]
-compose = "android/src"
-"""
-    )
+def test_a_gate_this_version_cannot_run_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    gate = dataclasses.replace(gates.GATES["a11y"], runner=None)
+    monkeypatch.setitem(gates.GATES, "a11y", gate)
+    found = issues('version = 1\n[a11y]\ncompose = "android/src"\n')
     assert found == ["a11y: the a11y gate is not supported by this version"]
 
 
@@ -433,7 +423,6 @@ sources = [{ name = "both", files = "a.go", language = "go", pattern = "(x)" }]
     ]
 
 
-@pytest.mark.usefixtures("a11y_available")
 def test_a11y_section() -> None:
     settings = parse("version = 1\n[a11y]\nswiftui = \"ios\"\nnumeric-text = ['money\\(']\n")
     assert settings.a11y is not None

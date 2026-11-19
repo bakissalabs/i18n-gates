@@ -176,9 +176,9 @@ def test_explain_shows_the_packaged_page(
 
 def test_explain_without_packaged_pages(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.rule_page("I001") is None  # a source checkout ships no rules_docs
-    assert cli.main(["explain", "a001"]) == cli.OK
+    assert cli.main(["explain", "a002"]) == cli.OK
     out = capsys.readouterr().out
-    assert out.startswith("# A001 compose-clipped-number\n\nDefault: error, preview.\n")
+    assert out.startswith("# A002 fixed-height-text\n\nDefault: error, preview.\n")
     assert cli.main(["explain", "I001"]) == cli.OK
     assert "Default: error.\n" in capsys.readouterr().out
 

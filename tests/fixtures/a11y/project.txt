@@ -1,0 +1,33 @@
+android/wallet/Broken.kt:4:14  error  G001  '{' is never closed
+android/wallet/ClippedNumbers.kt:12:5  error  A001  numeric text is clipped (maxLines = 1 with the default TextOverflow.Clip): at a large font size it shows a cut, wrong number without any sign; let it wrap, or set autoSize
+android/wallet/ClippedNumbers.kt:13:5  error  A001  numeric text is clipped (maxLines = 1 with the default TextOverflow.Clip): at a large font size it shows a cut, wrong number without any sign; let it wrap, or set autoSize
+android/wallet/ClippedNumbers.kt:14:5  error  A001  numeric text is clipped (softWrap = false with the default TextOverflow.Clip): at a large font size it shows a cut, wrong number without any sign; let it wrap, or set autoSize
+android/wallet/ClippedNumbers.kt:18:5  error  A001  numeric text is clipped (maxLines = 1 with TextOverflow.Clip): at a large font size it shows a cut, wrong number without any sign; let it wrap, or set autoSize
+android/wallet/ClippedNumbers.kt:19:5  error  A001  numeric text is clipped (maxLines = 2 with TextOverflow.Clip): at a large font size it shows a cut, wrong number without any sign; let it wrap, or set autoSize
+android/wallet/ClippedNumbers.kt:20:5  error  A001  numeric text is clipped (maxLines = 1 with the default TextOverflow.Clip): at a large font size it shows a cut, wrong number without any sign; let it wrap, or set autoSize
+android/wallet/ClippedNumbers.kt:48:5  error  A001  numeric text is clipped (maxLines = 1 with the default TextOverflow.Clip): at a large font size it shows a cut, wrong number without any sign; let it wrap, or set autoSize; the suppression on line 47 gives no reason, so it suspends nothing: write "-- <reason>"
+android/wallet/ErasedSemantics.kt:9:29  error  A003  clearAndSetSemantics erases the action of Button on line 12 inside Card: screen readers cannot reach it; re-declare it (onClick(…), customActions) in the block, or use semantics(mergeDescendants = true)
+android/wallet/ErasedSemantics.kt:16:29  error  A003  clearAndSetSemantics erases the action of IconButton: screen readers can focus it but not activate it; re-declare the action (onClick(…)) in the block, or use semantics { … } instead
+android/wallet/ErasedSemantics.kt:22:14  error  A003  clearAndSetSemantics comes before .toggleable in this chain and erases its action: screen readers cannot activate the node; move it after .toggleable, or re-declare the action (onClick(…)) in the block
+android/wallet/ErasedSemantics.kt:27:18  error  A003  clearAndSetSemantics erases the action of Avatar(onClick = …) on line 28 inside Box: screen readers cannot reach it; re-declare it (onClick(…), customActions) in the block, or use semantics(mergeDescendants = true)
+android/wallet/FixedHeights.kt:6:26  error  A002  Text has a fixed height (height(24.dp)): a large font size cuts the text off; give it a minimum height instead (heightIn(min = …)), or none
+android/wallet/FixedHeights.kt:11:14  error  A002  Text has a fixed height (requiredHeight(40.dp)): a large font size cuts the text off; give it a minimum height instead (heightIn(min = …)), or none
+android/wallet/FixedHeights.kt:13:42  error  A002  Text has a fixed height (size(16.dp)): a large font size cuts the text off; give it a minimum height instead (heightIn(min = …)), or none
+android/wallet/FixedHeights.kt:14:37  error  A002  Text has a fixed height (size(width = 120.dp, height = 32.dp)): a large font size cuts the text off; give it a minimum height instead (heightIn(min = …)), or none
+android/wallet/FixedHeights.kt:16:44  error  A002  Row has a fixed height (height(56.dp)) and holds the Text on line 20: a large font size cuts the text off; give it a minimum height instead (heightIn(min = 56.dp))
+android/wallet/FixedHeights.kt:22:54  error  A002  Button has a fixed height (height(36.dp)) and holds the Text on line 26: a large font size cuts the text off; give it a minimum height instead (heightIn(min = 36.dp))
+i18n-gates.toml  error  G002  a11y.swiftui: no Swift file matches "ios/Widgets/*.swift"
+ios/App/FixedFonts.swift:11:35  error  A004  .system(size: 13) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size
+ios/App/FixedFonts.swift:12:33  error  A004  .system(size: titleSize) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size
+ios/App/FixedFonts.swift:15:28  error  A004  .system(size: 11) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size
+ios/App/FixedFonts.swift:16:33  error  A004  .custom(…, fixedSize: 15) never scales with Dynamic Type; use .custom(name, size: 15, relativeTo: .body) so it grows with the text
+ios/App/FixedFonts.swift:17:31  error  A004  .system(size: 12) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size
+ios/App/FixedFonts.swift:39:24  error  A004  .system(size: 12) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size
+ios/App/FixedHeights.swift:15:18  error  A002  Text has a fixed height (.frame(height: 44)): at large Dynamic Type sizes the text is truncated; use frame(minHeight:) instead, or a @ScaledMetric height
+ios/App/FixedHeights.swift:16:49  error  A002  Label has a fixed height (.frame(height: badgeHeight)): at large Dynamic Type sizes the text is truncated; use frame(minHeight:) instead, or a @ScaledMetric height
+ios/App/FixedHeights.swift:18:18  error  A002  TextField has a fixed height (.frame(height: 36)): at large Dynamic Type sizes the text is truncated; use frame(minHeight:) instead, or a @ScaledMetric height
+ios/App/FixedHeights.swift:21:18  error  A002  Button has a fixed height (.frame(height: 50)): at large Dynamic Type sizes the text is truncated; use frame(minHeight:) instead, or a @ScaledMetric height
+ios/App/FixedHeights.swift:26:14  error  A002  HStack has a fixed height (.frame(height: 32)) and holds the text on line 24: at large Dynamic Type sizes the text is truncated; use frame(minHeight:) instead, or a @ScaledMetric height
+ios/App/FixedHeights.swift:32:14  error  A002  Button has a fixed height (.frame(height: 40)): at large Dynamic Type sizes the text is truncated; use frame(minHeight:) instead, or a @ScaledMetric height
+
+Found 31 errors and 0 warnings.

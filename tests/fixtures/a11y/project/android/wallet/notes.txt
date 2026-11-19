@@ -1,0 +1,1 @@
+Not a Kotlin file: the compose entry only reads .kt files.
