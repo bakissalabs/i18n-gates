@@ -75,6 +75,7 @@ class App:
     license: str
     platform: str
     directories: dict[str, tuple[str, ...]]
+    numeric_text: tuple[str, ...] = ()
 
 
 @dataclass(slots=True)
@@ -117,7 +118,7 @@ def _parse_app(entry: object, index: int) -> App:
     where = f"app[{index}]"
     if not isinstance(entry, dict):
         raise CorpusError(f"{where}: expected a table")
-    known = {"name", "repository", "commit", "license", "platform", *EXTENSIONS}
+    known = {"name", "repository", "commit", "license", "platform", "numeric-text", *EXTENSIONS}
     unknown = sorted(set(entry) - known)
     if unknown:
         raise CorpusError(f"{where}: unknown keys: {', '.join(unknown)}")
@@ -145,7 +146,24 @@ def _parse_app(entry: object, index: int) -> App:
     }
     if platform not in directories:
         raise CorpusError(f"{where}: a {platform} app needs a {platform} list of directories")
-    return App(name, repository, commit, text("license"), platform, directories)
+    numeric_text = (
+        _patterns(entry["numeric-text"], f"{where}.numeric-text") if "numeric-text" in entry else ()
+    )
+    return App(name, repository, commit, text("license"), platform, directories, numeric_text)
+
+
+def _patterns(value: object, where: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or not value:
+        raise CorpusError(f"{where}: expected a non-empty array of regular expressions")
+    for pattern in value:
+        if not isinstance(pattern, str) or not pattern:
+            raise CorpusError(f"{where}: expected non-empty strings")
+        try:
+            re.compile(pattern)
+        except re.error as error:
+            message = f"{where}: {pattern!r} is not a valid regular expression: {error}"
+            raise CorpusError(message) from error
+    return tuple(value)
 
 
 def _directories(value: object, where: str) -> tuple[str, ...]:
@@ -252,10 +270,16 @@ def count_source_files(app: App, clone: Path) -> int:
 
 
 def write_config(app: App, clone: Path) -> Path:
-    """Write the ``i18n-gates.toml`` that points the a11y gate at the app's UI directories."""
+    """Write the ``i18n-gates.toml`` that points the a11y gate at the app's UI directories.
+
+    The app's ``numeric-text`` patterns, when it has some, tell A001 which of its own helpers
+    format numbers.
+    """
     lines = ["version = 1", "", "[a11y]"]
     # A JSON array of strings is a valid TOML array.
     lines += [f"{key} = {json.dumps(list(paths))}" for key, paths in app.directories.items()]
+    if app.numeric_text:
+        lines.append(f"numeric-text = {json.dumps(list(app.numeric_text))}")
     config = clone / CONFIG_NAME
     config.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return config

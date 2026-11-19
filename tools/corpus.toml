@@ -15,6 +15,9 @@
 #               directories, relative to the repository root, holding the UI sources the gate
 #               reads: the app and UI modules as a whole, tests included, without build
 #               tooling, scripts or vendored code
+#   numeric-text
+#               optional: the [a11y] numeric-text regular expressions a user of the app would
+#               configure for A001, naming the app's own number and money formatting helpers
 
 # --------------------------------------------------------------------------- Jetpack Compose
 
@@ -65,6 +68,79 @@ commit = "cbf21e1a7a19ca8453818e9001d5551494ebf154"
 license = "MPL-2.0"
 platform = "compose"
 compose = ["automotive", "modules", "tv", "wear"]
+
+[[app]]
+name = "unstoppable-wallet-android"
+repository = "https://github.com/horizontalsystems/unstoppable-wallet-android"
+commit = "1bfcdaab9da4d40802a5169070525695605a2104"
+license = "MIT"
+platform = "compose"
+compose = [
+  "app",
+  "components",
+  "designkit",
+  "walletkit",
+  "walletkit-chain-bitcoin",
+  "walletkit-chain-evm",
+  "walletkit-chain-monero",
+  "walletkit-chain-near",
+  "walletkit-chain-solana",
+  "walletkit-chain-stellar",
+  "walletkit-chain-thorchain",
+  "walletkit-chain-ton",
+  "walletkit-chain-tron",
+  "walletkit-chain-xrp",
+  "walletkit-chain-zano",
+  "walletkit-chain-zcash",
+]
+numeric-text = ['\bnumberFormatter\.format\w*\(']
+
+[[app]]
+name = "zashi-android"
+repository = "https://github.com/Electric-Coin-Company/zashi-android"
+commit = "06aead99b3832e3c8a81bc4592425297af002c99"
+license = "MIT"
+platform = "compose"
+compose = [
+  "app",
+  "feature-ledger",
+  "feature-migration",
+  "feature-viewing-key",
+  "feature-voting",
+  "ui-design-lib",
+  "ui-integration-test",
+  "ui-lib",
+  "ui-screenshot-test",
+]
+numeric-text = [
+  '\.to(?:Zec|Fiat)String\w*\(',
+  '\.toZecValueString\(',
+  '\bstringResBy(?:Dynamic)?(?:Currency)?Number\(',
+  '\bstringRes\(\s*[Zz]atoshi\b',
+  '\bcreateExchangeRateText\(',
+]
+
+[[app]]
+name = "woocommerce-android"
+repository = "https://github.com/woocommerce/woocommerce-android"
+commit = "07c0a3fdccf5a57c1e03743b0df9a0af7cb73265"
+license = "GPL-2.0-only"
+platform = "compose"
+compose = [
+  "WooCommerce",
+  "WooCommerce-Wear",
+  "libs/ai-assistant",
+  "libs/commons",
+  "libs/store-design-system",
+]
+numeric-text = [
+  '\bformatCurrency\w*\(',
+  '\bformatAmountWithCurrency\(',
+  '\bformatOrderTotal\(',
+  '\bformatCountDecimal\(',
+  '\bformat(?:Total|Variation)Price\(',
+  '\.formatToString\(',
+]
 
 # ----------------------------------------------------------------------------------- SwiftUI
 
