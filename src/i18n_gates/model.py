@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, NamedTuple, cast
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
 #: The CLDR plural categories, in CLDR order.
 PLURAL_CATEGORIES: tuple[str, ...] = ("zero", "one", "two", "few", "many", "other")
 _CATEGORIES = frozenset(PLURAL_CATEGORIES)
+_SUFFIXES = tuple(f".{category}" for category in PLURAL_CATEGORIES)
 
 
 class Location(NamedTuple):
@@ -171,22 +173,23 @@ def group_plural_suffixes(catalog: Catalog, known_families: frozenset[str]) -> N
     incomplete family rather than as an orphan key.
     """
     candidates: dict[str, dict[str, Message]] = {}
-    for key, message in catalog.messages.items():
+    messages = catalog.messages
+    for key in [key for key in messages if key.endswith(_SUFFIXES)]:
         base, _, suffix = key.rpartition(".")
-        if base and suffix in _CATEGORIES:
-            candidates.setdefault(base, {})[suffix] = message
+        if base:
+            candidates.setdefault(base, {})[suffix] = messages[key]
     if not candidates:
         return
-    disqualified = {base for base in candidates if base in catalog.messages}
-    for key in catalog.messages:
-        base, _, suffix = key.rpartition(".")
-        if suffix not in _CATEGORIES:
-            disqualified.add(base)
-        # Every ancestor of the base has a non-leaf child, so none of them is a family.
-        ancestor = base.rpartition(".")[0]
-        while ancestor:
-            disqualified.add(ancestor)
-            ancestor = ancestor.rpartition(".")[0]
+    # The keys under a base are contiguous once sorted: a base qualifies when its forms are
+    # all of them, without another child or a deeper descendant.
+    ordered_keys = sorted(messages)
+    disqualified = {
+        base
+        for base, forms in candidates.items()
+        if base in messages
+        or bisect_left(ordered_keys, base + "/") - bisect_left(ordered_keys, base + ".")
+        != len(forms)
+    }
 
     for base, forms in candidates.items():
         known = base in known_families

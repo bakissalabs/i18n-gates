@@ -114,6 +114,11 @@ def test_plural_suffixes_become_families() -> None:
     assert found == {"items": ["one", "other"]}
 
 
+def test_category_names_without_a_base_are_plain_keys() -> None:
+    plain, found = families('{".one": "1", ".other": "n"}')
+    assert (plain, found) == ([".one", ".other"], {})
+
+
 def test_polish_family_without_other_is_a_family() -> None:
     _plain, found = families('{"d.one": "dzień", "d.few": "dni", "d.many": "dni"}')
     assert found == {"d": ["one", "few", "many"]}
