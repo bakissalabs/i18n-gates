@@ -569,9 +569,7 @@ class _Localization:
                 unit = self._object(value, value_at, form_path).get("stringUnit")
                 if unit is None:
                     self._fail(f"{form_path} has no stringUnit", value_at)
-                text, text_at, form_state = self._unit(
-                    unit[2], unit[3], f"{form_path}.stringUnit"
-                )
+                text, text_at, form_state = self._unit(unit[2], unit[3], f"{form_path}.stringUnit")
             if substitution is not None:
                 text = _compile_arg(text, substitution.arg)
             where_written = reader.location(category_at)

@@ -13,8 +13,9 @@ source language without ``other``, such as Polish, would then compare nothing).
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Set
-from typing import NamedTuple
+import importlib
+from collections.abc import Callable, Iterator, Set
+from typing import NamedTuple, cast
 
 from i18n_gates.gates.i18n.loader import Surface
 from i18n_gates.model import Catalog, Finding, Message
@@ -69,14 +70,22 @@ class _Expected(NamedTuple):
 class _Reader:
     """Parses each distinct value once: catalogs repeat the same values across keys.
 
-    The source entries are read once too, for all the locales that translate them.
+    The source entries are read once too, for all the locales that translate them. A syntax
+    whose module tells the specifiers of a value (``specifiers(text)``) reads the same in
+    every value that writes the same specifiers: the translations of one key, in every
+    locale. Such a value is parsed only for the first of them, and the others share what it
+    read when it has no issue, whose wording may depend on the rest of the value; the
+    offsets of its placeholders are then those of the first value, which no comparison uses.
     """
 
     def __init__(self, syntax: str) -> None:
         self._parse: Parser = lookup(syntax).load()
         self._printf = syntax in _PRINTF
+        module = importlib.import_module(cast("str", lookup(syntax).module))
+        self._specifiers: Callable[[str], list[str]] | None = getattr(module, "specifiers", None)
         #: What :meth:`read` returned for each value, which a caller may look up first.
         self.cache: dict[str, _Read] = {}
+        self._by_specifiers: dict[tuple[str, ...], _Read] = {}
         self._expected: dict[tuple[str, bool], _Expected] = {}
 
     def entry(self, catalog: Catalog, key: str, *, formatted: bool) -> list[_Form]:
@@ -105,19 +114,32 @@ class _Reader:
 
     def read(self, value: str) -> _Read:
         read = self.cache.get(value)
+        if read is not None:
+            return read
+        if self._specifiers is None:
+            read = self.cache[value] = self._read(value)
+            return read
+        written = tuple(self._specifiers(value))
+        read = self._by_specifiers.get(written)
         if read is None:
-            parsed = self._parse(value)
-            if (
-                self._printf
-                and parsed.placeholders
-                and all(placeholder.text[1] == " " for placeholder in parsed.placeholders)
-            ):
-                # "100% sure" and "50% off" parse as "% s" and "% o", a space flag: that is how
-                # a percentage is written, never how an argument is. A value whose only
-                # specifiers look like that is text; one real specifier makes them arguments.
-                parsed = Parsed((), parsed.issues)
-            read = self.cache[value] = _summary(parsed)
+            read = self._read(value)
+            if not read.parsed.issues:
+                self._by_specifiers[written] = read
+        self.cache[value] = read
         return read
+
+    def _read(self, value: str) -> _Read:
+        parsed = self._parse(value)
+        if (
+            self._printf
+            and parsed.placeholders
+            and all(placeholder.text[1] == " " for placeholder in parsed.placeholders)
+        ):
+            # "100% sure" and "50% off" parse as "% s" and "% o", a space flag: that is how
+            # a percentage is written, never how an argument is. A value whose only
+            # specifiers look like that is text; one real specifier makes them arguments.
+            parsed = Parsed((), parsed.issues)
+        return _summary(parsed)
 
 
 class _Readers(dict[str, "_Reader"]):

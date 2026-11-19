@@ -22,13 +22,15 @@ from i18n_gates.placeholders import Parsed, Placeholder, SyntaxIssue
 # a flag can never let the rest match: a long run of digits then costs one pass, not a square.
 # A % that starts no specifier matches alone; the lookahead captures what follows it, the start
 # of a specifier and the character that broke it, to quote in its message.
-_SPECIFIER = re.compile(
+_PATTERN = (
     r"%(?:(?P<index>[0-9]++)\$)?(?P<flags>[-#+ 0,(<]*+)(?P<width>[0-9]++)?"
     r"(?P<precision>\.[0-9]++)?+"
     r"(?P<date>[tT])?(?P<conversion>[a-zA-Z%])"
-    r"|%(?=(?P<after>(?:[0-9]++\$)?+[-#+ 0,(<]*+[0-9]*+(?:\.[0-9]++)?+.?))",
-    re.ASCII,
+    r"|%(?=(?P<after>(?:[0-9]++\$)?+[-#+ 0,(<]*+[0-9]*+(?:\.[0-9]++)?+.?))"
 )
+_SPECIFIER = re.compile(_PATTERN, re.ASCII)
+# The same pattern without its groups, which findall then returns whole matches of.
+_WRITTEN = re.compile(re.sub(r"\(\?P<\w+>", "(?:", _PATTERN), re.ASCII)
 
 _ARGUMENTS = frozenset("bBhHsScCdoxXeEfgGaA")
 _DATE_TIME = frozenset("HIklMSLNpzZsQBbhAaCYyjmdeRTrDFc")
@@ -71,6 +73,15 @@ def _explicit_index(digits: str) -> int | None:
     if not digits or len(digits) > 10 or int(digits) > _MAX_INDEX:
         return None
     return int(digits)
+
+
+def specifiers(text: str) -> list[str]:
+    """The specifiers of a value as written, in order, ``%%`` included.
+
+    :func:`parse` reads nothing else: two values with the same specifiers have the same
+    placeholders, offsets aside, and the same issues, wording and offsets aside.
+    """
+    return _WRITTEN.findall(text)
 
 
 def parse(text: str) -> Parsed:
