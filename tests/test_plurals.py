@@ -12,6 +12,7 @@ import os
 import sys
 import types
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
@@ -288,20 +289,26 @@ def test_plural_findings_can_be_suspended(tmp_path: Path) -> None:
 # ---------------------------------------------------------------- ICU plural arguments
 
 
-def fake_icu(text: str) -> list[tuple[str, str, tuple[str, ...]]]:
+class Block(NamedTuple):
+    argument: str
+    kind: str
+    selectors: tuple[str, ...]
+
+
+def fake_icu(text: str) -> list[Block]:
     """Stand-in for an ICU reader: ``plural:count:one,other|selectordinal:rank:one`` …"""
-    selectors = []
+    blocks = []
     for part in text.split("|"):
         if part.count(":") == 2:
-            selector, argument, categories = part.split(":")
-            selectors.append((selector, argument, tuple(categories.split(","))))
-    return selectors
+            kind, argument, categories = part.split(":")
+            blocks.append(Block(argument, kind, tuple(categories.split(","))))
+    return blocks
 
 
 @pytest.fixture
 def icu(monkeypatch: pytest.MonkeyPatch) -> None:
     module = types.ModuleType("fake_icu_syntax")
-    module.plural_selectors = fake_icu  # type: ignore[attr-defined]
+    module.plural_blocks = fake_icu  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "fake_icu_syntax", module)
     monkeypatch.setitem(SYNTAXES, "icu", Syntax("icu", "fake_icu_syntax", "ICU"))
 
@@ -311,7 +318,7 @@ def test_icu_plural_and_selectordinal(tmp_path: Path) -> None:
     files = {
         "en.json": '{"a": "plural:count:one,other|selectordinal:rank:one,two,few,other"}',
         "fr.json": '{"a": "plural:count:one,other|selectordinal:rank:one,two,other"}',
-        "pl.json": '{"a": "plural:count:one,few,many,other|selectordinal:rank:other"}',
+        "pl.json": '{"a": "plural:count:one,few,many,other|selectordinal:rank:other|select:g:x"}',
     }
     found = check(tmp_path, files, surface='placeholders = "icu"')
     assert found == [
@@ -357,7 +364,7 @@ def test_a_syntax_without_the_hook_checks_families_only(
     monkeypatch.setitem(SYNTAXES, "icu", Syntax("icu", "bare_syntax", "ICU"))
     files = {"en.json": '{"a": "plural:count:zero,other"}'}
     assert check(tmp_path, files, surface='placeholders = "icu"') == []
-    assert plural_gate.SELECTORS_HOOK == "plural_selectors"
+    assert plural_gate.SELECTORS_HOOK == "plural_blocks"
 
 
 def test_the_rules_of_the_module() -> None:

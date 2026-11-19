@@ -9,8 +9,9 @@ cardinal categories of a language, and teaches the categories of a locale CLDR d
 from __future__ import annotations
 
 import importlib
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 from i18n_gates import locales, plurals
 from i18n_gates.gates.i18n.loader import Surface
@@ -21,14 +22,25 @@ from i18n_gates.plurals import Kind
 #: The rules this module reports.
 RULES = ("I201", "I203", "I204")
 
-#: The function a placeholder syntax module defines to expose its plural arguments. It returns
-#: ``(selector, argument, categories)`` for each ``plural`` or ``selectordinal`` of a message,
-#: nested ones included: ``selector`` is ``"plural"`` or ``"selectordinal"``, ``categories``
-#: the keyword branches in source order, ``=N`` branches left out. An invalid message gives no
-#: selector, its syntax rule reports it.
-SELECTORS_HOOK = "plural_selectors"
+#: The function a placeholder syntax module defines to expose the selecting arguments of a
+#: message, nested ones included: ``plural_blocks(text)`` returns one block per ``plural``,
+#: ``selectordinal`` or ``select``. An invalid message gives no block; its syntax rule reports
+#: it.
+SELECTORS_HOOK = "plural_blocks"
 
-PluralSelectors = Callable[[str], list[tuple[str, str, tuple[str, ...]]]]
+
+class PluralBlock(Protocol):
+    """A selecting argument: its name, ``kind``, and its keyword branches, ``=N`` left out."""
+
+    @property
+    def argument(self) -> str: ...  # noqa: D102
+    @property
+    def kind(self) -> str: ...  # noqa: D102
+    @property
+    def selectors(self) -> Sequence[str]: ...  # noqa: D102
+
+
+PluralSelectors = Callable[[str], Sequence[PluralBlock]]
 
 _RULE_OF_KIND = {Kind.CARDINAL: "I201", Kind.ORDINAL: "I204"}
 _KIND_OF_SELECTOR = {"plural": Kind.CARDINAL, "selectordinal": Kind.ORDINAL}
@@ -130,17 +142,17 @@ def _selectors(
     by_kind: dict[Kind, Expected | None],
 ) -> Iterator[Finding]:
     for message in _messages(catalog):
-        for selector, argument, categories in selectors(message.value):
-            kind = _KIND_OF_SELECTOR[selector]
-            wanted = by_kind[kind]
-            if wanted is None:
+        for block in selectors(message.value):
+            kind = _KIND_OF_SELECTOR.get(block.kind)
+            wanted = by_kind[kind] if kind is not None else None
+            if kind is None or wanted is None:
                 continue
-            problems = wanted.problems(categories, catalog.locale)
+            problems = wanted.problems(block.selectors, catalog.locale)
             if problems is not None:
                 yield Finding(
                     _RULE_OF_KIND[kind],
-                    f'"{message.key}": {selector} {{{argument}}} has '
-                    f"[{', '.join(_ordered(categories))}]; {catalog.locale} needs "
+                    f'"{message.key}": {block.kind} {{{block.argument}}} has '
+                    f"[{', '.join(_ordered(block.selectors))}]; {catalog.locale} needs "
                     f"[{', '.join(wanted.required)}] ({wanted.origin}): {problems}",
                     message.value_location,
                     surface=surface.name,
