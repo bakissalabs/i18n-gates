@@ -67,7 +67,9 @@ class Message(NamedTuple):
     """A translatable string: its key, value, and where both are written.
 
     ``formatted`` is false for a value its platform never formats (Android
-    ``formatted="false"``): its ``%`` signs are literal text, not placeholders.
+    ``formatted="false"``): its ``%`` signs are literal text, not placeholders. ``syntax``
+    names the placeholder syntax the file declares for this value, a gettext ``#, c-format``
+    flag for instance; ``None`` leaves it to the surface.
     """
 
     key: str
@@ -75,15 +77,22 @@ class Message(NamedTuple):
     location: Location
     value_location: Location
     formatted: bool = True
+    syntax: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class PluralFamily:
-    """The forms of a pluralized message, by CLDR category, under one key."""
+    """The forms of a pluralized message, by CLDR category, under one key.
+
+    An ``ordinal`` family picks its form by rank (1st, 2nd) rather than by count. A form a
+    reader cannot name after a category keeps a name of its own (gettext ``msgstr[3]``), which
+    the plural check reports as a form the locale never selects.
+    """
 
     key: str
     forms: dict[str, Message]
     location: Location
+    ordinal: bool = False
 
 
 @dataclass(slots=True)

@@ -162,7 +162,8 @@ def _locale_of(
 def _read(surface: Surface, project: Project, path: str, locale: str | None) -> None:
     try:
         data = files.read_bytes(project.root, path)
-        catalogs = surface.format.load_reader()(SourceFile(path, data, locale))
+        is_source = locale == surface.source_locale
+        catalogs = surface.format.load_reader()(SourceFile(path, data, locale, is_source))
     except (files.FileReadError, ParseError) as error:
         surface.report(
             Finding(

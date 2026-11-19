@@ -17,13 +17,16 @@ from dataclasses import dataclass
 
 from i18n_gates.gates.i18n.loader import Surface
 from i18n_gates.model import Catalog, Finding, Message
-from i18n_gates.placeholders import SYNTAXES, Parsed, Parser
+from i18n_gates.placeholders import Parsed, Parser, lookup
 
 #: The rules this module reports.
 RULES = ("I101", "I102", "I103", "I104", "I105", "I106", "I202")
 
 #: A value read as no placeholder at all: not a format string.
 _VERBATIM = Parsed(())
+
+#: The printf syntaxes, in which "50% off" is text rather than an argument.
+_PRINTF = frozenset({"printf", "c-printf", "python-percent"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,17 +79,21 @@ class _Reader:
 
 
 def check(surface: Surface) -> Iterator[Finding]:
-    """Check the placeholders of one surface, when it has a placeholder syntax."""
-    syntax = surface.syntax
-    if syntax is None:
-        return
-    reader = _Reader(SYNTAXES[syntax].load(), printf=syntax == "printf")
+    """Check the placeholders of one surface, entry by entry, in the syntax of each entry."""
+    readers: dict[str, _Reader] = {}
     source = surface.source
     for locale, catalog in sorted(surface.catalogs.items()):
         for key in sorted(catalog.keys):
             counterpart = None
             if source is not None and catalog is not source and key in source.keys:
                 counterpart = source
+            # A translation is read in the syntax of its source, so that both sides compare.
+            syntax = syntax_of(surface, counterpart or catalog, key)
+            if syntax is None:
+                continue
+            reader = readers.get(syntax)
+            if reader is None:
+                reader = readers[syntax] = _Reader(lookup(syntax).load(), printf=syntax in _PRINTF)
             formatted = _formatted(catalog, key) and (
                 counterpart is None or _formatted(counterpart, key)
             )
@@ -98,13 +105,26 @@ def check(surface: Surface) -> Iterator[Finding]:
             )
             # A bare % only crashes a string that is actually formatted, which Android does
             # when the string, or the source it translates, takes arguments; "100%" alone is
-            # plain text.
+            # plain text. A gettext format flag says the value is formatted.
             format_string = syntax != "printf" or any(
                 form.parsed.placeholders for form in (*forms, *(expected or ()))
             )
             yield from _syntax_issues(surface, locale, key, forms, format_string=format_string)
             if expected is not None:
                 yield from _compare(surface, locale, key, forms, expected)
+
+
+def syntax_of(surface: Surface, catalog: Catalog, key: str) -> str | None:
+    """The placeholder syntax of an entry.
+
+    A syntax the configuration names applies to every entry; otherwise the one the file
+    declares for the entry, and else the format's own.
+    """
+    if key in catalog.messages:
+        declared = catalog.messages[key].syntax
+    else:
+        declared = next(iter(catalog.families[key].forms.values())).syntax
+    return surface.settings.placeholders or declared or surface.format.placeholders
 
 
 def _formatted(catalog: Catalog, key: str) -> bool:

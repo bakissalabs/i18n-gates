@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from i18n_gates import config, formats, gates
+from i18n_gates import config, formats, gates, placeholders
 from i18n_gates.rules import BY_ID, Severity
 
 MINIMAL = """
@@ -270,11 +270,6 @@ def test_version_and_document_errors(text: str, expected: str) -> None:
             'partial = [{ keys = "a.*", locales = [] }]',
             "i18n.surfaces[0].partial[0].locales: expected at least 1 item(s)",
         ),
-        (
-            'placeholders = "python-brace"',
-            "i18n.surfaces[0].placeholders: placeholder syntax 'python-brace' is not "
-            "supported by this version",
-        ),
         ('placeholders = "mustache"', "i18n.surfaces[0].placeholders: unknown value 'mustache'"),
     ],
 )
@@ -333,6 +328,15 @@ source-locale = "en"
         "i18n.surfaces[1].name: duplicate surface name 'web'",
         "i18n.surfaces[1].format: format 'xcstrings' is not supported by this version "
         f"(supported: {supported})",
+    ]
+
+
+def test_a_syntax_this_version_cannot_read_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    unread = dataclasses.replace(placeholders.SYNTAXES["python-brace"], module=None)
+    monkeypatch.setitem(placeholders.SYNTAXES, "python-brace", unread)
+    assert issues(surface('placeholders = "python-brace"')) == [
+        "i18n.surfaces[0].placeholders: placeholder syntax 'python-brace' is not supported by "
+        "this version (supported: printf, apple-printf, icu, go-template, i18next)"
     ]
 
 

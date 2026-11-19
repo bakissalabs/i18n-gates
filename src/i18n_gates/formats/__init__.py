@@ -21,12 +21,15 @@ class SourceFile:
     """A file handed to a reader.
 
     ``data`` is the raw content: each format knows its encodings. ``locale`` is the locale its
-    path names, or ``None`` for a multi-locale file.
+    path names, or ``None`` for a multi-locale file. ``is_source`` tells whether that locale is
+    the source locale of the surface: a gettext catalog shows its ``msgid`` for an entry it
+    does not translate, which is the source text, and a missing translation anywhere else.
     """
 
     path: str
     data: bytes
     locale: str | None
+    is_source: bool = False
 
 
 class ParseError(Exception):
@@ -102,22 +105,22 @@ FORMATS: dict[str, Format] = {
         ),
         Format(
             "i18next",
-            reader=None,
+            reader="i18n_gates.formats.i18next:read",
             placeholders="i18next",
         ),
         Format(
             "arb",
-            reader=None,
+            reader="i18n_gates.formats.arb:read",
             placeholders="icu",
         ),
         Format(
             "go-i18n-toml",
-            reader=None,
+            reader="i18n_gates.formats.go_i18n:read",
             placeholders="go-template",
         ),
         Format(
             "po",
-            reader=None,
+            reader="i18n_gates.formats.po:read",
         ),
     )
 }

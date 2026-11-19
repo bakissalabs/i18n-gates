@@ -15,8 +15,9 @@ from typing import Protocol
 
 from i18n_gates import locales, plurals
 from i18n_gates.gates.i18n.loader import Surface
+from i18n_gates.gates.i18n.placeholders import syntax_of
 from i18n_gates.model import PLURAL_CATEGORIES, Catalog, Finding, Location, Message
-from i18n_gates.placeholders import SYNTAXES
+from i18n_gates.placeholders import lookup
 from i18n_gates.plurals import Kind
 
 #: The rules this module reports.
@@ -91,7 +92,7 @@ def expected(tag: str, kind: Kind, overrides: dict[str, tuple[str, ...]]) -> Exp
 def check(surface: Surface) -> Iterator[Finding]:
     """Check the plural categories of every locale of one surface."""
     overrides = surface.i18n.plurals
-    selectors = selectors_of(surface)
+    hooks = _Hooks()
     for locale, catalog in sorted(surface.catalogs.items()):
         cardinal = expected(locale, Kind.CARDINAL, overrides)
         if cardinal is None:
@@ -105,29 +106,41 @@ def check(surface: Surface) -> Iterator[Finding]:
             )
             continue
         by_kind = {Kind.CARDINAL: cardinal, Kind.ORDINAL: expected(locale, Kind.ORDINAL, overrides)}
-        yield from _families(surface, catalog, cardinal)
-        if selectors is not None:
-            yield from _selectors(surface, catalog, selectors, by_kind)
+        yield from _families(surface, catalog, by_kind)
+        yield from _selectors(surface, catalog, hooks, by_kind)
 
 
-def selectors_of(surface: Surface) -> PluralSelectors | None:
-    """The plural selectors hook of the surface's placeholder syntax, if it has one."""
-    name = surface.settings.placeholders or surface.format.placeholders
-    module = SYNTAXES[name].module if name is not None else None
-    if module is None:
-        return None
-    hook: PluralSelectors | None = getattr(importlib.import_module(module), SELECTORS_HOOK, None)
-    return hook
+class _Hooks:
+    """The plural selectors hook of each placeholder syntax, imported once."""
+
+    def __init__(self) -> None:
+        self._hooks: dict[str, PluralSelectors | None] = {}
+
+    def of(self, syntax: str | None) -> PluralSelectors | None:
+        if syntax is None:
+            return None
+        if syntax not in self._hooks:
+            module = lookup(syntax).module
+            self._hooks[syntax] = (
+                getattr(importlib.import_module(module), SELECTORS_HOOK, None)
+                if module is not None
+                else None
+            )
+        return self._hooks[syntax]
 
 
-def _families(surface: Surface, catalog: Catalog, cardinal: Expected) -> Iterator[Finding]:
+def _families(
+    surface: Surface, catalog: Catalog, by_kind: dict[Kind, Expected | None]
+) -> Iterator[Finding]:
     for key, family in sorted(catalog.families.items()):
-        problems = cardinal.problems(family.forms, catalog.locale)
-        if problems is not None:
+        kind = Kind.ORDINAL if family.ordinal else Kind.CARDINAL
+        wanted = by_kind[kind]
+        problems = wanted.problems(family.forms, catalog.locale) if wanted is not None else None
+        if wanted is not None and problems is not None:
             yield Finding(
-                "I201",
+                _RULE_OF_KIND[kind],
                 f'"{key}" has [{", ".join(_ordered(family.forms))}]; {catalog.locale} needs '
-                f"[{', '.join(cardinal.required)}] ({cardinal.origin}): {problems}",
+                f"[{', '.join(wanted.required)}] ({wanted.origin}): {problems}",
                 family.location,
                 surface=surface.name,
                 locale=catalog.locale,
@@ -138,10 +151,13 @@ def _families(surface: Surface, catalog: Catalog, cardinal: Expected) -> Iterato
 def _selectors(
     surface: Surface,
     catalog: Catalog,
-    selectors: PluralSelectors,
+    hooks: _Hooks,
     by_kind: dict[Kind, Expected | None],
 ) -> Iterator[Finding]:
-    for message in _messages(catalog):
+    for key, message in _messages(catalog):
+        selectors = hooks.of(syntax_of(surface, catalog, key))
+        if selectors is None:
+            continue
         for block in selectors(message.value):
             kind = _KIND_OF_SELECTOR.get(block.kind)
             wanted = by_kind[kind] if kind is not None else None
@@ -161,10 +177,13 @@ def _selectors(
                 )
 
 
-def _messages(catalog: Catalog) -> Iterator[Message]:
-    yield from catalog.messages.values()
-    for family in catalog.families.values():
-        yield from family.forms.values()
+def _messages(catalog: Catalog) -> Iterator[tuple[str, Message]]:
+    """Every message of a catalog, with the key of its entry."""
+    for key, message in catalog.messages.items():
+        yield key, message
+    for key, family in catalog.families.items():
+        for form in family.forms.values():
+            yield key, form
 
 
 def _ordered(categories: Iterable[str]) -> list[str]:

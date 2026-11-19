@@ -6,6 +6,10 @@ exposes ``parse(text: str) -> Parsed``: the placeholders of a value, in order, a
 of the syntax itself. The i18n gate compares placeholders by their ``token``, which two
 spellings of the same argument share (``%s`` and ``%1$s``; ``{{ .Name }}`` and
 ``{{.Name}}``), and shows them as ``text``, as written.
+
+A dialect is a syntax a file declares for itself and the configuration never names: gettext
+flags each entry with its format (``#, c-format``, ``#, python-format``), and Flutter's
+``gen_l10n`` reads ICU with literal apostrophes. A reader names it in ``Message.syntax``.
 """
 
 from __future__ import annotations
@@ -100,13 +104,40 @@ SYNTAXES: dict[str, Syntax] = {
         ),
         Syntax(
             "i18next",
-            module=None,
+            module="i18n_gates.placeholders.i18next",
             summary="i18next interpolation: {{name}}, $t(key)",
         ),
         Syntax(
             "python-brace",
-            module=None,
+            module="i18n_gates.placeholders.python_brace",
             summary="Python str.format fields: {name}",
         ),
     )
 }
+
+#: The syntaxes a file declares for one of its values, which the configuration does not offer.
+DIALECTS: dict[str, Syntax] = {
+    syntax.name: syntax
+    for syntax in (
+        Syntax(
+            "c-printf",
+            module="i18n_gates.placeholders.c_printf",
+            summary="C printf, as gettext #, c-format reads it: %s, %ld, %1$s, %zu",
+        ),
+        Syntax(
+            "python-percent",
+            module="i18n_gates.placeholders.python_percent",
+            summary="Python %-formatting, as gettext #, python-format reads it: %(name)s, %d",
+        ),
+        Syntax(
+            "flutter-icu",
+            module="i18n_gates.placeholders.flutter_icu",
+            summary="ICU as Flutter gen_l10n reads it by default: apostrophes are literal text",
+        ),
+    )
+}
+
+
+def lookup(name: str) -> Syntax:
+    """A syntax or a dialect, by name."""
+    return SYNTAXES.get(name) or DIALECTS[name]
