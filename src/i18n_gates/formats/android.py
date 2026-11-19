@@ -56,8 +56,10 @@ _CATEGORIES = frozenset(PLURAL_CATEGORIES)
 _SPACES = " \t\n\v\f\r"
 _ESCAPES = {"n": "\n", "t": "\t"}
 _HEX4 = re.compile(r"[0-9A-Fa-f]{4}")
-# A value without any of these decodes to itself, which spares most values the slow path.
-_NEEDS_DECODING = re.compile(r'[\\"\t\n\v\f\r]|  |^ | $')
+# A value without any of these, two spaces in a row, or a space at either end decodes to itself,
+# which spares most values the slow path. Separate searches: a single pattern with these
+# alternatives tries each of them at every character.
+_NEEDS_DECODING = re.compile(r'[\\"\t\n\v\f\r]')
 # What aapt2 compiles to a reference rather than a string: @null, @empty,
 # @[+|*][package:]type/name and ?[package:][type/]name.
 _REFERENCE = re.compile(
@@ -365,7 +367,7 @@ def _duplicate(
 
 def _decode(raw: str) -> str:
     """The string aapt2 compiles from the text of a value."""
-    if not _NEEDS_DECODING.search(raw):
+    if not (_NEEDS_DECODING.search(raw) or "  " in raw or raw.startswith(" ") or raw.endswith(" ")):
         return raw
     out: list[str] = []
     quoted = False
