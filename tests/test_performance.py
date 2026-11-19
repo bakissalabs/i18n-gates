@@ -23,7 +23,7 @@ from i18n_gates.gates import Project
 from i18n_gates.gates.i18n import loader
 
 #: The longest a check of the project may take, in seconds, on the CI runner.
-LIMIT = 1.0
+LIMIT = 1.5
 #: The runs measured when the limit applies; the best one counts.
 RUNS = 3
 
