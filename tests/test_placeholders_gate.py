@@ -138,6 +138,17 @@ def test_plain_on_one_side_family_on_the_other(tmp_path: Path) -> None:
     assert found == []
 
 
+def test_family_in_the_source_plain_in_the_translation(tmp_path: Path) -> None:
+    found = check(
+        tmp_path,
+        {
+            "en.json": '{"n": {"one": "%d item", "other": "%d items"}}',
+            "fr.json": '{"n": "%d articles"}',
+        },
+    )
+    assert found == []
+
+
 def test_only_keys_of_the_source_are_compared(tmp_path: Path) -> None:
     found = check(tmp_path, {"en.json": '{"a": "A"}', "fr.json": '{"a": "A", "b": "%s"}'})
     assert found == []
@@ -189,6 +200,22 @@ def test_formatted_false_in_the_source_covers_its_translations(tmp_path: Path) -
                 '<string name="a" formatted="false">%s and 50% more</string>'
             ),
             "res/values-fr/strings.xml": strings('<string name="a">50% de plus</string>'),
+        },
+        surface=ANDROID,
+    )
+    assert found == []
+
+
+def test_formatted_false_plurals_are_text(tmp_path: Path) -> None:
+    plurals = (
+        '<plurals name="p" formatted="false"><item quantity="one">{0}% one</item>'
+        '<item quantity="other">{0}% %d</item></plurals>'
+    )
+    found = check(
+        tmp_path,
+        {
+            "res/values/strings.xml": strings(plurals.format("100")),
+            "res/values-fr/strings.xml": strings(plurals.format("50")),
         },
         surface=ANDROID,
     )
