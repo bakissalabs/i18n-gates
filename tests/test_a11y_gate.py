@@ -95,14 +95,15 @@ def test_every_marked_line_is_reported_and_nothing_else() -> None:
 
 
 def test_preview_rules_need_the_flag_or_a_rules_entry(tmp_path: Path) -> None:
+    erased = "Modifier.clearAndSetSemantics { contentDescription = d }.clickable { }\n"
     fixed = 'Text("Label", modifier = Modifier.height(24.dp))\n'
-    files: dict[str, str | bytes] = {"a/Main.kt": CLIPPED + fixed}
+    files: dict[str, str | bytes] = {"a/Main.kt": erased + CLIPPED + fixed}
     assert rules_at(check(tmp_path, 'compose = "a"', files, preview=False)) == [
-        "a/Main.kt:1:1 A001"
+        "a/Main.kt:1:10 A003"
     ]
     assert rules_at(
         check(tmp_path, 'compose = "a"\n[rules]\nA002 = "warn"', files, preview=False)
-    ) == ["a/Main.kt:1:1 A001", "a/Main.kt:2:35 A002"]
+    ) == ["a/Main.kt:1:10 A003", "a/Main.kt:3:35 A002"]
 
 
 # ---------------------------------------------------------------------------- sources
