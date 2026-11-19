@@ -274,32 +274,90 @@ def test_numbers_and_punctuation_are_tokens() -> None:
 
 
 @pytest.mark.parametrize(
-    ("language", "text", "message", "line", "column"),
+    ("language", "text", "line", "column"),
     [
-        ("go", 'const A = "A\nconst B = "B"', "unterminated string", 1, 11),
-        ("go", "const A = `A", "unterminated string", 1, 11),
-        ("go", "x\n/* never closed", "unterminated comment", 2, 1),
-        ("go", "r := 'a", "unterminated character literal", 1, 6),
-        ("kotlin", "val `name = 1", "unterminated quoted name", 1, 5),
-        ("swift", 'static let a = "\\(b"', "unterminated string", 1, 20),
-        ("swift", 'let a = #"A"', "unterminated string", 1, 9),
-        ("swift", 'let a = """\nA\n', "unterminated string", 1, 9),
-        ("typescript", "x = /abc\n", "unterminated regular expression", 1, 5),
-        ("typescript", "x = `${y", "unterminated string", 1, 5),
-        ("kotlin", 'val a = "${b', "unterminated string", 1, 9),
-        ("dart", "const a = 'A\\", "unterminated string", 1, 11),
+        ("go", "const A = `A", 1, 11),
+        ("go", "x\n/* never closed", 2, 1),
+        ("swift", 'let a = """\nA\n', 1, 9),
+        ("swift", 'let a = #"""\nA\n', 1, 9),
+        ("kotlin", 'val a = """A""', 1, 9),
+        ("typescript", "x = `${y", 1, 5),
+        ("dart", "const a = r'''A", 1, 11),
     ],
 )
-def test_unterminated_literals_are_errors(
-    language: Language, text: str, message: str, line: int, column: int
+def test_unterminated_multiline_literals_are_errors(
+    language: Language, text: str, line: int, column: int
 ) -> None:
     with pytest.raises(SourceError) as caught:
         tokenize(text, language)
-    assert (caught.value.message, caught.value.line, caught.value.column) == (
-        message,
-        line,
-        column,
+    message = "unterminated comment" if "/*" in text else "unterminated string"
+    assert (caught.value.message, caught.value.line, caught.value.column) == (message, line, column)
+
+
+@pytest.mark.parametrize(
+    ("language", "text", "expected"),
+    [
+        ("go", 'const A = "A\nconst B = "B"', ["B"]),
+        ("go", 'r := \'a\nconst B = "B"', ["B"]),
+        ("kotlin", 'val `name = 1\nconst val B = "B"', ["B"]),
+        ("kotlin", 'val a = "${b\nconst val B = "B"', ["B"]),
+        ("swift", 'let r = /"/\nstatic let b = "B"', ["B"]),
+        ("swift", 'let a = #"A\nstatic let b = "B"', ["B"]),
+        ("dart", "const a = r'A\nconst b = 'B';", ["B"]),
+        ("dart", "const a = 'A\\", []),
+        ("typescript", "const C = () => <div>hi</div>\nexport const B = 'B'", ["B"]),
+        ("typescript", "const C = <p>don't</p>;\nexport const B = 'B'", ["B"]),
+        ("typescript", 'const mid = this.width! / 2; const s = "a"\nexport const B = "B"', ["B"]),
+        ("typescript", "x = /abc\nexport const B = 'B'", ["B"]),
+    ],
+)
+def test_a_literal_its_line_does_not_close_costs_that_line_only(
+    language: Language, text: str, expected: list[str]
+) -> None:
+    assert values(text, language) == expected
+
+
+def test_kotlin_raw_strings_and_characters_in_templates() -> None:
+    text = (
+        'val p = """C:\\"""\nval j = """"quoted""""\nval s = "${s.trim(\'"\')}"\n'
+        'const val P = "$$"\nconst val D = "$1"\nconst val B = "B"'
     )
+    assert values(text, "kotlin") == ["$$", "$1", "B"]
+
+
+def test_an_expression_continued_on_the_next_line_is_not_a_literal() -> None:
+    swift = (
+        'struct S {\n  static let a = "a"\n    + "b"\n  static let c = "c"\n    .uppercased()\n}'
+    )
+    assert values(swift, "swift") == []
+    web = 'export const A = "a"\n  .toUpperCase()\nexport const B = "b"\n[1].map(f)\n'
+    assert values(web, "typescript") == []
+    assert values('export const A = "a"\n\nexport const B = "b"\n', "javascript") == ["a", "b"]
+    assert values('object O {\n  const val A = "a"\n}', "kotlin") == ["a"]
+
+
+def test_a_dart_constructor_initializer_is_not_a_declaration() -> None:
+    text = "class E {\n  const E() : code = 'X';\n  const E.b(this.code) : other = 'Y', super();\n}"
+    assert values(text, "dart") == []
+
+
+def test_swift_notification_names_and_raw_value_initializers() -> None:
+    text = """extension Notification.Name {
+    static let didLogin = Notification.Name("didLogin")
+    static let didLogout = Notification.Name(rawValue: "didLogout")
+    static let other = Notification.Name(name: "other")
+    static let url = URL(string: "https://example.com")!
+}
+"""
+    assert values(text, "swift") == ["didLogin", "didLogout"]
+
+
+def test_surrogate_pairs_and_go_bytes_are_decoded() -> None:
+    assert values('export const A = "\\uD83D\\uDE00"', "typescript") == ["\U0001f600"]
+    assert values('const val A = "\\uD83D\\uDE00"', "kotlin") == ["\U0001f600"]
+    assert values('export const A = "\\uD83D"', "typescript") == []
+    assert values('const A = "\\xc3\\xa9 \\303\\251"', "go") == ["é é"]
+    assert values('const A = "\\xff"', "go") == []
 
 
 def test_invalid_escapes_make_a_value_unknown() -> None:
@@ -410,7 +468,7 @@ sources = [
     files: dict[str, str | bytes] = {
         "a.go": 'const A = "A"\n',
         "b.go": b'const B = "\xff"\n',
-        "a.kt": 'const val A = "A"\nconst val S = "unterminated\n',
+        "a.kt": 'const val A = "A"\nconst val S = """unterminated\n',
         "a.swift": 'struct S { static let a = "A" }\n',
     }
     assert check(tmp_path, sets, files) == [
@@ -426,7 +484,7 @@ name = "codes"
 expected = ["A"]
 sources = [{ name = "go", files = "a.go" }, { name = "kotlin", files = "a.kt" }]
 """
-    files = {"a.go": 'const A = "\n', "a.kt": 'const val A = "A"\n'}
+    files = {"a.go": "const A = `\n", "a.kt": 'const val A = "A"\n'}
     assert check(tmp_path, sets, files) == [
         'a.go:1:11 G001 set "codes": source "go": unterminated string'
     ]

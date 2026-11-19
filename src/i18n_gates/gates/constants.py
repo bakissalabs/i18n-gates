@@ -64,6 +64,14 @@ class SourceError(Exception):
         self.column = column
 
 
+class _Unclosed(Exception):  # noqa: N818 - a control-flow signal, not an error
+    """A single-line literal that its line does not close.
+
+    Its opening character is read as punctuation instead: JSX text such as ``<p>don't</p>``,
+    or a division taken for a regular expression, then costs one line, not the whole file.
+    """
+
+
 @dataclass(frozen=True, slots=True)
 class Declared:
     """A value declared in a file, at the 1-based line and column of its literal."""
@@ -188,17 +196,28 @@ class _Tokenizer:
             end += 1
         word = text[start:end]
         if self.language == "dart" and word == "r" and end < len(text) and text[end] in "'\"":
-            self.string(start, end, text[end], raw=True)
+            try:
+                self.string(start, end, text[end], raw=True)
+            except _Unclosed:
+                self.emit("name", word, start, end)
         else:
             self.emit("name", word, start, end)
 
     def symbol(self, start: int, char: str) -> None:
+        try:
+            self.literal(start, char)
+        except _Unclosed:
+            self.emit("punct", char, start, start + 1)
+
+    def literal(self, start: int, char: str) -> None:
+        """Read the literal or punctuation that ``char`` opens."""
         text, language = self.text, self.language
         if char == '"' or (char == "'" and language in ("typescript", "javascript", "dart")):
             self.string(start, start, char, raw=False)
             return
         if char == "'":  # a Go rune or a Kotlin character
-            self.character(start)
+            end = self.character_end(start)
+            self.emit("other", text[start:end], start, end)
             return
         if char == "`":
             if language == "go":
@@ -208,7 +227,7 @@ class _Tokenizer:
             else:  # a quoted identifier in Swift and Kotlin
                 end = text.find("`", start + 1)
                 if end < 0 or "\n" in text[start:end]:
-                    raise self.error("unterminated quoted name", start)
+                    raise _Unclosed
                 self.emit("name", text[start + 1 : end], start, end + 1)
             return
         if char == "#" and language == "swift":
@@ -247,15 +266,16 @@ class _Tokenizer:
                 self.emit("other", text[start:index], start, index)
                 return
             index += 1
-        raise self.error("unterminated regular expression", start)
+        raise _Unclosed
 
-    def character(self, start: int) -> None:
+    def character_end(self, start: int) -> int:
+        """The end of the character literal at ``start``."""
         text, index = self.text, start + 1
         while index < len(text) and text[index] not in "'\n":
             index += 2 if text[index] == "\\" else 1
         if index >= len(text) or text[index] != "'":
-            raise self.error("unterminated character literal", start)
-        self.emit("other", text[start : index + 1], start, index + 1)
+            raise _Unclosed
+        return index + 1
 
     # Strings ---------------------------------------------------------------------------
 
@@ -283,15 +303,24 @@ class _Tokenizer:
         delimiter = quote * 3 if triple else quote
         closing = delimiter + "#" * hashes
         multiline = triple or quote == "`"
+        raw = raw or (triple and self.language == "kotlin")
         index = quote_at + len(delimiter)
-        parts: list[str] = []
+        parts: list[str | bytes] = []
         literal = not triple
         escape = "\\" + "#" * hashes
         while True:
             if index >= len(text) or (text[index] == "\n" and not multiline):
+                if not multiline:
+                    raise _Unclosed
                 raise self.error("unterminated string", opened_at if opened_at >= 0 else quote_at)
             if text.startswith(closing, index):
-                return "".join(parts), index + len(closing), literal
+                end = index + len(closing)
+                if triple and self.language == "kotlin":
+                    # A raw string closes with the last three quotes of a run.
+                    while text.startswith('"', end):
+                        end += 1
+                value, plain = _assemble(parts)
+                return value, end, literal and plain
             char = text[index]
             if text.startswith(escape, index) and (not raw or hashes):
                 index += len(escape)
@@ -310,11 +339,13 @@ class _Tokenizer:
         following = self.text[index + 1 : index + 2]
         if self.web:
             return quote == "`" and following == "{"
-        if self.language in ("kotlin", "dart") and not (raw and self.language == "dart"):
+        if self.language == "kotlin":
+            return following == "{" or following.isalpha() or following == "_"
+        if self.language == "dart" and not raw:
             return following == "{" or (following != "" and _is_name_start(following))
         return False
 
-    def escape(self, index: int) -> tuple[str, int, bool]:
+    def escape(self, index: int) -> tuple[str | bytes, int, bool]:
         """Decode the escape whose letter is at ``index``: value, end and whether it is plain."""
         text = self.text
         if index >= len(text):
@@ -325,11 +356,11 @@ class _Tokenizer:
         if letter in _HEX_DIGITS:
             return self.code_point(index)
         octal = _OCTAL.match(text, index) if self.language == "go" else None
-        if octal is not None:
-            return chr(int(octal.group(), 8)), octal.end(), True
+        if octal is not None:  # a byte, as `\x` in Go
+            return bytes([int(octal.group(), 8) & 0xFF]), octal.end(), True
         return _SIMPLE_ESCAPES.get(letter, letter), index + 1, letter != "\n"
 
-    def code_point(self, index: int) -> tuple[str, int, bool]:
+    def code_point(self, index: int) -> tuple[str | bytes, int, bool]:
         r"""Decode ``\x…``, ``\u…``, ``\U…`` or ``\u{…}``, whose letter is at ``index``."""
         text = self.text
         if text.startswith("{", index + 1):
@@ -340,7 +371,10 @@ class _Tokenizer:
             end = index + 1 + _HEX_DIGITS[text[index]]
             digits = text[index + 1 : end]
         try:
-            return chr(int(digits, 16)), end, True
+            number = int(digits, 16)
+            if text[index] == "x" and self.language == "go":
+                return bytes([number]), end, True  # Go strings are bytes
+            return chr(number), end, True
         except (ValueError, OverflowError):
             return "", index + 1, False
 
@@ -365,12 +399,41 @@ class _Tokenizer:
             elif char == '"' or (char in "'`" and (self.web or self.language == "dart")):
                 index = self.scan_string(index, char, raw=False)[1]
                 continue
+            elif char == "'" and self.language == "kotlin":
+                index = self.character_end(index)
+                continue
             index += 1
         return index
 
 
+def _assemble(parts: list[str | bytes]) -> tuple[str, bool]:
+    r"""Join the pieces of a string value; whether it is a valid text.
+
+    Bytes come from Go escapes and are decoded as UTF-8 with the text around them; UTF-16
+    surrogate pairs, as in ``"😀"``, are combined.
+    """
+    strings = [part for part in parts if isinstance(part, str)]
+    if len(strings) == len(parts):
+        value = "".join(strings)
+    else:
+        pieces = (p if isinstance(p, bytes) else p.encode("utf-8", "surrogatepass") for p in parts)
+        try:
+            value = b"".join(pieces).decode("utf-8")
+        except UnicodeDecodeError:
+            return "", False
+    if any("\ud800" <= char <= "\udfff" for char in value):
+        try:
+            value = value.encode("utf-16-le", "surrogatepass").decode("utf-16-le")
+        except UnicodeDecodeError:
+            return value, False
+    return value, True
+
+
 def tokenize(text: str, language: Language) -> list[Token]:
-    """Tokenize source code; raise :class:`SourceError` on an unterminated literal."""
+    """Tokenize source code; raise :class:`SourceError` on an unterminated multi-line literal.
+
+    A single-line literal that its line does not close is read as punctuation.
+    """
     normalized = text.removeprefix("\N{BYTE ORDER MARK}")
     normalized = normalized.replace("\r\n", "\n").replace("\r", "\n")
     return _Tokenizer(normalized, language).run()
@@ -381,6 +444,34 @@ def tokenize(text: str, language: Language) -> list[Token]:
 _OPENING = frozenset("([{<")
 _CLOSING = frozenset(")]}>")
 _ENDS = frozenset(";)}")
+#: Punctuation that, starting the next line, continues an expression in Swift, Kotlin and
+#: JavaScript: ``"a"`` followed by ``.uppercased()`` on the next line is not a literal value.
+_CONTINUES = frozenset(".+-*/%&|^?<>=")
+
+
+@dataclass(frozen=True, slots=True)
+class _Form:
+    """How a language writes ``name [: type] = "value"``.
+
+    ``newline_ends``: a newline ends the declaration (every language but Dart).
+    ``continues``: punctuation that continues it when it starts the next line.
+    ``conversion``: ``Type("value")`` counts, and with ``label`` ``Type(rawValue: "value")``.
+    ``no_call``: a parenthesis before ``=`` disqualifies it, as in a Dart constructor whose
+    initializer list assigns a field.
+    """
+
+    newline_ends: bool = True
+    continues: frozenset[str] = frozenset()
+    conversion: bool = False
+    label: bool = False
+    no_call: bool = False
+
+
+_GO = _Form(conversion=True)
+_SWIFT = _Form(continues=_CONTINUES, conversion=True, label=True)
+_KOTLIN = _Form(continues=_CONTINUES)
+_WEB = _Form(continues=_CONTINUES | {"(", "["})
+_DART = _Form(newline_ends=False, no_call=True)
 
 
 def _skip_newlines(tokens: list[Token], index: int) -> int:
@@ -389,26 +480,24 @@ def _skip_newlines(tokens: list[Token], index: int) -> int:
     return index
 
 
-def _conversion(tokens: list[Token], index: int) -> int:
-    """The index of the string in a Go conversion ``Type("value")`` at ``tokens[index]``."""
+def _conversion(tokens: list[Token], index: int, form: _Form) -> int:
+    """The index of the string in ``Type("value")`` (or ``a.Type``) at ``tokens[index]``."""
     while _punct(tokens, index + 1, ".") and index + 2 < len(tokens):
         index += 2
-    if tokens[index].kind == "name" and _punct(tokens, index + 1, "("):
-        return index + 2
+    if tokens[index].kind != "name" or not _punct(tokens, index + 1, "("):
+        return index
+    index += 2
+    if form.label and _words(tokens, index, "rawValue") and _punct(tokens, index + 1, ":"):
+        index += 2
     return index
 
 
-def _value_of(
-    tokens: list[Token], equals: int, *, newline_ends: bool, conversion: bool = False
-) -> Token | None:
-    """The string literal assigned at ``tokens[equals]``, when it is the whole expression.
-
-    With ``conversion``, a Go conversion of the literal, as in ``Code("value")``, counts too.
-    """
+def _value_of(tokens: list[Token], equals: int, form: _Form) -> Token | None:
+    """The string literal assigned at ``tokens[equals]``, when it is the whole expression."""
     index = _skip_newlines(tokens, equals + 1)
-    converted = conversion and index < len(tokens) and tokens[index].kind == "name"
+    converted = form.conversion and index < len(tokens) and tokens[index].kind == "name"
     if converted:
-        index = _conversion(tokens, index)
+        index = _conversion(tokens, index, form)
     if index >= len(tokens) or tokens[index].kind != "string" or not tokens[index].literal:
         return None
     value = tokens[index]
@@ -419,26 +508,27 @@ def _value_of(
         index += 1
     if _words(tokens, index, "as", "const"):
         index += 2  # TypeScript `as const`
+    return value if _ends(tokens, index, form) else None
+
+
+def _ends(tokens: list[Token], index: int, form: _Form) -> bool:
+    """Whether the declaration ends at ``tokens[index]``, after its value."""
     if index >= len(tokens):
-        return value
+        return True
     after = tokens[index]
-    if (after.kind == "newline" and newline_ends) or (
-        after.kind == "punct" and after.text in _ENDS
-    ):
-        return value
-    return None
+    if after.kind == "newline" and form.newline_ends:
+        return not _punct(tokens, _skip_newlines(tokens, index), *form.continues)
+    return after.kind == "punct" and after.text in _ENDS
 
 
-def _declaration(
-    tokens: list[Token], start: int, *, newline_ends: bool = True, conversion: bool = False
-) -> Token | None:
+def _declaration(tokens: list[Token], start: int, form: _Form) -> Token | None:
     """The value of ``name [: type] = "value"`` starting at ``tokens[start]``, if it is one."""
     if start >= len(tokens) or tokens[start].kind != "name":
         return None
     depth = 0
     for index in range(start + 1, len(tokens)):
         token = tokens[index]
-        if token.kind == "newline" and newline_ends and depth == 0:
+        if token.kind == "newline" and form.newline_ends and depth == 0:
             return None
         if token.kind != "punct":
             continue
@@ -446,11 +536,9 @@ def _declaration(
             depth += 1
         elif token.text in _CLOSING:
             depth -= 1
-            if depth < 0:
-                return None
         elif depth == 0 and token.text == "=":
-            return _value_of(tokens, index, newline_ends=newline_ends, conversion=conversion)
-        elif depth == 0 and token.text in ",;":
+            return _value_of(tokens, index, form)
+        if depth < 0 or (depth == 0 and token.text in ",;") or (form.no_call and token.text == "("):
             return None
     return None
 
@@ -474,7 +562,7 @@ def _go(tokens: list[Token]) -> Iterator[Token]:
         if not _words(tokens, index, "const"):
             continue
         if not _punct(tokens, index + 1, "("):
-            found = _declaration(tokens, index + 1, conversion=True)
+            found = _declaration(tokens, index + 1, _GO)
             if found is not None:
                 yield found
             continue
@@ -491,7 +579,7 @@ def _go(tokens: list[Token]) -> Iterator[Token]:
             previous = tokens[position - 1]
             starts_spec = previous.kind == "newline" or _punct(tokens, position - 1, "(", ";")
             if depth == 1 and item.kind == "name" and starts_spec:
-                found = _declaration(tokens, position, conversion=True)
+                found = _declaration(tokens, position, _GO)
                 if found is not None:
                     yield found
 
@@ -499,7 +587,7 @@ def _go(tokens: list[Token]) -> Iterator[Token]:
 def _kotlin(tokens: list[Token]) -> Iterator[Token]:
     for index in range(len(tokens)):
         if _words(tokens, index, "const", "val"):
-            found = _declaration(tokens, index + 2)
+            found = _declaration(tokens, index + 2, _KOTLIN)
             if found is not None:
                 yield found
 
@@ -507,7 +595,7 @@ def _kotlin(tokens: list[Token]) -> Iterator[Token]:
 def _web(tokens: list[Token]) -> Iterator[Token]:
     for index in range(len(tokens)):
         if _words(tokens, index, "export", "const"):
-            found = _declaration(tokens, index + 2)
+            found = _declaration(tokens, index + 2, _WEB)
             if found is not None:
                 yield found
 
@@ -515,7 +603,7 @@ def _web(tokens: list[Token]) -> Iterator[Token]:
 def _dart(tokens: list[Token]) -> Iterator[Token]:
     for index in range(len(tokens)):
         if _words(tokens, index, "const"):
-            found = _declaration(tokens, index + 1, newline_ends=False)
+            found = _declaration(tokens, index + 1, _DART)
             if found is not None:
                 yield found
 
@@ -574,7 +662,7 @@ def _swift(tokens: list[Token]) -> Iterator[Token]:
         elif _words(tokens, index, "case") and scopes and scopes[-1]:
             yield from _swift_cases(tokens, index + 1)
         elif _words(tokens, index, "static", "let"):
-            found = _declaration(tokens, index + 2)
+            found = _declaration(tokens, index + 2, _SWIFT)
             if found is not None:
                 yield found
 
