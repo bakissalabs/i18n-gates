@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import NoReturn
+from typing import NoReturn, cast
 from xml.parsers import expat
 
 from i18n_gates.formats import ParseError, SourceFile, _expat
@@ -142,7 +142,8 @@ class _Parser:
         self._expat = expat.ParserCreate(namespace_separator=" ")
         self._expat.StartElementHandler = self._start
         self._expat.EndElementHandler = self._end
-        self._expat.CharacterDataHandler = self._characters
+        # Set only while a text is open: the whitespace between elements then costs no call.
+        self._expat.CharacterDataHandler = None
         self._expat.StartDoctypeDeclHandler = self._doctype
         self._expat.DefaultHandlerExpand = self._prolog
 
@@ -210,6 +211,7 @@ class _Parser:
     def _open_text(self, entry: _Entry, attributes: dict[str, str], where: Location) -> None:
         self._text = _Text(attributes, where)
         entry.texts.append(self._text)
+        self._expat.CharacterDataHandler = self._characters
 
     def _end(self, _name: str) -> None:
         self._depth -= 1
@@ -223,13 +225,12 @@ class _Parser:
     def _close_text(self) -> None:
         """End the text being read; an empty one is where its text would start, if written."""
         text, self._text = self._text, None
+        self._expat.CharacterDataHandler = None
         if text is not None and text.start is None and _expat.at_end_tag(self._expat, self._data):
             text.start = self._here()
 
     def _characters(self, data: str) -> None:
-        text = self._text
-        if text is None:
-            return
+        text = cast("_Text", self._text)  # the handler is set while a text is open
         if text.value_location is None:
             line = self._expat.CurrentLineNumber
             column = self._column(line, self._expat.CurrentColumnNumber)
