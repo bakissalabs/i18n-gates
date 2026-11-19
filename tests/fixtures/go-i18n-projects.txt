@@ -1,0 +1,20 @@
+automuteus/locales/active.en.toml:31:1  error  I001  "reminders.dismiss.button" is missing from fr (automuteus/locales/active.fr.toml)
+automuteus/locales/active.en.toml:31:1  error  I001  "reminders.dismiss.button" is missing from ja (automuteus/locales/active.ja.toml)
+automuteus/locales/active.en.toml:31:1  error  I001  "reminders.dismiss.button" is missing from ru (automuteus/locales/active.ru.toml)
+automuteus/locales/active.en.toml:32:1  error  I001  "reminders.dismiss.done" is missing from fr (automuteus/locales/active.fr.toml)
+automuteus/locales/active.en.toml:32:1  error  I001  "reminders.dismiss.done" is missing from ja (automuteus/locales/active.ja.toml)
+automuteus/locales/active.en.toml:32:1  error  I001  "reminders.dismiss.done" is missing from ru (automuteus/locales/active.ru.toml)
+automuteus/locales/active.en.toml:33:1  error  I001  "reminders.missingWorkers.desc" is missing from fr (automuteus/locales/active.fr.toml)
+automuteus/locales/active.en.toml:33:1  error  I001  "reminders.missingWorkers.desc" is missing from ja (automuteus/locales/active.ja.toml)
+automuteus/locales/active.en.toml:33:1  error  I001  "reminders.missingWorkers.desc" is missing from ru (automuteus/locales/active.ru.toml)
+automuteus/locales/active.en.toml:34:1  error  I001  "reminders.slowMutes.desc" is missing from fr (automuteus/locales/active.fr.toml)
+automuteus/locales/active.en.toml:34:1  error  I001  "reminders.slowMutes.desc" is missing from ja (automuteus/locales/active.ja.toml)
+automuteus/locales/active.en.toml:34:1  error  I001  "reminders.slowMutes.desc" is missing from ru (automuteus/locales/active.ru.toml)
+automuteus/locales/active.fr.toml:22:1  error  I002  "commands.stats.reset.button.cancel" is not in the source locale en
+automuteus/locales/active.ja.toml:22:1  error  I002  "commands.stats.reset.button.cancel" is not in the source locale en
+automuteus/locales/active.ja.toml:35:64  warning  I404  "responses.premiumResponse.PremiumDescriptionDaysRemaining" starts with "" where its source starts with " ": a trace of concatenation
+automuteus/locales/active.ru.toml:22:1  error  I002  "commands.stats.reset.button.cancel" is not in the source locale en
+example/active.es.toml:9:2  error  I201  "MyUnreadEmails" has [one, other]; es needs [one, many, other] (CLDR 49): add many
+example/active.es.toml:15:2  error  I201  "PersonUnreadEmails" has [one, other]; es needs [one, many, other] (CLDR 49): add many
+
+Found 17 errors and 1 warning.

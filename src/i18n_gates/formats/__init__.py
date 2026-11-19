@@ -52,7 +52,9 @@ class Format:
     ``multi_locale`` formats hold every locale in one file, so their ``files`` pattern takes no
     locale placeholder. ``implicit_plurals`` formats write plural forms as ``key.<category>``
     keys, which the loader gathers into families. ``placeholders`` is the default argument
-    syntax, ``None`` when the format has none of its own.
+    syntax, ``None`` when the format has none of its own. In a ``plain_is_other`` format, a
+    message without plural forms is the ``other`` form of its plural (go-i18n): a translation
+    that writes only that form of a plural source is read as a family.
     """
 
     name: str
@@ -60,6 +62,7 @@ class Format:
     multi_locale: bool = False
     implicit_plurals: bool = False
     placeholders: str | None = None
+    plain_is_other: bool = False
 
     @property
     def available(self) -> bool:
@@ -117,6 +120,7 @@ FORMATS: dict[str, Format] = {
             "go-i18n-toml",
             reader="i18n_gates.formats.go_i18n:read",
             placeholders="go-template",
+            plain_is_other=True,
         ),
         Format(
             "po",

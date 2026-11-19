@@ -1,0 +1,15 @@
+# Two real Go projects that localize with go-i18n; see NOTICE.md for their sources.
+version = 1
+
+[i18n]
+source-locale = "en"
+
+[[i18n.surfaces]]
+name = "example"
+format = "go-i18n-toml"
+files = "example/active.{locale}.toml"
+
+[[i18n.surfaces]]
+name = "automuteus"
+format = "go-i18n-toml"
+files = "automuteus/locales/active.{locale}.toml"

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from i18n_gates import config, files, locales
 from i18n_gates.formats import FORMATS, Format, ParseError, SourceFile
 from i18n_gates.gates import Project
-from i18n_gates.model import Catalog, Finding, Location, group_plural_suffixes
+from i18n_gates.model import Catalog, Finding, Location, PluralFamily, group_plural_suffixes
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +114,8 @@ def load(settings: config.Surface, i18n: config.I18n, project: Project) -> Surfa
         )
     if surface.format.implicit_plurals:
         _group_plurals(surface)
+    if surface.format.plain_is_other:
+        _plain_as_other(surface)
     surface.declared = _declared_locales(surface, project)
     return surface
 
@@ -240,6 +242,19 @@ def _group_plurals(surface: Surface) -> None:
     for locale, catalog in surface.catalogs.items():
         if locale != surface.source_locale:
             group_plural_suffixes(catalog, known)
+
+
+def _plain_as_other(surface: Surface) -> None:
+    """Read a plain translation of a plural source as the ``other`` form of that family."""
+    source = surface.source
+    if source is None:
+        return
+    for catalog in surface.catalogs.values():
+        if catalog is source:
+            continue
+        for key in sorted(source.families.keys() & catalog.messages.keys()):
+            message = catalog.messages.pop(key)
+            catalog.families[key] = PluralFamily(key, {"other": message}, message.location)
 
 
 def _declared_locales(surface: Surface, project: Project) -> list[DeclaredLocale] | None:

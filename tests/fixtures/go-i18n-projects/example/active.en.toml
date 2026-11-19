@@ -1,0 +1,15 @@
+# From https://github.com/nicksnyder/go-i18n at 93061b1f8a26732db0079c195b3927291f3e72c0,
+# example/active.en.toml, copied whole. MIT License, Copyright (c) 2014 Nick Snyder
+# https://github.com/nicksnyder (see NOTICE.md).
+
+HelloPerson = "Hello {{.Name}}"
+
+[MyUnreadEmails]
+description = "The number of unread emails I have"
+one = "I have {{.PluralCount}} unread email."
+other = "I have {{.PluralCount}} unread emails."
+
+[PersonUnreadEmails]
+description = "The number of unread emails a person has"
+one = "{{.Name}} has {{.UnreadEmailCount}} unread email."
+other = "{{.Name}} has {{.UnreadEmailCount}} unread emails."

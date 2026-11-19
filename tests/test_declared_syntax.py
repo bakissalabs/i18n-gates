@@ -219,3 +219,22 @@ def test_a_zero_exact_match_is_allowed_everywhere(tmp_path: Path) -> None:
         'ar.po:1:1 I201 "n#exact" has [one, two, few, many, other]; ar needs '
         "[zero, one, two, few, many, other] (CLDR 49): add zero"
     ]
+
+
+def test_a_plain_translation_of_a_plural_source_is_its_other_form(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(
+        FORMATS, "po", Format("po", reader="stand_in_format:read", plain_is_other=True)
+    )
+    found = check(
+        tmp_path,
+        {
+            "en.po": ["n#one\t-\tOne file", "n#other\t-\tFiles", "a\t-\tA"],
+            "fr.po": ["n\t-\tFichiers", "a\t-\tA"],
+            "ja.po": ["n\t-\tファイル", "a\t-\tA"],
+        },
+    )
+    assert found == [
+        'fr.po:1:1 I201 "n" has [other]; fr needs [one, many, other] (CLDR 49): add one, many'
+    ]
