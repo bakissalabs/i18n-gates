@@ -549,3 +549,9 @@ def test_summary_counts_one_set(tmp_path: Path) -> None:
     assert out.getvalue().startswith(
         "Found 1 catalog set:\n  web  json (icu)  messages/{locale}.json  en, fr\n"
     )
+
+
+def test_common_prefix_of_file_stems() -> None:
+    assert init._common_prefix(["app_en", "app_fr", "app_es"]) == "app_"
+    assert init._common_prefix(["app", "app_fr"]) == "app"
+    assert init._common_prefix(["en", "fr"]) == ""

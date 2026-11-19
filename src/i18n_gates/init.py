@@ -386,7 +386,7 @@ def _arb_prefix(project: _Project, paths: list[str]) -> str:
             declared.update(stem[:start] for start in _suffix_starts(stem, tag))
     if len(declared) == 1:
         return declared.pop()
-    common = os.path.commonprefix(stems)  # noqa: RUF071 - file name stems, not paths
+    common = _common_prefix(stems)
     return common[: max(common.rfind("_"), common.rfind("-")) + 1]
 
 
@@ -961,3 +961,12 @@ def _summary(detection: Detection, path: Path) -> str:
         )
     )
     return "\n".join(lines) + "\n"
+
+
+def _common_prefix(words: list[str]) -> str:
+    """The longest prefix of every word (``os.path.commonprefix``, deprecated in 3.15)."""
+    shortest, longest = min(words), max(words)
+    for index, (left, right) in enumerate(zip(shortest, longest, strict=False)):
+        if left != right:
+            return shortest[:index]
+    return shortest
