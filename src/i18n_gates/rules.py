@@ -80,7 +80,7 @@ RULES: tuple[Rule, ...] = (
          "A Go template is unbalanced: {{if}}, {{range}} or {{with}} without its {{end}}, "
          "a stray {{end}}."),
     Rule("I105", "printf-invalid", _E, _STABLE, "i18n",
-         "A bare % in a formatted Android string, which crashes at runtime."),
+         "A format string its runtime refuses, such as a bare % in a formatted Android string."),
     Rule("I106", "icu-apostrophe", _E, _STABLE, "i18n",
          "An apostrophe before { in ICU, which quotes the argument out of the message."),
     Rule("I201", "plural-categories", _E, _STABLE, "i18n",
