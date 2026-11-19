@@ -1,15 +1,15 @@
-locale/de.json:53:31  warning  I401  "{{count}} payees_other" is 1.7× its source (27 characters for 16): check that it fits on screen
-locale/fr.json:16:66  warning  I401  "Fixed {{count}} splits that weren't properly deleted._one" is 1.8× its source (91 characters for 51): check that it fits on screen
-locale/fr.json:17:67  warning  I401  "Fixed {{count}} splits that weren't properly deleted._many" is 1.9× its source (96 characters for 53): check that it fits on screen
-locale/fr.json:18:68  warning  I401  "Fixed {{count}} splits that weren't properly deleted._other" is 1.9× its source (96 characters for 53): check that it fits on screen
-locale/fr.json:32:64  warning  I401  "Fixed {{count}} splits with the wrong cleared flag._one" is 1.9× its source (94 characters for 50): check that it fits on screen
-locale/fr.json:33:65  warning  I401  "Fixed {{count}} splits with the wrong cleared flag._many" is 1.9× its source (96 characters for 51): check that it fits on screen
-locale/fr.json:34:66  warning  I401  "Fixed {{count}} splits with the wrong cleared flag._other" is 1.9× its source (96 characters for 51): check that it fits on screen
-locale/fr.json:56:43  warning  I401  "{{accountName}} bank sync settings" is 1.9× its source (64 characters for 34): check that it fits on screen
-locale/pl.json:56:29  warning  I401  "{{count}} payees_one" is 1.9× its source (28 characters for 15): check that it fits on screen
-locale/pl.json:57:29  warning  I401  "{{count}} payees_few" is 1.9× its source (29 characters for 16): check that it fits on screen
-locale/pl.json:58:30  warning  I401  "{{count}} payees_many" is 1.9× its source (29 characters for 16): check that it fits on screen
-locale/ru.json:83:36  error  I101  "(decreased by {{percent}}%)" has {{процент}}, which its source does not have
-locale/ru.json:83:36  error  I102  "(decreased by {{percent}}%)" lost {{percent}} of its source
+locale/de.json:53:32  warning  I401  "{{count}} payees_other" is 1.7× its source (27 characters for 16): check that it fits on screen
+locale/fr.json:16:67  warning  I401  "Fixed {{count}} splits that weren't properly deleted._one" is 1.8× its source (91 characters for 51): check that it fits on screen
+locale/fr.json:17:68  warning  I401  "Fixed {{count}} splits that weren't properly deleted._many" is 1.9× its source (96 characters for 53): check that it fits on screen
+locale/fr.json:18:69  warning  I401  "Fixed {{count}} splits that weren't properly deleted._other" is 1.9× its source (96 characters for 53): check that it fits on screen
+locale/fr.json:32:65  warning  I401  "Fixed {{count}} splits with the wrong cleared flag._one" is 1.9× its source (94 characters for 50): check that it fits on screen
+locale/fr.json:33:66  warning  I401  "Fixed {{count}} splits with the wrong cleared flag._many" is 1.9× its source (96 characters for 51): check that it fits on screen
+locale/fr.json:34:67  warning  I401  "Fixed {{count}} splits with the wrong cleared flag._other" is 1.9× its source (96 characters for 51): check that it fits on screen
+locale/fr.json:56:44  warning  I401  "{{accountName}} bank sync settings" is 1.9× its source (64 characters for 34): check that it fits on screen
+locale/pl.json:56:30  warning  I401  "{{count}} payees_one" is 1.9× its source (28 characters for 15): check that it fits on screen
+locale/pl.json:57:30  warning  I401  "{{count}} payees_few" is 1.9× its source (29 characters for 16): check that it fits on screen
+locale/pl.json:58:31  warning  I401  "{{count}} payees_many" is 1.9× its source (29 characters for 16): check that it fits on screen
+locale/ru.json:83:37  error  I101  "(decreased by {{percent}}%)" has {{процент}}, which its source does not have
+locale/ru.json:83:37  error  I102  "(decreased by {{percent}}%)" lost {{percent}} of its source
 
 Found 2 errors and 11 warnings.

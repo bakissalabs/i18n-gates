@@ -110,6 +110,9 @@ def test_ignore_in_another_namespace_is_not_lint() -> None:
 
 
 def test_key_and_value_locations() -> None:
+    # A value starts at its first character: past the whitespace aapt2 trims and an opening
+    # quote. An empty one is where its text would start; an empty-element tag has no such
+    # place, and a value of whitespace only is where that whitespace starts.
     result = catalog(
         resources(
             '  <string name="plain">Plain</string>\n'
@@ -118,15 +121,23 @@ def test_key_and_value_locations() -> None:
             '  <string name="wrapped">\n'
             "      Wrapped\n"
             "  </string>\n"
-            '  <string name="styled"><b>Bold</b></string>'
+            '  <string name="styled"><b>Bold</b></string>\n'
+            '  <string name="quoted">  " Quoted"</string>\n'
+            '  <string name="quotes">""</string>\n'
+            '  <string name="blank">   </string>\n'
+            '  <string name="escaped">&amp;</string>'
         )
     )
     expected = {
         "plain": (at(4, 3), at(4, 24)),
-        "empty": (at(5, 3), at(5, 3)),
+        "empty": (at(5, 3), at(5, 24)),
         "self_closed": (at(6, 3), at(6, 3)),
-        "wrapped": (at(7, 3), at(7, 26)),
+        "wrapped": (at(7, 3), at(8, 7)),
         "styled": (at(10, 3), at(10, 28)),
+        "quoted": (at(11, 3), at(11, 28)),
+        "quotes": (at(12, 3), at(12, 26)),
+        "blank": (at(13, 3), at(13, 24)),
+        "escaped": (at(14, 3), at(14, 26)),
     }
     found = {
         key: (message.location, message.value_location) for key, message in result.messages.items()

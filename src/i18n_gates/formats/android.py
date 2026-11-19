@@ -29,13 +29,12 @@ one, and it is what entity expansion and external entities need.
 
 from __future__ import annotations
 
-import codecs
 import re
 from dataclasses import dataclass, field
 from typing import NoReturn
 from xml.parsers import expat
 
-from i18n_gates.formats import ParseError, SourceFile
+from i18n_gates.formats import ParseError, SourceFile, _expat
 from i18n_gates.model import PLURAL_CATEGORIES, Catalog, Finding, Location, Message, PluralFamily
 
 _TOOLS_IGNORE = "http://schemas.android.com/tools ignore"
@@ -43,7 +42,6 @@ _IGNORED_BY = frozenset({"missingtranslation", "all"})
 _ENTRY_KINDS = frozenset({"string", "plurals", "string-array"})
 _DEFAULT_PRODUCT = "default"
 _CATEGORIES = frozenset(PLURAL_CATEGORIES)
-_BOMS = (codecs.BOM_UTF8, codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
 
 # The whitespace aapt2 collapses: ASCII only, so a no-break space is text.
 _SPACES = " \t\n\v\f\r"
@@ -74,11 +72,17 @@ def read(source: SourceFile) -> list[Catalog]:
 
 @dataclass(slots=True)
 class _Text:
-    """The text of a ``<string>`` or of an ``<item>``, as written."""
+    """The text of a ``<string>`` or of an ``<item>``, as written.
+
+    ``value_location`` is the first character of the value: past the whitespace aapt2 trims
+    and past an opening double quote. ``start`` is where the text starts, for a value that is
+    only whitespace, or else where it would start: past the start tag of an empty element.
+    """
 
     attributes: dict[str, str]
     location: Location
     value_location: Location | None = None
+    start: Location | None = None
     pieces: list[str] = field(default_factory=list)
 
     def message(self, key: str, *, formatted: bool) -> Message | None:
@@ -86,7 +90,7 @@ class _Text:
         raw = "".join(self.pieces)
         if _REFERENCE.fullmatch(raw.strip(_SPACES)):
             return None
-        where = self.value_location or self.location
+        where = self.value_location or self.start or self.location
         return Message(key, _decode(raw), self.location, where, formatted)
 
 
@@ -113,8 +117,9 @@ class _Parser:
 
     def __init__(self, source: SourceFile) -> None:
         self.path = source.path
+        self._data = source.data
         # Expat counts a byte order mark as a character of the first line.
-        self.bom = source.data.startswith(_BOMS)
+        self.bom = source.data.startswith(_expat.BOMS)
         self.entries: list[_Entry] = []
         self.optional = False  # MissingTranslation ignored on <resources>: every key
         self._depth = 0
@@ -196,18 +201,33 @@ class _Parser:
     def _end(self, _name: str) -> None:
         self._depth -= 1
         if self._depth == 1:
+            self._close_text()
             self._entry = None
-            self._text = None
         elif self._depth == 2 and self._entry is not None and self._entry.kind != "string":
             # An item closes; in a <string>, markup closes and its text goes on.
-            self._text = None
+            self._close_text()
+
+    def _close_text(self) -> None:
+        """End the text being read; an empty one is where its text would start, if written."""
+        text, self._text = self._text, None
+        if text is not None and text.start is None and _expat.at_end_tag(self._expat, self._data):
+            text.start = self._here()
 
     def _characters(self, data: str) -> None:
         text = self._text
-        if text is not None:
-            if text.value_location is None:
-                text.value_location = self._here()
-            text.pieces.append(data)
+        if text is None:
+            return
+        if text.value_location is None:
+            line = self._expat.CurrentLineNumber
+            column = self._column(line, self._expat.CurrentColumnNumber)
+            if text.start is None:
+                text.start = Location(self.path, line, column)
+            # Expat hands every line break as data of its own: what is skipped is on this line.
+            skipped = len(data) - len(data.lstrip(_SPACES))
+            if skipped < len(data):
+                skipped += data[skipped] == '"'
+                text.value_location = Location(self.path, line, column + skipped)
+        text.pieces.append(data)
 
 
 def _end_of(line: int, column: int, text: str) -> tuple[int, int]:

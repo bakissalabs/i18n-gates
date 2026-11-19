@@ -61,7 +61,7 @@ def test_romanian_cedillas(tmp_path: Path) -> None:
             "ro": {"a": "Setări şi opţiuni", "b": "Închide"},
         },
     )
-    assert found == [f"ro.json:1:7 {cedilla('a', 'ş and ţ', 'ș, ț')}"]
+    assert found == [f"ro.json:1:8 {cedilla('a', 'ş and ţ', 'ș, ț')}"]
 
 
 def test_one_finding_per_value_naming_each_letter_once(tmp_path: Path) -> None:
@@ -73,9 +73,9 @@ def test_one_finding_per_value_naming_each_letter_once(tmp_path: Path) -> None:
         },
     )
     assert found == [
-        f"ro-RO.json:1:7 {cedilla('a', 'Ş and ş', 'Ș, ș')}",
-        "ro-RO.json:1:19 " + cedilla("b", "Ţ, ş, ţ and Ş", "Ț, ș, ț, Ș"),
-        f"ro-RO.json:1:35 {cedilla('c', 'ţ', 'ț', plural=False)}",
+        f"ro-RO.json:1:8 {cedilla('a', 'Ş and ş', 'Ș, ș')}",
+        "ro-RO.json:1:20 " + cedilla("b", "Ţ, ş, ţ and Ş", "Ț, ș, ț, Ș"),
+        f"ro-RO.json:1:36 {cedilla('c', 'ţ', 'ț', plural=False)}",
     ]
 
 
@@ -93,7 +93,7 @@ def test_cedillas_and_commas_where_they_belong(tmp_path: Path) -> None:
 
 def test_a_romanian_source_is_checked_too(tmp_path: Path) -> None:
     found = check(tmp_path, {"ro": {"a": "ş"}, "en": {"a": "s"}}, source="ro")
-    assert found == [f"ro.json:1:7 {cedilla('a', 'ş', 'ș', plural=False)}"]
+    assert found == [f"ro.json:1:8 {cedilla('a', 'ş', 'ș', plural=False)}"]
 
 
 def test_plural_forms_are_checked_one_by_one(tmp_path: Path) -> None:
@@ -105,8 +105,8 @@ def test_plural_forms_are_checked_one_by_one(tmp_path: Path) -> None:
         },
     )
     assert found == [
-        f"ro.json:1:15 {cedilla('n.one', 'ş', 'ș', plural=False)}",
-        f"ro.json:1:56 {cedilla('n.other', 'ş', 'ș', plural=False)}",
+        f"ro.json:1:16 {cedilla('n.one', 'ş', 'ș', plural=False)}",
+        f"ro.json:1:57 {cedilla('n.other', 'ş', 'ș', plural=False)}",
     ]
 
 
@@ -127,12 +127,12 @@ def test_inflected_brands(tmp_path: Path) -> None:
         BRANDS,
     )
     assert found == [
-        f"cs.json:1:7 {inflected('a', 'Acmeu')}",
-        f"cs.json:1:29 {inflected('b', 'Acme_beta')}",
-        f"fi.json:1:7 {inflected('a', 'Acmen')}",
-        f"fi.json:1:26 {inflected('b', 'Acmen')}",
-        f"fi.json:1:26 {inflected('b', 'Acmesta')}",
-        f"sv.json:1:7 {inflected('a', 'Acmes')}",
+        f"cs.json:1:8 {inflected('a', 'Acmeu')}",
+        f"cs.json:1:30 {inflected('b', 'Acme_beta')}",
+        f"fi.json:1:8 {inflected('a', 'Acmen')}",
+        f"fi.json:1:27 {inflected('b', 'Acmen')}",
+        f"fi.json:1:27 {inflected('b', 'Acmesta')}",
+        f"sv.json:1:8 {inflected('a', 'Acmes')}",
     ]
 
 
@@ -172,7 +172,7 @@ def test_a_longer_brand_inflected(tmp_path: Path) -> None:
         {"en": {"a": "With Google"}, "fi": {"a": "Googlella"}},
         'brand-names = ["Go", "Google"]',
     )
-    assert found == [f"fi.json:1:7 {inflected('a', 'Googlella', 'Google')}"]
+    assert found == [f"fi.json:1:8 {inflected('a', 'Googlella', 'Google')}"]
 
 
 def test_a_forbidden_apostrophe(tmp_path: Path) -> None:
@@ -185,9 +185,9 @@ def test_a_forbidden_apostrophe(tmp_path: Path) -> None:
         f'{BRANDS}\nbrand-apostrophe = "forbid"',
     )
     assert found == [
-        "tr.json:1:7 " + inflected("a", "Acme'yi"),
-        "tr.json:1:26 " + inflected("b", "Acme'si"),
-        "tr.json:1:26 " + inflected("b", "Acme\u2019nin"),
+        "tr.json:1:8 " + inflected("a", "Acme'yi"),
+        "tr.json:1:27 " + inflected("b", "Acme'si"),
+        "tr.json:1:27 " + inflected("b", "Acme\u2019nin"),
     ]
 
 
@@ -204,7 +204,7 @@ def test_brands_in_plural_forms_compare_with_every_source_form(tmp_path: Path) -
         },
         BRANDS,
     )
-    assert found == [f"pl.json:1:34 {inflected('n.few', 'Acmen')}"]
+    assert found == [f"pl.json:1:35 {inflected('n.few', 'Acmen')}"]
 
 
 def test_without_brand_names_nothing_is_checked(tmp_path: Path) -> None:

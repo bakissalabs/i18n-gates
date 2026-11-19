@@ -55,7 +55,7 @@ def test_strict_fails_on_warnings(tmp_path: Path, capsys: pytest.CaptureFixture[
         tmp_path, {"en": '{"a": "A"}', "fr": '{"a": ""}'}, CONFIG + '\n[rules]\nI003 = "warn"\n'
     )
     assert cli.main(["check", "--config", str(path)]) == cli.OK
-    assert "fr.json:1:7  warning  I003" in capsys.readouterr().out
+    assert "fr.json:1:8  warning  I003" in capsys.readouterr().out
     assert cli.main(["check", "--config", str(path), "--strict"]) == cli.FINDINGS
     assert capsys.readouterr().out.endswith("Found 0 errors and 1 warning.\n")
 

@@ -99,7 +99,8 @@ class _Reader:
                 # "a.b" written flat and as {"a": {"b": …}} collide once flattened.
                 _duplicate(catalog, key, where, existing.location.line)
                 return
-            catalog.messages[key] = Message(key, value, where, self.location(value_at))
+            # The value starts past its opening quote; an empty one where its text would.
+            catalog.messages[key] = Message(key, value, where, self.location(value_at + 1))
         else:
             catalog.findings.append(
                 Finding(

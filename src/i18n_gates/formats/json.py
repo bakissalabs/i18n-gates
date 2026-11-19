@@ -63,7 +63,9 @@ def _flatten(
                 # "a.b" written flat and as {"a": {"b": …}} collide once flattened.
                 _duplicate(catalog, key, where, existing.location.line)
                 continue
-            messages[key] = Message(key, value, where, Location(path, *position(value_at)))
+            # The value starts past its opening quote; an empty one where its text would.
+            value_where = Location(path, *position(value_at + 1))
+            messages[key] = Message(key, value, where, value_where)
         elif isinstance(value, jsonpos.JsonObject):
             _flatten(value, key, catalog, document)
         else:

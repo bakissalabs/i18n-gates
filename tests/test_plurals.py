@@ -328,9 +328,9 @@ def test_icu_plural_and_selectordinal(tmp_path: Path) -> None:
     }
     found = check(tmp_path, files, surface='placeholders = "icu"')
     assert found == [
-        'fr.json:1:7 I201 "a": plural {count} has [one, other]; fr needs [one, many, other] '
+        'fr.json:1:8 I201 "a": plural {count} has [one, other]; fr needs [one, many, other] '
         "(CLDR 49): add many",
-        'fr.json:1:7 I204 "a": selectordinal {rank} has [one, two, other]; fr needs '
+        'fr.json:1:8 I204 "a": selectordinal {rank} has [one, two, other]; fr needs '
         "[one, other] (CLDR 49): remove two, never selected in fr",
     ]
 
@@ -342,7 +342,7 @@ def test_icu_in_plural_forms_and_unknown_keywords(tmp_path: Path) -> None:
     }
     found = check(tmp_path, files, surface='placeholders = "icu"')
     assert found == [
-        'en.json:1:33 I201 "items.other": plural {n} has [one, other, lots]; en needs '
+        'en.json:1:34 I201 "items.other": plural {n} has [one, other, lots]; en needs '
         "[one, other] (CLDR 49): remove lots, never selected in en"
     ]
 
@@ -358,7 +358,7 @@ def test_ordinals_ignore_configured_categories_and_unknown_locales(tmp_path: Pat
         surface='placeholders = "icu"',
     )  # fmt: skip
     assert found == [
-        'en.json:1:7 I204 "a": selectordinal {rank} has [other]; en needs '
+        'en.json:1:8 I204 "a": selectordinal {rank} has [other]; en needs '
         "[one, two, few, other] (CLDR 49): add one, two, few"
     ]
 
@@ -382,7 +382,7 @@ def test_the_icu_reader_feeds_the_plural_rules(tmp_path: Path) -> None:
     }
     found = check(tmp_path, files, surface='placeholders = "icu"')
     assert found == [
-        'fr.json:1:7 I201 "a": plural {n} has [one, other, =0]; fr needs [one, many, other] '
+        'fr.json:1:8 I201 "a": plural {n} has [one, other, =0]; fr needs [one, many, other] '
         "(CLDR 49): add many"
     ]
 
@@ -404,11 +404,11 @@ def test_exact_matches_stand_for_the_categories_they_name_in_full(tmp_path: Path
     }
     found = check(tmp_path, files, surface='placeholders = "icu"')
     assert found == [
-        'it.json:1:7 I201 "a": plural {n} has [many, other, =1]; it needs [one, many, other] '
+        'it.json:1:8 I201 "a": plural {n} has [many, other, =1]; it needs [one, many, other] '
         "(CLDR 49): add one",
-        'pt.json:1:7 I201 "a": plural {n} has [many, other, =1]; pt needs [one, many, other] '
+        'pt.json:1:8 I201 "a": plural {n} has [many, other, =1]; pt needs [one, many, other] '
         "(CLDR 49): add one",
-        'ru.json:1:7 I201 "a": plural {n} has [few, many, other, =1]; ru needs [one, few, many] '
+        'ru.json:1:8 I201 "a": plural {n} has [few, many, other, =1]; ru needs [one, few, many] '
         "(CLDR 49): add one",
     ]
 

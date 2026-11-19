@@ -69,6 +69,10 @@ class Finding:
 class Message(NamedTuple):
     """A translatable string: its key, value, and where both are written.
 
+    ``value_location`` is the first character of the value as written, in every format: past
+    an opening quote, and past the whitespace a format trims. An empty value is where its text
+    would start, just after its opening quote or start tag.
+
     ``formatted`` is false for a value its platform never formats (Android
     ``formatted="false"``): its ``%`` signs are literal text, not placeholders. ``syntax``
     names the placeholder syntax the file declares for this value, a gettext ``#, c-format``

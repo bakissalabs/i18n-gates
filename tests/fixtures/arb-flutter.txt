@@ -1,11 +1,11 @@
 gallery/lib/l10n/intl_en.arb:24:3  error  I004  "shrineProductChambrayShirt" is defined twice; the first definition is on line 20
 gallery/lib/l10n/intl_en.arb:25:3  error  I004  "@shrineProductChambrayShirt" is defined twice; the first definition is on line 21
-gallery/lib/l10n/intl_fr.arb:5:29  error  I201  "shrineScreenReaderCart": plural {quantity} has [other, =0, =1]; fr needs [one, many, other] (CLDR 49): add many
-gallery/lib/l10n/intl_fr.arb:6:20  error  I201  "craneFlyStops": plural {numberOfStops} has [other, =0, =1]; fr needs [one, many, other] (CLDR 49): add many
-gallery/lib/l10n/intl_fr.arb:8:32  warning  I401  "rallyAlertsMessageATMFees" is 2.1× its source (90 characters for 44): check that it fits on screen
-gallery/lib/l10n/intl_pl.arb:8:32  warning  I401  "rallyAlertsMessageATMFees" is 1.7× its source (72 characters for 44): check that it fits on screen
-gallery/lib/l10n/intl_ru.arb:5:29  error  I201  "shrineScreenReaderCart": plural {quantity} has [few, many, other, =0, =1]; ru needs [one, few, many] (CLDR 49): add one
-gallery/lib/l10n/intl_ru.arb:6:20  error  I201  "craneFlyStops": plural {numberOfStops} has [few, many, other, =0, =1]; ru needs [one, few, many] (CLDR 49): add one
+gallery/lib/l10n/intl_fr.arb:5:30  error  I201  "shrineScreenReaderCart": plural {quantity} has [other, =0, =1]; fr needs [one, many, other] (CLDR 49): add many
+gallery/lib/l10n/intl_fr.arb:6:21  error  I201  "craneFlyStops": plural {numberOfStops} has [other, =0, =1]; fr needs [one, many, other] (CLDR 49): add many
+gallery/lib/l10n/intl_fr.arb:8:33  warning  I401  "rallyAlertsMessageATMFees" is 2.1× its source (90 characters for 44): check that it fits on screen
+gallery/lib/l10n/intl_pl.arb:8:33  warning  I401  "rallyAlertsMessageATMFees" is 1.7× its source (72 characters for 44): check that it fits on screen
+gallery/lib/l10n/intl_ru.arb:5:30  error  I201  "shrineScreenReaderCart": plural {quantity} has [few, many, other, =0, =1]; ru needs [one, few, many] (CLDR 49): add one
+gallery/lib/l10n/intl_ru.arb:6:21  error  I201  "craneFlyStops": plural {numberOfStops} has [few, many, other, =0, =1]; ru needs [one, few, many] (CLDR 49): add one
 gen_l10n_example/lib/l10n/app_en.arb:6:3  error  I001  "hello" is missing from es (gen_l10n_example/lib/l10n/app_es.arb)
 gen_l10n_example/lib/l10n/app_en.arb:16:3  error  I001  "nWombats" is missing from es (gen_l10n_example/lib/l10n/app_es.arb)
 gen_l10n_example/lib/l10n/app_en.arb:26:3  error  I001  "pronoun" is missing from es (gen_l10n_example/lib/l10n/app_es.arb)

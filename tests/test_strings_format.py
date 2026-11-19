@@ -317,7 +317,7 @@ def test_xml_property_list() -> None:
     assert positions(result) == {
         "Cart": (at(5, 2), at(6, 10)),
         "Fish & Chips": (at(7, 2), at(8, 10)),
-        "empty": (at(9, 2), at(10, 2)),
+        "empty": (at(9, 2), at(10, 10)),
     }
     assert result.findings == []
 

@@ -59,8 +59,9 @@ def read(source: SourceFile) -> list[Catalog]:
         elif key.startswith("@"):
             metadata[key[1:]] = member
         elif isinstance(value, str):
+            # The value starts past its opening quote; an empty one where its text would.
             catalog.messages[key] = Message(
-                key, value, reader.location(key_at), reader.location(value_at), syntax=SYNTAX
+                key, value, reader.location(key_at), reader.location(value_at + 1), syntax=SYNTAX
             )
         else:
             reader.malformed(key, value, value_at, "a message is a string")
