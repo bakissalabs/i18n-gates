@@ -749,8 +749,15 @@ class _Set:
         self.config_location = Location(project.config_file)
         self.findings: list[Finding] = []
 
-    def report(self, rule: str, message: str, location: Location, value: str | None) -> None:
-        self.findings.append(Finding(rule, message, location, surface=self.name, key=value))
+    def report(
+        self, rule: str, message: str, location: Location, value: str | None, source: str
+    ) -> None:
+        """Record a finding; ``source`` names the source it concerns, which the message cites.
+
+        The source is the finding's anchor: two sources missing one value are two findings.
+        """
+        finding = Finding(rule, message, location, surface=self.name, key=value, anchor=source)
+        self.findings.append(finding)
 
     def check(self) -> list[Finding]:
         sources = [self.read(source) for source in self.settings.sources]
@@ -780,18 +787,19 @@ class _Set:
                 )
             except (files.FileReadError, SourceError) as error:
                 location = Location(path, error.line, error.column)
-                self.report("G001", f"{where}: {error.message}", location, None)
+                self.report("G001", f"{where}: {error.message}", location, None, source.name)
                 source.complete = False
                 continue
             for item in declared:
                 source.values.setdefault(item.value, Location(path, item.line, item.column))
         if not paths:
             listed = ", ".join(f'"{item}"' for item in settings.files)
-            self.report("G002", f"{where}: no file matches {listed}", self.config_location, None)
+            message = f"{where}: no file matches {listed}"
+            self.report("G002", message, self.config_location, None, source.name)
             source.complete = False
         elif source.complete and not source.values:
             message = f"{where}: no value declared in {', '.join(paths)}"
-            self.report("G002", message, self.config_location, None)
+            self.report("G002", message, self.config_location, None, source.name)
             source.complete = False
         return source
 
@@ -809,7 +817,7 @@ class _Set:
                         f'"{value}" is missing from source "{source.name}" (set "{self.name}"); '
                         f"{origin}"
                     )
-                    self.report("C001", message, location, value)
+                    self.report("C001", message, location, value, source.name)
         for source in sources:
             for value, location in source.values.items():
                 if value not in expected:
@@ -817,7 +825,7 @@ class _Set:
                         f'"{value}" is not an expected value of set "{self.name}" '
                         f'(declared by source "{source.name}")'
                     )
-                    self.report("C002", message, location, value)
+                    self.report("C002", message, location, value, source.name)
 
     def compare(self, sources: list[_Source]) -> None:
         """Without ``expected``: every source declares the values any other one declares.
@@ -837,11 +845,11 @@ class _Set:
                     f'"{value}" is declared only by source "{first.name}" (set "{self.name}"); '
                     f"missing from {_names(lacking)}"
                 )
-                self.report("C002", message, location, value)
+                self.report("C002", message, location, value, first.name)
                 continue
             for source in lacking:
                 message = (
                     f'"{value}" is missing from source "{source.name}" (set "{self.name}"); '
                     f'declared here by "{first.name}"'
                 )
-                self.report("C001", message, location, value)
+                self.report("C001", message, location, value, source.name)

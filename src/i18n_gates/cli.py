@@ -1,4 +1,4 @@
-"""The command line: ``i18n-gates check`` (the default command), ``explain`` and ``plurals``.
+"""The command line: ``check`` (the default command), ``baseline``, ``explain``, ``plurals``.
 
 Exit codes: 0 no finding that fails the check; 1 findings; 2 configuration or usage error;
 3 internal error, reported with the version and where to report it.
@@ -9,21 +9,23 @@ from __future__ import annotations
 import argparse
 import difflib
 import os
+import shlex
 import sys
 import traceback
 from collections.abc import Sequence
 from importlib import resources
 from pathlib import Path
-from typing import TextIO
+from typing import NamedTuple, TextIO
 
-from i18n_gates import __version__, config, fix, locales, plurals, rules, runner
+from i18n_gates import __version__, baseline, config, fix, locales, plurals, rules, runner
 from i18n_gates.gates import GATES, Project
+from i18n_gates.model import Finding
 from i18n_gates.report import REPORTERS, ReportOptions
 from i18n_gates.rules import Severity
 
 OK, FINDINGS, USAGE, INTERNAL = 0, 1, 2, 3
 ISSUES_URL = "https://github.com/bakissalabs/i18n-gates/issues"
-COMMANDS = ("check", "explain", "plurals")
+COMMANDS = ("check", "baseline", "explain", "plurals")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -49,25 +51,38 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", metavar="command", parser_class=_Parser)
 
     check = commands.add_parser("check", help="run the gates (default)")
-    check.add_argument(
-        "--gate",
-        metavar="NAMES",
-        help=f"comma-separated gates to run ({', '.join(GATES)}); default: every configured one",
-    )
-    check.add_argument(
-        "--config",
-        metavar="PATH",
-        type=Path,
-        default=Path(config.CONFIG_FILE),
-        help=f"configuration file (default: {config.CONFIG_FILE})",
-    )
+    _add_run_options(check)
     check.add_argument("--strict", action="store_true", help="fail on warnings too")
-    check.add_argument("--preview", action="store_true", help="enable the preview rules")
     check.add_argument(
         "--fix", action="store_true", help="apply the safe fixes (I301) before reporting"
     )
     check.add_argument(
         "--format", choices=tuple(REPORTERS), default="text", help="output format (default: text)"
+    )
+    known = check.add_mutually_exclusive_group()
+    known.add_argument(
+        "--baseline",
+        metavar="PATH",
+        type=Path,
+        help=f"hide the findings this baseline records (default: {baseline.BASELINE_FILE} "
+        "next to the configuration file, when it exists)",
+    )
+    known.add_argument(
+        "--no-baseline", action="store_true", help="report every finding, ignoring the baseline"
+    )
+
+    record = commands.add_parser(
+        "baseline",
+        help="record the current findings, so that check fails only on new ones",
+        description="Record the current findings, warnings included, in a baseline file; "
+        "check then hides them and fails only on new ones.",
+    )
+    _add_run_options(record)
+    record.add_argument(
+        "--baseline",
+        metavar="PATH",
+        type=Path,
+        help=f"file to write (default: {baseline.BASELINE_FILE} next to the configuration file)",
     )
 
     explain = commands.add_parser("explain", help="show the documentation of a rule")
@@ -78,6 +93,23 @@ def _parser() -> argparse.ArgumentParser:
     )
     plural_rules.add_argument("locale", help="locale tag, such as pl or pt-PT")
     return parser
+
+
+def _add_run_options(command: argparse.ArgumentParser) -> None:
+    """The options that decide what the gates find, shared by check and baseline."""
+    command.add_argument(
+        "--gate",
+        metavar="NAMES",
+        help=f"comma-separated gates to run ({', '.join(GATES)}); default: every configured one",
+    )
+    command.add_argument(
+        "--config",
+        metavar="PATH",
+        type=Path,
+        default=Path(config.CONFIG_FILE),
+        help=f"configuration file (default: {config.CONFIG_FILE})",
+    )
+    command.add_argument("--preview", action="store_true", help="enable the preview rules")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -96,6 +128,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _explain(options.rule)
         if options.command == "plurals":
             return _plurals(options.locale)
+        if options.command == "baseline":
+            return _baseline(options)
         return _check(options)
     except SystemExit as exit_:
         return exit_.code if isinstance(exit_.code, int) else USAGE
@@ -111,34 +145,156 @@ def main(argv: Sequence[str] | None = None) -> int:
 _TOP_LEVEL = ("-h", "--help", "--version")
 
 
-def _check(options: argparse.Namespace) -> int:
+class _Run(NamedTuple):
+    """A configuration loaded and its gates selected, ready to run."""
+
+    settings: config.Config
+    project: Project
+    gates: list[str]
+    preview: bool
+
+    def findings(self) -> list[Finding]:
+        return runner.run(self.settings, self.project, self.gates, preview=self.preview)
+
+    def scope(self) -> baseline.Scope:
+        return baseline.scope(self.settings, self.gates, preview=self.preview)
+
+
+def _prepare(options: argparse.Namespace) -> _Run:
+    """Load the configuration and select the gates; :class:`_UsageExit` on an error."""
     config_path: Path = options.config
     try:
         settings = config.load(config_path)
     except config.ConfigError as error:
-        sys.stderr.write(f"{error}\n")
-        return USAGE
+        raise _UsageExit(str(error)) from None
     try:
         gates = runner.select_gates(settings, _gate_names(options.gate))
     except runner.UsageError as error:
+        raise _UsageExit(f"i18n-gates: error: {error}") from None
+    root = config_path.resolve().parent
+    return _Run(settings, Project(root, config_path.name), gates, options.preview)
+
+
+class _UsageExit(Exception):  # noqa: N818 - a control-flow signal, not an error
+    """Stop with exit code 2 after writing this message on standard error."""
+
+
+def _baseline_path(options: argparse.Namespace) -> Path:
+    """The baseline file: the one named by ``--baseline``, else the one by the configuration."""
+    named: Path | None = options.baseline
+    return named if named is not None else options.config.parent / baseline.BASELINE_FILE
+
+
+def _baseline(options: argparse.Namespace) -> int:
+    try:
+        run = _prepare(options)
+    except _UsageExit as error:
+        sys.stderr.write(f"{error}\n")
+        return USAGE
+    path = _baseline_path(options)
+    previous: list[baseline.Entry] = []
+    if path.is_file():
+        try:
+            previous = baseline.load(path)
+        except baseline.BaselineError as error:  # nothing to keep from it: rewrite it whole
+            sys.stderr.write(f"i18n-gates: replacing an unreadable baseline: {error}\n")
+    findings = run.findings()
+    recorded = baseline.merge(findings, previous, run.scope())
+    try:
+        baseline.write(path, recorded, version=__version__)
+    except baseline.BaselineError as error:
         sys.stderr.write(f"i18n-gates: error: {error}\n")
         return USAGE
-    root = config_path.resolve().parent
-    project = Project(root, config_path.name)
-    findings = runner.run(settings, project, gates, preview=options.preview)
+    kept = sum(entry.count for entry in recorded) - len(findings)
+    note = f"; kept {_count(kept, 'finding')} of rules this run did not check" if kept else ""
+    sys.stdout.write(f"Recorded {_count(len(findings), 'finding')} in {path}{note}.\n")
+    return OK
+
+
+def _known(options: argparse.Namespace) -> tuple[Path, list[baseline.Entry]] | None:
+    """The baseline a check applies, and its entries; ``None`` when it applies none."""
+    if options.no_baseline:
+        return None
+    path = _baseline_path(options)
+    if options.baseline is None and not path.is_file():
+        return None
+    if not path.exists():
+        advice = f'run "{_record_command(options)}" to write it'
+        raise _UsageExit(f"i18n-gates: error: {path}: no such baseline; {advice}")
+    try:
+        return path, baseline.load(path)
+    except baseline.BaselineError as error:
+        advice = f'run "{_record_command(options)}" to write it again'
+        raise _UsageExit(f"i18n-gates: error: {error}; {advice}") from None
+
+
+def _check(options: argparse.Namespace) -> int:
+    try:
+        run = _prepare(options)
+        known = _known(options)
+    except _UsageExit as error:
+        sys.stderr.write(f"{error}\n")
+        return USAGE
+    findings = run.findings()
     if options.fix:
-        outcome = fix.apply(settings, project, findings)
+        outcome = fix.apply(run.settings, run.project, findings)
         for skipped in outcome.skipped:
             sys.stderr.write(f"i18n-gates: not fixed: {skipped}\n")
         sys.stderr.write(f"{outcome.summary()}\n")
         if outcome.files:
-            findings = runner.run(settings, project, gates, preview=options.preview)
+            findings = run.findings()
+    if known is not None:
+        findings = _apply_baseline(options, run, findings, *known)
     report = REPORTERS[options.format](
         findings, ReportOptions(version=__version__, color=color_enabled(sys.stdout))
     )
     sys.stdout.write(report)
     failing = {Severity.ERROR, Severity.WARNING} if options.strict else {Severity.ERROR}
     return FINDINGS if any(finding.severity in failing for finding in findings) else OK
+
+
+def _apply_baseline(
+    options: argparse.Namespace,
+    run: _Run,
+    findings: list[Finding],
+    path: Path,
+    known: list[baseline.Entry],
+) -> list[Finding]:
+    """The findings the baseline does not know; what it hides and what is fixed, on stderr.
+
+    Standard error, so that a machine-readable report on standard output stays valid.
+    """
+    comparison = baseline.compare(findings, known, run.scope())
+    if comparison.known:
+        sys.stderr.write(
+            f"i18n-gates: {_count(comparison.known, 'known finding')} hidden by the "
+            f"baseline {path}\n"
+        )
+    if comparison.fixed:
+        verb = "is" if comparison.fixed == 1 else "are"
+        sys.stderr.write(
+            f"i18n-gates: {_count(comparison.fixed, 'finding')} recorded in {path} {verb} "
+            f'fixed; run "{_record_command(options)}" to refresh it\n'
+        )
+    return comparison.new
+
+
+def _record_command(options: argparse.Namespace) -> str:
+    """The baseline command that records what this check looked at, in the same file."""
+    words = ["i18n-gates", "baseline"]
+    if options.config != Path(config.CONFIG_FILE):
+        words.extend(("--config", str(options.config)))
+    if options.gate is not None:
+        words.extend(("--gate", options.gate))
+    if options.preview:
+        words.append("--preview")
+    if options.baseline is not None:
+        words.extend(("--baseline", str(options.baseline)))
+    return shlex.join(words)
+
+
+def _count(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
 
 
 def _gate_names(value: str | None) -> list[str] | None:
