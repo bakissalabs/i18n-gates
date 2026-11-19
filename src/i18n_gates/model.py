@@ -66,10 +66,25 @@ class Finding:
         if self.rule not in BY_ID:
             raise ValueError(f"unknown rule {self.rule!r}")
 
-    def sort_key(self) -> tuple[str, int, int, str, str]:
-        """Order findings by file, position, then rule, for a deterministic output."""
+    def sort_key(self) -> tuple[str, int, int, str, str, str, str, str, str, str]:
+        """Order findings by file, position, rule and message, then by everything else.
+
+        The tail breaks the ties of two findings that differ only in their identity or
+        severity, so that the order never depends on the hash seed.
+        """
         path, line, column = self.location.sort_key()
-        return (path, line, column, self.rule, self.message)
+        return (
+            path,
+            line,
+            column,
+            self.rule,
+            self.message,
+            self.surface or "",
+            self.locale or "",
+            self.key or "",
+            self.anchor or "",
+            self.severity.value,
+        )
 
 
 class Message(NamedTuple):

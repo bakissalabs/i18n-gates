@@ -31,3 +31,10 @@ def test_catalog_entries() -> None:
     assert catalog.location_of("items") == where
     assert catalog.location_of("title") == Location("en.json", 1, 2)
     assert not catalog.is_empty()
+
+
+def test_findings_that_differ_only_in_identity_have_a_fixed_order() -> None:
+    where = Location("a.json", 1, 1)
+    first = Finding("I001", "same", where, surface="web", locale="de")
+    second = Finding("I001", "same", where, surface="web", locale="fr")
+    assert sorted({second, first}, key=Finding.sort_key) == [first, second]
