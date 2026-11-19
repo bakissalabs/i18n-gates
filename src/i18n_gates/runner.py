@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
+import gc
+from collections.abc import Iterator
 
 from i18n_gates import rules
 from i18n_gates.config import Config
@@ -36,8 +39,9 @@ def run(
     when the ``[rules]`` table turns it on by name.
     """
     findings: list[Finding] = []
-    for name in gates:
-        findings.extend(GATES[name].load()(config, project))
+    with _without_cycle_collection():
+        for name in gates:
+            findings.extend(GATES[name].load()(config, project))
     settled: list[Finding] = []
     for finding in findings:
         rule = rules.BY_ID[finding.rule]
@@ -51,3 +55,21 @@ def enabled(config: Config, rule: rules.Rule, *, preview: bool) -> bool:
     if config.severity_of(rule) is rules.Severity.OFF:
         return False
     return rule.maturity is rules.Maturity.STABLE or preview or rule.id in config.rules
+
+
+@contextlib.contextmanager
+def _without_cycle_collection() -> Iterator[None]:
+    """Suspend the cyclic garbage collector while the gates run.
+
+    Reading catalogs builds hundreds of thousands of small containers that live until the
+    end, and each batch of them would make the collector scan everything alive again: a tenth
+    of a large check. Reference counting still frees what the gates drop; the rare cycle waits
+    for the collector to run again.
+    """
+    collecting = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if collecting:
+            gc.enable()

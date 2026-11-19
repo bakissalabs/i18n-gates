@@ -69,12 +69,31 @@ def check(surface: Surface) -> Iterator[Finding]:
         translation = _Translation(
             surface, catalog, parse, locales.language(locale) != source_language
         )
+        other_language = translation.other_language
+        min_length, ratio = surface.i18n.length_ratio_min_length, surface.i18n.length_ratio
         for pair in _pairs(source, catalog):
+            value, measure, source_value = pair.value.value, pair.measure.value, pair.source.value
             # A blank value on either side is an I003; measuring or comparing it adds nothing.
-            if all(message.value.strip() for message in pair):
+            if _blank(value) or _blank(measure) or _blank(source_value):
+                continue
+            # Each rule runs only when its quick test says it may report: most pairs pass all.
+            # I401 is a longer translation than length-ratio allows, its source long enough.
+            if len(measure) >= min_length and len(value) > ratio * len(measure):
                 yield from _length_ratio(translation, pair)
+            if other_language and value == source_value:
                 yield from _untranslated(translation, pair)
+            if _edged(value) or _edged(source_value):
                 yield from _edge_whitespace(translation, pair)
+
+
+def _blank(value: str) -> bool:
+    """Whether a value is empty or only whitespace: ``not value.strip()``, without a copy."""
+    return not value or value.isspace()
+
+
+def _edged(value: str) -> bool:
+    """Whether a value starts or ends with whitespace, which ``strip()`` would remove."""
+    return value[:1].isspace() or value[-1:].isspace()
 
 
 def _pairs(source: Catalog, catalog: Catalog) -> Iterator[_Pair]:
@@ -101,11 +120,12 @@ def _longest(family: PluralFamily) -> Message:
 
 
 def _length_ratio(translation: _Translation, pair: _Pair) -> Iterator[Finding]:
-    """I401: a translation longer than ``length-ratio`` times its source."""
-    i18n = translation.surface.i18n
+    """I401: a translation longer than ``length-ratio`` times its source.
+
+    The caller has compared the lengths already: this only words the finding, or finds an ICU
+    plural or select that excuses the length.
+    """
     measured, reference = len(pair.value.value), len(pair.measure.value)
-    if reference < i18n.length_ratio_min_length or measured <= i18n.length_ratio * reference:
-        return
     if translation.surface.syntax == "icu" and icu.plural_blocks(pair.value.value):
         # An ICU plural or select holds every branch at once, and a language with more plural
         # categories writes more of them: its length says nothing about what fits on screen.

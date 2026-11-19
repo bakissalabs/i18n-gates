@@ -17,15 +17,15 @@ ones. They are what entity expansion and external entities need.
 from __future__ import annotations
 
 import base64
-import codecs
 import datetime
 import plistlib
 from dataclasses import dataclass, field
 from typing import NamedTuple, NoReturn
 from xml.parsers import expat
 
+from i18n_gates.formats import _expat
+
 _BINARY_MAGIC = b"bplist00"
-_BOMS = (codecs.BOM_UTF8, codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
 _SCALARS = frozenset({"integer", "real", "true", "false", "date", "data"})
 _CONTAINERS = frozenset({"dict", "array"})
 _TEXT_ELEMENTS = frozenset({"key", "string"}) | _SCALARS
@@ -54,7 +54,9 @@ class PString:
     """A ``<string>``: its text, where the element starts and where its text starts.
 
     ``value_position`` is the position of the first character of the text as written (an
-    entity reference included), or of the element when the string is empty.
+    entity reference included). For an empty ``<string></string>`` it is where the text would
+    start, past the start tag; an empty-element ``<string/>`` has no such place, and gives the
+    position of the element.
     """
 
     value: str
@@ -179,7 +181,8 @@ class _XmlParser:
 
     def __init__(self, data: bytes) -> None:
         # Expat counts a byte order mark as a character of the first line.
-        self._bom = data.startswith(_BOMS)
+        self._bom = data.startswith(_expat.BOMS)
+        self._data = data
         self._stack: list[_Open] = []
         self._root: PNode | None = None
         self._expat = expat.ParserCreate()
@@ -259,10 +262,11 @@ class _XmlParser:
             self._stack[-1].keys.append(("".join(current.pieces), current.position))
             return
         if name == "string":
+            value_position = current.value_position
+            if value_position is None and _expat.at_end_tag(self._expat, self._data):
+                value_position = self._here()  # empty: where its text would start
             node = PString(
-                "".join(current.pieces),
-                current.position,
-                current.value_position or current.position,
+                "".join(current.pieces), current.position, value_position or current.position
             )
         elif name == "dict":
             if current.keys:

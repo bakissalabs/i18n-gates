@@ -49,62 +49,68 @@ def read(source: SourceFile) -> list[Catalog]:
     """Read an i18next JSON catalog."""
     if source.locale is None:
         raise AssertionError("an i18next file names its locale in its path")
-    root = json.parse(source.data)
+    document = json.parse(source.data)
+    root = document.root
     if not isinstance(root, jsonpos.JsonObject):
-        position = root.position
+        position = document.position(document.offset)
         raise ParseError(
             f"a catalog is a JSON object, not {jsonpos.kind(root)}", position.line, position.column
         )
     catalog = Catalog(source.path, source.locale)
-    _object(root, "", catalog)
+    _Reader(catalog, document).object(root, "")
     _group_plurals(catalog)
     return [catalog]
 
 
-def _location(path: str, position: jsonpos.Position) -> Location:
-    return Location(path, position.line, position.column)
+class _Reader:
+    """Flattens the objects and arrays of one document into its catalog."""
 
+    def __init__(self, catalog: Catalog, document: jsonpos.Document) -> None:
+        self.catalog = catalog
+        self.document = document
 
-def _object(node: jsonpos.JsonObject, prefix: str, catalog: Catalog) -> None:
-    seen: dict[str, int] = {}
-    for member in node.members:
-        key = f"{prefix}.{member.key}" if prefix else member.key
-        where = _location(catalog.path, member.key_position)
-        # A runtime keeps one of two members with the same name, so the other one is lost
-        # whatever it holds; only the first is read, to report each loss once.
-        first_line = seen.get(member.key)
-        if first_line is not None:
-            _duplicate(catalog, key, where, first_line)
-            continue
-        seen[member.key] = member.key_position.line
-        _value(member.value, key, where, catalog)
+    def location(self, offset: int) -> Location:
+        line, column = self.document.position(offset)
+        return Location(self.catalog.path, line, column)
 
+    def object(self, node: jsonpos.JsonObject, prefix: str) -> None:
+        seen: dict[str, int | None] = {}
+        for name, name_at, value, value_at in node:
+            key = f"{prefix}.{name}" if prefix else name
+            where = self.location(name_at)
+            # A runtime keeps one of two members with the same name, so the other one is lost
+            # whatever it holds; only the first is read, to report each loss once.
+            if name in seen:
+                _duplicate(self.catalog, key, where, seen[name])
+                continue
+            seen[name] = where.line
+            self.value(value, value_at, key, where)
 
-def _value(value: jsonpos.JsonValue, key: str, where: Location, catalog: Catalog) -> None:
-    if isinstance(value, jsonpos.JsonObject):
-        _object(value, key, catalog)
-    elif isinstance(value, jsonpos.JsonArray):
-        for index, item in enumerate(value.items):
-            _value(item, f"{key}.{index}", _location(catalog.path, item.position), catalog)
-    elif isinstance(value, jsonpos.JsonString):
-        existing = catalog.messages.get(key)
-        if existing is not None:
-            # "a.b" written flat and as {"a": {"b": …}} collide once flattened.
-            _duplicate(catalog, key, where, existing.location.line)
-            return
-        catalog.messages[key] = Message(
-            key, value.value, where, _location(catalog.path, value.position)
-        )
-    else:
-        catalog.findings.append(
-            Finding(
-                "G001",
-                f'"{key}" is {jsonpos.kind(value)}; a value is a string, an object or an array',
-                _location(catalog.path, value.position),
-                locale=catalog.locale,
-                key=key,
+    def value(self, value: jsonpos.JsonValue, value_at: int, key: str, where: Location) -> None:
+        catalog = self.catalog
+        if isinstance(value, jsonpos.JsonObject):
+            self.object(value, key)
+        elif isinstance(value, jsonpos.JsonArray):
+            for index, (item, item_at) in enumerate(value):
+                self.value(item, item_at, f"{key}.{index}", self.location(item_at))
+        elif isinstance(value, str):
+            existing = catalog.messages.get(key)
+            if existing is not None:
+                # "a.b" written flat and as {"a": {"b": …}} collide once flattened.
+                _duplicate(catalog, key, where, existing.location.line)
+                return
+            # The value starts past its opening quote; an empty one where its text would.
+            catalog.messages[key] = Message(key, value, where, self.location(value_at + 1))
+        else:
+            catalog.findings.append(
+                Finding(
+                    "G001",
+                    f'"{key}" is {jsonpos.kind(value)}; a value is a string, an object or an array',
+                    self.location(value_at),
+                    locale=catalog.locale,
+                    key=key,
+                )
             )
-        )
 
 
 def _duplicate(catalog: Catalog, key: str, where: Location, first_line: int | None) -> None:

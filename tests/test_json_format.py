@@ -20,7 +20,17 @@ def test_nested_and_flat_keys_read_the_same() -> None:
     title = nested.messages["cart.title"]
     assert title.value == "Cart"
     assert title.location == Location("en.json", 1, 11)
-    assert title.value_location == Location("en.json", 1, 20)
+    assert title.value_location == Location("en.json", 1, 21)
+
+
+def test_a_value_starts_past_its_opening_quote() -> None:
+    result = catalog('{"a": "A",\n "e": "", "n": {"b": "\\u00e9"}}')
+    locations = {key: message.value_location for key, message in result.messages.items()}
+    assert locations == {
+        "a": Location("en.json", 1, 8),
+        "e": Location("en.json", 2, 8),
+        "n.b": Location("en.json", 2, 23),
+    }
 
 
 def test_duplicate_key_is_reported_not_silently_overwritten() -> None:

@@ -212,9 +212,9 @@ def test_findings_that_name_no_fixable_value(tmp_path: Path) -> None:
     path = project(tmp_path, {"en.json": '{"a": "s"}', "ro.json": '{"a": "ş", "b": "s"}'})
     settings = config.load(path)
     found = [
-        finding(Location("ro.json", 1, 7), rule="I001"),
-        finding(Location("ro.json", 1, 7), surface="elsewhere"),
-        finding(Location("ro.json", 1, 17)),  # a value without a cedilla
+        finding(Location("ro.json", 1, 8), rule="I001"),
+        finding(Location("ro.json", 1, 8), surface="elsewhere"),
+        finding(Location("ro.json", 1, 18)),  # a value without a cedilla
         finding(Location("ro.json")),  # a whole file
         finding(Location("ro.json", 9, 1)),  # past the last line
         finding(Location("ro.json", 1, 2)),  # a key, not a value
@@ -230,7 +230,7 @@ def test_files_that_cannot_be_read_again(tmp_path: Path) -> None:
         tmp_path, {"en.json": '{"a": "s"}', "bad.json": "[]", "utf16.json": b"\xff\xfe{}"}
     )
     found = [
-        finding(Location("gone.json", 1, 7)),
+        finding(Location("gone.json", 1, 8)),
         finding(Location("bad.json", 1, 1)),
         finding(Location("utf16.json", 1, 1)),
     ]
@@ -273,7 +273,7 @@ def test_an_error_without_a_reason_is_named(
 
     monkeypatch.setattr(Path, "replace", refuse)
     outcome = fix.apply(
-        config.load(path), Project(tmp_path, path.name), [finding(Location("ro.json", 1, 7))]
+        config.load(path), Project(tmp_path, path.name), [finding(Location("ro.json", 1, 8))]
     )
     assert outcome.skipped == ["ro.json: cannot write the file: OSError"]
 
@@ -290,7 +290,7 @@ def test_a_file_is_never_written_outside_the_root(
     # Reads are confined too; a read that is not (a link changed after it) is caught on write.
     monkeypatch.setattr(files, "read_bytes", lambda base, relative: (base / relative).read_bytes())
     outcome = fix.apply(
-        config.load(path), Project(root, path.name), [finding(Location("ro.json", 1, 7))]
+        config.load(path), Project(root, path.name), [finding(Location("ro.json", 1, 8))]
     )
     assert outcome.skipped == ["ro.json: resolves outside the project root"]
     assert outside.read_text(encoding="utf-8") == '{"a": "ş"}'
@@ -300,7 +300,7 @@ def test_the_mode_of_a_fixed_file_is_kept(tmp_path: Path) -> None:
     path = project(tmp_path, {"en.json": '{"a": "s"}', "ro.json": '{"a": "ş"}'})
     (tmp_path / "ro.json").chmod(0o640)
     outcome = fix.apply(
-        config.load(path), Project(tmp_path, path.name), [finding(Location("ro.json", 1, 7))]
+        config.load(path), Project(tmp_path, path.name), [finding(Location("ro.json", 1, 8))]
     )
     assert (outcome.fixed, outcome.files) == (1, 1)
     assert (tmp_path / "ro.json").stat().st_mode & 0o777 == 0o640
@@ -318,7 +318,7 @@ def test_a_multi_locale_file_is_read_without_a_locale(
     monkeypatch.setitem(FORMATS, "json", multi)
     path = project(tmp_path, {})
     path.write_text(CONFIG.replace("{locale}.json", "all.json"), encoding="utf-8")
-    targets = fix._targets(config.load(path), [finding(Location("all.json", 1, 7))])
+    targets = fix._targets(config.load(path), [finding(Location("all.json", 1, 8))])
     assert targets["all.json"].locale is None
 
 
@@ -345,3 +345,97 @@ def test_a_reader_position_that_leads_nowhere(
     outcome = fix.apply(config.load(path), Project(tmp_path, path.name), [finding(value_location)])
     assert (outcome.fixed, outcome.skipped) == (0, skipped)
     assert (tmp_path / "ro.json").read_text(encoding="utf-8") == '{"a": "ş"}'
+
+
+def stringsdict(forms: str) -> str:
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n'
+        "\t<key>files</key>\n\t<dict>\n"
+        "\t\t<key>NSStringLocalizedFormatKey</key>\n\t\t<string>%#@n@</string>\n"
+        "\t\t<key>n</key>\n\t\t<dict>\n"
+        "\t\t\t<key>NSStringFormatSpecTypeKey</key>\n"
+        "\t\t\t<string>NSStringPluralRuleType</string>\n"
+        "\t\t\t<key>NSStringFormatValueTypeKey</key>\n\t\t\t<string>d</string>\n"
+        f"{forms}\t\t</dict>\n\t</dict>\n</dict>\n</plist>\n"
+    )
+
+
+# Each format whose values are located at their first character, past an opening quote, past
+# the whitespace Android trims, or past the start tag of an empty element: the fix starts there.
+FORMAT_CASES = [
+    pytest.param(
+        'format = "i18next"\nfiles = "{locale}.json"',
+        {
+            "en.json": '{"a": "s", "list": ["t", "u"]}',
+            "ro.json": '{"a": "", "list": ["ţ", "ş ş"]}',
+        },
+        2,
+        id="i18next",
+    ),
+    pytest.param(
+        'format = "arb"\nfiles = "app_{locale}.arb"',
+        {
+            "app_en.arb": '{"@@locale": "en", "a": "s", "b": "t"}',
+            "app_ro.arb": '{"@@locale": "ro", "a": "", "b": "ş ţ"}',
+        },
+        1,
+        id="arb",
+    ),
+    pytest.param(
+        'format = "android-strings"\nfiles = "values{android}/strings.xml"',
+        {
+            "values/strings.xml": (
+                '<resources><string name="a">s</string><string name="b">t</string>'
+                '<string name="c">u</string></resources>'
+            ),
+            "values-ro/strings.xml": (
+                '<resources>\n  <string name="a"></string>\n  <string name="b">\n'
+                '    "  ş"\n  </string>\n  <string name="c">  &#355;</string>\n</resources>\n'
+            ),
+        },
+        2,
+        id="android-strings",
+    ),
+    pytest.param(
+        'format = "stringsdict"\nfiles = "{locale}.lproj/Localizable.stringsdict"',
+        {
+            "en.lproj/Localizable.stringsdict": stringsdict(
+                "\t\t\t<key>one</key>\n\t\t\t<string>a file</string>\n"
+                "\t\t\t<key>other</key>\n\t\t\t<string>files</string>\n"
+            ),
+            "ro.lproj/Localizable.stringsdict": stringsdict(
+                "\t\t\t<key>one</key>\n\t\t\t<string></string>\n"
+                "\t\t\t<key>few</key>\n\t\t\t<string>%d fişiere</string>\n"
+                "\t\t\t<key>other</key>\n\t\t\t<string>%d de fişiere</string>\n"
+            ),
+        },
+        2,
+        id="stringsdict",
+    ),
+]
+
+
+@pytest.mark.parametrize(("surface", "catalogs", "count"), FORMAT_CASES)
+def test_fix_starts_at_the_first_character_of_each_value(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    surface: str,
+    catalogs: dict[str, str],
+    count: int,
+) -> None:
+    config_file = tmp_path / "i18n-gates.toml"
+    config_file.write_text(
+        f'version = 1\n[i18n]\nsource-locale = "en"\n[[i18n.surfaces]]\nname = "app"\n{surface}\n',
+        encoding="utf-8",
+    )
+    for name, text in catalogs.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    romanian = list(catalogs)[-1]  # the source comes first
+
+    run(config_file, "--fix")
+
+    plural = "finding" if count == 1 else "findings"
+    assert capsys.readouterr().err == f"i18n-gates: fixed {count} {plural} in 1 file\n"
+    after = (tmp_path / romanian).read_text(encoding="utf-8")
+    assert after == language.fix_cedillas(catalogs[romanian]).replace("&#355;", "&#539;")

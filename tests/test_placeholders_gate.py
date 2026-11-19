@@ -66,16 +66,16 @@ def test_invented_and_lost_arguments(tmp_path: Path) -> None:
         },
     )
     assert found == [
-        'fr.json:1:7 I101 "a" has %2$d, which its source does not have',
-        'fr.json:1:43 I102 "b" lost %1$d of its source',
+        'fr.json:1:8 I101 "a" has %2$d, which its source does not have',
+        'fr.json:1:44 I102 "b" lost %1$d of its source',
     ]
 
 
 def test_a_changed_conversion_is_both_unknown_and_lost(tmp_path: Path) -> None:
     found = check(tmp_path, {"en.json": '{"a": "%1$s"}', "fr.json": '{"a": "%1$d"}'})
     assert found == [
-        'fr.json:1:7 I101 "a" has %1$d, which its source does not have',
-        'fr.json:1:7 I102 "a" lost %1$s of its source',
+        'fr.json:1:8 I101 "a" has %1$d, which its source does not have',
+        'fr.json:1:8 I102 "a" lost %1$s of its source',
     ]
 
 
@@ -111,8 +111,8 @@ def test_slavic_source_family_still_compares_placeholders(tmp_path: Path) -> Non
         source="pl",
     )
     assert found == [
-        'en.json:1:19 I102 "files" lost %d of its source',
-        'en.json:1:40 I101 "files.other" has %s, which its source does not have',
+        'en.json:1:20 I102 "files" lost %d of its source',
+        'en.json:1:41 I101 "files.other" has %s, which its source does not have',
     ]
 
 
@@ -124,7 +124,7 @@ def test_a_family_compares_the_union_of_its_forms(tmp_path: Path) -> None:
             "fr.json": '{"n": {"one": "Un article", "other": "%1$d articles"}}',
         },
     )
-    assert found == ['fr.json:1:15 I102 "n" lost %2$s of its source']
+    assert found == ['fr.json:1:16 I102 "n" lost %2$s of its source']
 
 
 def test_plain_on_one_side_family_on_the_other(tmp_path: Path) -> None:
@@ -217,11 +217,11 @@ def test_icu_syntax_rules(tmp_path: Path) -> None:
         surface=ICU,
     )
     assert found == [
-        'fr.json:1:11 I103 "items": ICU: unclosed brace opened at column 1',
-        'fr.json:1:73 I102 "open" lost {app} of its source',
-        'fr.json:1:73 I106 "open": ICU: the apostrophe before {app} quotes it out of the '
+        'fr.json:1:12 I103 "items": ICU: unclosed brace opened at column 1',
+        'fr.json:1:74 I102 "open" lost {app} of its source',
+        'fr.json:1:74 I106 "open": ICU: the apostrophe before {app} quotes it out of the '
         "message; write \u2019 (U+2019) or ''",
-        'fr.json:1:99 I202 "days": ICU: {n, plural} has no "other" branch, which ICU requires',
+        'fr.json:1:100 I202 "days": ICU: {n, plural} has no "other" branch, which ICU requires',
     ]
 
 
@@ -235,7 +235,7 @@ def test_icu_source_is_checked_too(tmp_path: Path) -> None:
         surface=ICU,
     )
     assert found == [
-        'en.json:1:7 I202 "a": ICU: {n, select} has no "other" branch, which ICU requires'
+        'en.json:1:8 I202 "a": ICU: {n, select} has no "other" branch, which ICU requires'
     ]
 
 
@@ -267,8 +267,8 @@ def test_go_template_rules(tmp_path: Path) -> None:
         surface='format = "json"\nfiles = "{locale}.json"\nplaceholders = "go-template"',
     )
     assert found == [
-        'es.json:1:14 I102 "reminder" lost {{end}} of its source',
-        'es.json:1:14 I104 "reminder": Go template: {{ if .Grace }} has no {{end}}',
+        'es.json:1:15 I102 "reminder" lost {{end}} of its source',
+        'es.json:1:15 I104 "reminder": Go template: {{ if .Grace }} has no {{end}}',
     ]
 
 
@@ -282,8 +282,8 @@ def test_apple_printf_compares_length_modifiers(tmp_path: Path) -> None:
         surface='format = "json"\nfiles = "{locale}.json"\nplaceholders = "apple-printf"',
     )
     assert found == [
-        'fr.json:1:7 I101 "a" has %d, which its source does not have',
-        'fr.json:1:7 I102 "a" lost %ld of its source',
+        'fr.json:1:8 I101 "a" has %d, which its source does not have',
+        'fr.json:1:8 I102 "a" lost %ld of its source',
     ]
 
 
@@ -298,6 +298,6 @@ def test_a_percentage_is_text_until_a_real_specifier_appears(tmp_path: Path) -> 
     # Next to a real specifier, "% o" consumes the first argument, as Java does: %s is the
     # second one in the source.
     assert found == [
-        'it.json:1:30 I101 "b" has %s, which its source does not have',
-        'it.json:1:30 I102 "b" lost % o, %s of its source',
+        'it.json:1:31 I101 "b" has %s, which its source does not have',
+        'it.json:1:31 I102 "b" lost % o, %s of its source',
     ]

@@ -28,7 +28,7 @@ def test_nested_and_flat_keys_read_the_same() -> None:
     title = nested.messages["cart.title"]
     assert title.value == "Cart"
     assert title.location == Location("en.json", 1, 11)
-    assert title.value_location == Location("en.json", 1, 20)
+    assert title.value_location == Location("en.json", 1, 21)
     assert title.syntax is None
     assert title.formatted
 
@@ -41,7 +41,8 @@ def test_an_array_reads_as_keys_by_index() -> None:
         "steps.2.0": "Three",
     }
     first = result.messages["steps.0"]
-    assert first.location == first.value_location == Location("en.json", 1, 12)
+    assert first.location == Location("en.json", 1, 12)
+    assert first.value_location == Location("en.json", 1, 13)
     assert result.messages["steps.1.title"].location == Location("en.json", 1, 20)
     assert not result.findings
 

@@ -45,7 +45,7 @@ def test_messages_metadata_and_global_keys() -> None:
     title = result.messages["title"]
     assert title.value == "Hello"
     assert title.location == Location(PATH, 4, 3)
-    assert title.value_location == Location(PATH, 4, 12)
+    assert title.value_location == Location(PATH, 4, 13)
     assert title.syntax == "flutter-icu"
     assert result.messages["count"].syntax == "flutter-icu"
     assert result.families == {}
@@ -161,7 +161,7 @@ def test_undeclared_argument_is_i101_on_the_value() -> None:
         '  "@a": {"placeholders": {"name": {}, "other": {}}}\n}'
     )
     assert found(result) == [
-        ("I101", '"a": {nmae} is not among the placeholders declared in "@a"', 2, 8),
+        ("I101", '"a": {nmae} is not among the placeholders declared in "@a"', 2, 9),
         ("I102", '"a": the placeholder {name} declared in "@a" is not used by the message', 3, 27),
     ]
     assert {(finding.key, finding.locale) for finding in result.findings} == {("a", "en")}
@@ -254,5 +254,5 @@ def test_configured_icu_overrides_the_dialect(
     config = write_project(tmp_path, 'placeholders = "icu"\n')
     assert cli.main(["check", "--config", str(config)]) == 1
     out = capsys.readouterr().out
-    assert "lib/l10n/app_fr.arb:1:10  error  I106" in out
+    assert "lib/l10n/app_fr.arb:1:11  error  I106" in out
     assert "I102" in out

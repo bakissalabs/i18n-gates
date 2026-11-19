@@ -35,16 +35,30 @@ def fix_cedillas(text: str) -> str:
 def check(surface: Surface) -> Iterator[Finding]:
     """Check the language of the values of one surface."""
     brands = _brand_pattern(surface.i18n)
+    # A value can only inflect a brand it mentions: a substring test is far cheaper than the
+    # pattern, and most values mention none.
+    names = tuple({name for name in surface.i18n.brand_names if name})
     source = surface.source
     for locale, catalog in sorted(surface.catalogs.items()):
         romanian = locales.language(locale) == "ro"
         translation = locale != surface.source_locale
+        if not romanian and (brands is None or not translation):
+            continue
         for family_key, message in _messages(catalog):
             if romanian:
                 yield from _cedillas(surface, locale, message)
-            if brands is not None and translation and brands.search(message.value):
+            if (
+                brands is not None
+                and translation
+                and _mentions(message.value, names)
+                and brands.search(message.value)
+            ):
                 source_text = _source_text(source, family_key or message.key)
                 yield from _inflections(surface, locale, message, brands, source_text)
+
+
+def _mentions(value: str, names: tuple[str, ...]) -> bool:
+    return any(name in value for name in names)
 
 
 def _messages(catalog: Catalog) -> Iterator[tuple[str | None, Message]]:

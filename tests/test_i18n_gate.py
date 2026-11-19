@@ -147,9 +147,9 @@ def test_missing_orphan_and_empty(tmp_path: Path) -> None:
     )
     assert found == [
         'en.json:3:2 I001 "b" is missing from fr (fr.json)',
-        'en.json:4:29 I003 "n.other" is empty',
+        'en.json:4:30 I003 "n.other" is empty',
         'fr.json:3:2 I002 "c" is not in the source locale en',
-        'fr.json:4:28 I003 "n.many" is empty',
+        'fr.json:4:29 I003 "n.many" is empty',
     ]
 
 

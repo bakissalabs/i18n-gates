@@ -56,9 +56,9 @@ def test_the_only_errors_are_a_genuine_translated_variable_name(
     _, out, _ = run(capsys)
     errors = [line for line in out.splitlines() if "  error  " in line]
     assert errors == [
-        'locale/ru.json:83:36  error  I101  "(decreased by {{percent}}%)" has {{процент}}, '
+        'locale/ru.json:83:37  error  I101  "(decreased by {{percent}}%)" has {{процент}}, '
         "which its source does not have",
-        'locale/ru.json:83:36  error  I102  "(decreased by {{percent}}%)" lost {{percent}} '
+        'locale/ru.json:83:37  error  I102  "(decreased by {{percent}}%)" lost {{percent}} '
         "of its source",
     ]
 

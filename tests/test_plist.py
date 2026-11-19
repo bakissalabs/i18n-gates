@@ -85,7 +85,7 @@ def test_every_kind_of_value_with_its_position() -> None:
     assert root == PDict(
         (
             PEntry("string", at(5, 2), PString("Fish & chips", at(6, 2), at(6, 10))),
-            PEntry("empty", at(7, 2), PString("", at(8, 2), at(8, 2))),
+            PEntry("empty", at(7, 2), PString("", at(8, 2), at(8, 10))),
             PEntry("closed", at(9, 2), PString("", at(10, 2), at(10, 2))),
             PEntry(
                 "scalars",
