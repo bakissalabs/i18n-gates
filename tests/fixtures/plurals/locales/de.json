@@ -1,0 +1,10 @@
+{
+  "title": "Warenkorb",
+  "cart": {
+    "items": {
+      "zero": "Keine Artikel",
+      "one": "{count} Artikel",
+      "other": "{count} Artikel"
+    }
+  }
+}

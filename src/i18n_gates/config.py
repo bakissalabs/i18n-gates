@@ -279,7 +279,8 @@ class I18n:
         "Require every surface to serve the same locales (I005).", default=False
     )
     plurals: dict[str, tuple[str, ...]] = option(
-        "Plural categories to require for a language instead of the CLDR ones (I201).",
+        "Plural categories to require for a language instead of the CLDR ones (I201), or for "
+        "a locale CLDR does not know (I203).",
         default={},
         choices=_plural_categories,
         key_parse=_locale,

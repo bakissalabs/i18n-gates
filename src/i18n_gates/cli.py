@@ -1,4 +1,4 @@
-"""The command line: ``i18n-gates check`` (the default command) and ``i18n-gates explain``.
+"""The command line: ``i18n-gates check`` (the default command), ``explain`` and ``plurals``.
 
 Exit codes: 0 no finding that fails the check; 1 findings; 2 configuration or usage error;
 3 internal error, reported with the version and where to report it.
@@ -16,14 +16,14 @@ from importlib import resources
 from pathlib import Path
 from typing import TextIO
 
-from i18n_gates import __version__, config, rules, runner
+from i18n_gates import __version__, config, locales, plurals, rules, runner
 from i18n_gates.gates import GATES, Project
 from i18n_gates.report import REPORTERS, ReportOptions
 from i18n_gates.rules import Severity
 
 OK, FINDINGS, USAGE, INTERNAL = 0, 1, 2, 3
 ISSUES_URL = "https://github.com/bakissalabs/i18n-gates/issues"
-COMMANDS = ("check", "explain")
+COMMANDS = ("check", "explain", "plurals")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -41,7 +41,11 @@ def _parser() -> argparse.ArgumentParser:
         description="Catch broken translations before your users do.",
         epilog="Without a command, i18n-gates runs check.",
     )
-    parser.add_argument("--version", action="version", version=f"i18n-gates {__version__}")
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"i18n-gates {__version__} (CLDR {plurals.CLDR_VERSION})",
+    )
     commands = parser.add_subparsers(dest="command", metavar="command", parser_class=_Parser)
 
     check = commands.add_parser("check", help="run the gates (default)")
@@ -65,6 +69,11 @@ def _parser() -> argparse.ArgumentParser:
 
     explain = commands.add_parser("explain", help="show the documentation of a rule")
     explain.add_argument("rule", help="rule ID or slug, such as I001 or missing-key")
+
+    plural_rules = commands.add_parser(
+        "plurals", help="show the CLDR plural categories of a locale, with sample numbers"
+    )
+    plural_rules.add_argument("locale", help="locale tag, such as pl or pt-PT")
     return parser
 
 
@@ -82,6 +91,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         options = _parser().parse_args(arguments)
         if options.command == "explain":
             return _explain(options.rule)
+        if options.command == "plurals":
+            return _plurals(options.locale)
         return _check(options)
     except SystemExit as exit_:
         return exit_.code if isinstance(exit_.code, int) else USAGE
@@ -164,3 +175,53 @@ def rule_page(rule_id: str) -> str | None:
         return page.read_text(encoding="utf-8")
     except (FileNotFoundError, NotADirectoryError):
         return None
+
+
+_KIND_TITLES = {
+    plurals.Kind.CARDINAL: "Cardinal: the form of a count (I201)",
+    plurals.Kind.ORDINAL: "Ordinal: the form of a rank, ICU selectordinal (I204)",
+}
+
+
+def _plurals(tag: str) -> int:
+    try:
+        locale = locales.normalize(tag)
+    except locales.LocaleError as error:
+        sys.stderr.write(f"i18n-gates: error: {error}\n")
+        return USAGE
+    found = plurals.lookup(locale)
+    if found is None:
+        sys.stderr.write(
+            f"i18n-gates: error: CLDR {plurals.CLDR_VERSION} has no plural rules for {locale}\n"
+        )
+        return USAGE
+    sys.stdout.write(describe_plurals(locale, found))
+    return OK
+
+
+def describe_plurals(locale: str, found: plurals.PluralRules) -> str:
+    """The plural categories of a locale, required or not, with CLDR sample numbers."""
+    origin = "" if found.locale == locale else f", the rules of {found.locale}"
+    lines = [f"{locale} (CLDR {plurals.CLDR_VERSION}{origin})"]
+    for kind in plurals.Kind:
+        lines.extend(("", _KIND_TITLES[kind]))
+        for category in found.of(kind):
+            status = "required" if category.required else "optional"
+            samples = [
+                f"{label} {values}"
+                for label, values in (
+                    ("integers", category.integers),
+                    ("decimals", category.decimals),
+                )
+                if values
+            ]
+            lines.append(f"  {category.name:<6} {status:<9} {samples[0]}")
+            lines.extend(f"  {'':<6} {'':<9} {sample}" for sample in samples[1:])
+    lines.extend(
+        (
+            "",
+            "A category is required when some integer selects it. In the samples, 2~4 is a range,",
+            "1c6 is 1000000 in compact notation, and … means the list goes on.",
+        )
+    )
+    return "\n".join(lines) + "\n"

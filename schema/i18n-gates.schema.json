@@ -221,7 +221,7 @@
           "default": false
         },
         "plurals": {
-          "description": "Plural categories to require for a language instead of the CLDR ones (I201).",
+          "description": "Plural categories to require for a language instead of the CLDR ones (I201), or for a locale CLDR does not know (I203).",
           "type": "object",
           "additionalProperties": {
             "type": "array",

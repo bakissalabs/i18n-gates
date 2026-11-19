@@ -1,0 +1,7 @@
+locales/de.json:5:7  error  I201  "cart.items" has [zero, one, other]; de needs [one, other] (CLDR 49): remove zero, never selected in de
+locales/fr.json:5:7  error  I201  "cart.items" has [one, other]; fr needs [one, many, other] (CLDR 49): add many
+locales/it.json:5:7  error  I201  "cart.items" has [one, other]; it needs [one, many, other] (CLDR 49): add many
+locales/pt-BR.json:5:7  error  I201  "cart.items" has [one, other]; pt-BR needs [one, many, other] (CLDR 49): add many
+locales/tlh.json  error  I203  CLDR 49 has no plural rules for tlh, so its plural forms cannot be checked; declare its categories in [i18n.plurals]
+
+Found 5 errors and 0 warnings.

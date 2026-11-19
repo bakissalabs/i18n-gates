@@ -1,0 +1,10 @@
+{
+  "title": "Koszyk",
+  "cart": {
+    "items": {
+      "one": "{count} produkt",
+      "few": "{count} produkty",
+      "many": "{count} produktów"
+    }
+  }
+}

@@ -29,12 +29,13 @@ class Surface:
     """A surface once read: its catalogs by locale and the locales it declares.
 
     ``declared`` is ``None`` when the configuration lists no locales, in which case the
-    catalogs found are the locales served.
+    catalogs found are the locales served. ``i18n`` holds the settings every surface shares.
     """
 
     settings: config.Surface
     source_locale: str
     format: Format
+    i18n: config.I18n
     catalogs: dict[str, Catalog] = field(default_factory=dict)
     declared: list[DeclaredLocale] | None = None
     findings: list[Finding] = field(default_factory=list)
@@ -65,7 +66,7 @@ def load(settings: config.Surface, i18n: config.I18n, project: Project) -> Surfa
     source_locale = settings.source_locale or i18n.source_locale
     if source_locale is None:
         raise AssertionError("the configuration guarantees a source locale")
-    surface = Surface(settings, source_locale, FORMATS[settings.format])
+    surface = Surface(settings, source_locale, FORMATS[settings.format], i18n)
     config_location = Location(project.config_file)
     matched: set[str | None] = set()
     for pattern in settings.files:

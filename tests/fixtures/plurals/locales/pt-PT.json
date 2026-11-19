@@ -1,0 +1,10 @@
+{
+  "title": "Carrinho",
+  "cart": {
+    "items": {
+      "one": "{count} artigo",
+      "many": "{count} de artigos",
+      "other": "{count} artigos"
+    }
+  }
+}

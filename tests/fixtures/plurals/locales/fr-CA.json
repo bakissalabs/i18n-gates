@@ -1,0 +1,9 @@
+{
+  "title": "Panier",
+  "cart": {
+    "items": {
+      "one": "{count} article",
+      "other": "{count} articles"
+    }
+  }
+}

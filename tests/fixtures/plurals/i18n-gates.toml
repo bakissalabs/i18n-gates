@@ -1,0 +1,11 @@
+version = 1
+
+[i18n]
+source-locale = "en"
+# Canadian French copy keeps two forms; the most specific tag wins over CLDR's fr.
+plurals = { fr-CA = ["one", "other"] }
+
+[[i18n.surfaces]]
+name = "app"
+format = "json"
+files = "locales/{locale}.json"

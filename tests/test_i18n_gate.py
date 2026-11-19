@@ -161,7 +161,7 @@ def test_several_files_per_locale_are_merged(tmp_path: Path) -> None:
             "en/a.json": '{"a": "A"}',
             "en/b.json": '{"b": "B", "items": {"one": "1", "other": "n"}}',
             "fr/a.json": '{"a": "A", "b": "B"}',
-            "fr/b.json": '{"b": "B2", "items": {"one": "1", "other": "n"}}',
+            "fr/b.json": '{"b": "B2", "items": {"one": "1", "many": "m", "other": "n"}}',
         },
     )
     assert found == ['fr/b.json:1:2 I004 "b" is also defined in fr/a.json on line 1']

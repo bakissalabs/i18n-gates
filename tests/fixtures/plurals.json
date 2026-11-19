@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "i18n-gates",
+    "version": "<version>"
+  },
+  "summary": {
+    "errors": 5,
+    "warnings": 0
+  },
+  "findings": [
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "locales/de.json",
+      "line": 5,
+      "column": 7,
+      "message": "\"cart.items\" has [zero, one, other]; de needs [one, other] (CLDR 49): remove zero, never selected in de",
+      "surface": "app",
+      "locale": "de",
+      "key": "cart.items",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "locales/fr.json",
+      "line": 5,
+      "column": 7,
+      "message": "\"cart.items\" has [one, other]; fr needs [one, many, other] (CLDR 49): add many",
+      "surface": "app",
+      "locale": "fr",
+      "key": "cart.items",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "locales/it.json",
+      "line": 5,
+      "column": 7,
+      "message": "\"cart.items\" has [one, other]; it needs [one, many, other] (CLDR 49): add many",
+      "surface": "app",
+      "locale": "it",
+      "key": "cart.items",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "locales/pt-BR.json",
+      "line": 5,
+      "column": 7,
+      "message": "\"cart.items\" has [one, other]; pt-BR needs [one, many, other] (CLDR 49): add many",
+      "surface": "app",
+      "locale": "pt-BR",
+      "key": "cart.items",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I203",
+      "slug": "plural-unknown-locale",
+      "severity": "error",
+      "path": "locales/tlh.json",
+      "line": null,
+      "column": null,
+      "message": "CLDR 49 has no plural rules for tlh, so its plural forms cannot be checked; declare its categories in [i18n.plurals]",
+      "surface": "app",
+      "locale": "tlh",
+      "key": null,
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I203.md"
+    }
+  ]
+}

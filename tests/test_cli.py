@@ -130,7 +130,7 @@ def test_bad_command_line_exits_two(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_version_and_help(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["--version"]) == cli.OK
-    assert capsys.readouterr().out == f"i18n-gates {__version__}\n"
+    assert capsys.readouterr().out == f"i18n-gates {__version__} (CLDR 49)\n"
     assert cli.main(["--help"]) == cli.OK
     assert "Without a command, i18n-gates runs check." in capsys.readouterr().out
 
@@ -203,4 +203,4 @@ def test_python_dash_m(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFi
     with pytest.raises(SystemExit) as caught:
         runpy.run_module("i18n_gates", run_name="__main__")
     assert caught.value.code == cli.OK
-    assert capsys.readouterr().out == f"i18n-gates {__version__}\n"
+    assert capsys.readouterr().out == f"i18n-gates {__version__} (CLDR 49)\n"
