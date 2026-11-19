@@ -6,6 +6,7 @@ inflected in a translation.
 
 from __future__ import annotations
 
+import operator
 import re
 from collections.abc import Iterator
 
@@ -25,6 +26,7 @@ CEDILLA_FIXES: dict[str, str] = {
 }
 _CEDILLA = re.compile(f"[{''.join(CEDILLA_FIXES)}]")
 _CEDILLA_TABLE = str.maketrans(CEDILLA_FIXES)
+_VALUE = operator.itemgetter(1)
 
 
 def fix_cedillas(text: str) -> str:
@@ -35,6 +37,7 @@ def fix_cedillas(text: str) -> str:
 def check(surface: Surface) -> Iterator[Finding]:
     """Check the language of the values of one surface."""
     brands = _brand_pattern(surface.i18n)
+    glued = _glued_pattern(surface.i18n)
     # A value can only inflect a brand it mentions: a substring test is far cheaper than the
     # pattern, and most values mention none.
     names = tuple({name for name in surface.i18n.brand_names if name})
@@ -42,7 +45,15 @@ def check(surface: Surface) -> Iterator[Finding]:
     for locale, catalog in sorted(surface.catalogs.items()):
         romanian = locales.language(locale) == "ro"
         translation = locale != surface.source_locale
-        if not romanian and (brands is None or not translation):
+        inflecting = brands is not None and translation
+        if not romanian and not inflecting:
+            continue
+        # One search of all the values joined says whether any value needs a closer look: a
+        # NUL, which no pattern matches, keeps each match inside one value.
+        joined = "\x00".join(_values(catalog))
+        if not (romanian and _CEDILLA.search(joined)) and not (
+            inflecting and glued is not None and glued.search(joined)
+        ):
             continue
         for family_key, message in _messages(catalog):
             if romanian:
@@ -59,6 +70,14 @@ def check(surface: Surface) -> Iterator[Finding]:
 
 def _mentions(value: str, names: tuple[str, ...]) -> bool:
     return any(name in value for name in names)
+
+
+def _values(catalog: Catalog) -> list[str]:
+    """Every value of a catalog, plain and plural, built at C speed."""
+    values = list(map(_VALUE, catalog.messages.values()))
+    for family in catalog.families.values():
+        values.extend(map(_VALUE, family.forms.values()))
+    return values
 
 
 def _messages(catalog: Catalog) -> Iterator[tuple[str | None, Message]]:
@@ -110,6 +129,19 @@ def _brand_pattern(i18n: config.I18n) -> re.Pattern[str] | None:
         suffix = r"(?:\w+|['\u2019](?!s(?!\w))\w+)"
     alternatives = "|".join(re.escape(name) for name in names)
     return re.compile(rf"(?<!\w)(?P<brand>{alternatives}){suffix}")
+
+
+def _glued_pattern(i18n: config.I18n) -> re.Pattern[str] | None:
+    """A brand name followed by what may start a suffix: wherever the brand pattern matches.
+
+    Without the brand pattern's lookbehind, it starts with the names themselves, which a
+    search finds far faster: it rules out most catalogs at once.
+    """
+    names = sorted({name for name in i18n.brand_names if name}, key=len, reverse=True)
+    if not names:
+        return None
+    alternatives = "|".join(re.escape(name) for name in names)
+    return re.compile(rf"(?:{alternatives})[\w'\u2019]")
 
 
 def _source_text(source: Catalog | None, key: str) -> str:

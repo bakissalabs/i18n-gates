@@ -72,10 +72,11 @@ class _Reader:
     The source entries are read once too, for all the locales that translate them.
     """
 
-    def __init__(self, parse: Parser, *, printf: bool) -> None:
-        self._parse = parse
-        self._printf = printf
-        self._cache: dict[str, _Read] = {}
+    def __init__(self, syntax: str) -> None:
+        self._parse: Parser = lookup(syntax).load()
+        self._printf = syntax in _PRINTF
+        #: What :meth:`read` returned for each value, which a caller may look up first.
+        self.cache: dict[str, _Read] = {}
         self._expected: dict[tuple[str, bool], _Expected] = {}
 
     def entry(self, catalog: Catalog, key: str, *, formatted: bool) -> list[_Form]:
@@ -103,7 +104,7 @@ class _Reader:
         return found
 
     def read(self, value: str) -> _Read:
-        read = self._cache.get(value)
+        read = self.cache.get(value)
         if read is None:
             parsed = self._parse(value)
             if (
@@ -115,59 +116,100 @@ class _Reader:
                 # a percentage is written, never how an argument is. A value whose only
                 # specifiers look like that is text; one real specifier makes them arguments.
                 parsed = Parsed((), parsed.issues)
-            read = self._cache[value] = _summary(parsed)
+            read = self.cache[value] = _summary(parsed)
         return read
+
+
+class _Readers(dict[str, "_Reader"]):
+    """The reader of each syntax, made on first use."""
+
+    def __missing__(self, syntax: str) -> _Reader:
+        reader = self[syntax] = _Reader(syntax)
+        return reader
 
 
 def check(surface: Surface) -> Iterator[Finding]:
     """Check the placeholders of one surface, entry by entry, in the syntax of each entry."""
-    readers: dict[str, _Reader] = {}
+    readers = _Readers()
     source = surface.source
     # Built once: the property builds a new set at every access.
     source_keys = source.keys if source is not None else set()
+    source_messages = source.messages if source is not None else {}
+    configured = surface.settings.placeholders
+    default = surface.format.placeholders
     for locale, catalog in sorted(surface.catalogs.items()):
         translation = catalog is not source
+        messages = catalog.messages
         for key in sorted(catalog.keys):
-            counterpart = source if translation and key in source_keys else None
-            # A translation is read in the syntax of its source, so that both sides compare.
-            syntax = syntax_of(surface, counterpart or catalog, key)
-            if syntax is None:
-                continue
-            reader = readers.get(syntax)
-            if reader is None:
-                reader = readers[syntax] = _Reader(lookup(syntax).load(), printf=syntax in _PRINTF)
-            formatted = _formatted(catalog, key) and (
-                counterpart is None or _formatted(counterpart, key)
-            )
-            forms = reader.entry(catalog, key, formatted=formatted)
-            expected = (
-                reader.expected(counterpart, key, formatted=formatted)
-                if counterpart is not None
-                else None
-            )
-            if len(forms) == 1:
-                ((_message, read),) = forms
-                if not read.parsed.issues:
-                    # The common case, settled here: one value that passes exactly the
-                    # arguments of its source, or a source value without defects.
-                    if expected is None or (
-                        read.valid and expected.valid and read.tokens == expected.tokens
-                    ):
+            # The common case first, settled without building the forms of the entry: a plain
+            # message whose counterpart, if any, is plain too, and that passes exactly the
+            # arguments of that counterpart, or has no defect when it has none.
+            message = messages.get(key)
+            if message is not None:
+                counterpart = source_messages.get(key) if translation else None
+                if counterpart is not None or key not in source_keys or not translation:
+                    syntax = configured or (counterpart or message).syntax or default
+                    if syntax is None:
                         continue
-                    yield from _compare(surface, locale, key, forms, expected)
-                    continue
-            if any(read.parsed.issues for _message, read in forms):
-                # A bare % only crashes a string that is actually formatted, which Android does
-                # when the string, or the source it translates, takes arguments; "100%" alone
-                # is plain text. A gettext format flag says the value is formatted.
-                format_string = (
-                    syntax != "printf"
-                    or any(read.parsed.placeholders for _message, read in forms)
-                    or (expected is not None and bool(expected.wanted))
-                )
-                yield from _syntax_issues(surface, locale, key, forms, format_string=format_string)
-            if expected is not None:
-                yield from _compare(surface, locale, key, forms, expected)
+                    if not message.formatted or (
+                        counterpart is not None and not counterpart.formatted
+                    ):
+                        continue  # verbatim on both sides: nothing to read, nothing to compare
+                    reader = readers[syntax]
+                    cache = reader.cache
+                    read = cache.get(message.value) or reader.read(message.value)
+                    if not read.parsed.issues:
+                        if counterpart is None:
+                            continue
+                        wanted = cache.get(counterpart.value) or reader.read(counterpart.value)
+                        if read.valid and wanted.valid and read.tokens == wanted.tokens:
+                            continue
+            counterpart_catalog = source if translation and key in source_keys else None
+            yield from _entry(surface, readers, locale, catalog, key, counterpart_catalog)
+
+
+def _entry(  # noqa: PLR0913, PLR0917 - the state of the loop, passed along
+    surface: Surface,
+    readers: _Readers,
+    locale: str,
+    catalog: Catalog,
+    key: str,
+    counterpart: Catalog | None,
+) -> Iterator[Finding]:
+    """Check one entry, plain or plural, against its counterpart in the source, if any."""
+    # A translation is read in the syntax of its source, so that both sides compare.
+    syntax = syntax_of(surface, counterpart or catalog, key)
+    if syntax is None:
+        return
+    reader = readers[syntax]
+    formatted = _formatted(catalog, key) and (counterpart is None or _formatted(counterpart, key))
+    forms = reader.entry(catalog, key, formatted=formatted)
+    expected = (
+        reader.expected(counterpart, key, formatted=formatted) if counterpart is not None else None
+    )
+    if len(forms) == 1:
+        ((_message, read),) = forms
+        if not read.parsed.issues:
+            # One value that passes exactly the arguments of its source, or a source value
+            # without defects.
+            if expected is None or (
+                read.valid and expected.valid and read.tokens == expected.tokens
+            ):
+                return
+            yield from _compare(surface, locale, key, forms, expected)
+            return
+    if any(read.parsed.issues for _message, read in forms):
+        # A bare % only crashes a string that is actually formatted, which Android does
+        # when the string, or the source it translates, takes arguments; "100%" alone
+        # is plain text. A gettext format flag says the value is formatted.
+        format_string = (
+            syntax != "printf"
+            or any(read.parsed.placeholders for _message, read in forms)
+            or (expected is not None and bool(expected.wanted))
+        )
+        yield from _syntax_issues(surface, locale, key, forms, format_string=format_string)
+    if expected is not None:
+        yield from _compare(surface, locale, key, forms, expected)
 
 
 def syntax_of(surface: Surface, catalog: Catalog, key: str) -> str | None:

@@ -9,6 +9,7 @@ cardinal categories of a language, and teaches the categories of a locale CLDR d
 from __future__ import annotations
 
 import importlib
+import operator
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Protocol
@@ -58,6 +59,7 @@ PluralSelectors = Callable[[str], Sequence[PluralBlock]]
 _RULE_OF_KIND = {Kind.CARDINAL: "I201", Kind.ORDINAL: "I204"}
 _KIND_OF_SELECTOR = {"plural": Kind.CARDINAL, "selectordinal": Kind.ORDINAL}
 _ORDER = {category: index for index, category in enumerate(PLURAL_CATEGORIES)}
+_SYNTAX = operator.attrgetter("syntax")
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,6 +197,8 @@ def _selectors(
     hooks: _Hooks,
     by_kind: dict[Kind, Expected | None],
 ) -> Iterator[Finding]:
+    if not any(hooks.of(syntax) for syntax in _syntaxes(surface, catalog)):
+        return  # no syntax of the catalog has selectors: printf and the like
     for key, message in _messages(catalog):
         selectors = hooks.of(syntax_of(surface, catalog, key))
         if selectors is None:
@@ -219,6 +223,18 @@ def _selectors(
                     locale=catalog.locale,
                     key=message.key,
                 )
+
+
+def _syntaxes(surface: Surface, catalog: Catalog) -> set[str | None]:
+    """Every placeholder syntax the entries of a catalog may have, as ``syntax_of`` says."""
+    configured = surface.settings.placeholders
+    if configured:
+        return {configured}
+    declared = set(map(_SYNTAX, catalog.messages.values()))
+    for family in catalog.families.values():
+        declared.update(map(_SYNTAX, family.forms.values()))
+    default = surface.format.placeholders
+    return {syntax or default for syntax in declared}
 
 
 def _messages(catalog: Catalog) -> Iterator[tuple[str, Message]]:

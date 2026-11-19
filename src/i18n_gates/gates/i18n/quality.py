@@ -6,8 +6,10 @@ I404 leading or trailing whitespace that differs from the source.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import operator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from itertools import compress, repeat
 from typing import NamedTuple
 
 from i18n_gates import locales
@@ -19,6 +21,7 @@ from i18n_gates.placeholders import SYNTAXES, Parser, icu
 RULES = ("I401", "I402", "I404")
 
 _TIMES = "\N{MULTIPLICATION SIGN}"
+_VALUE = operator.itemgetter(1)
 
 
 class _Pair(NamedTuple):
@@ -69,21 +72,27 @@ def check(surface: Surface) -> Iterator[Finding]:
         translation = _Translation(
             surface, catalog, parse, locales.language(locale) != source_language
         )
-        other_language = translation.other_language
-        min_length, ratio = surface.i18n.length_ratio_min_length, surface.i18n.length_ratio
-        for pair in _pairs(source, catalog):
-            value, measure, source_value = pair.value.value, pair.measure.value, pair.source.value
-            # A blank value on either side is an I003; measuring or comparing it adds nothing.
-            if _blank(value) or _blank(measure) or _blank(source_value):
-                continue
-            # Each rule runs only when its quick test says it may report: most pairs pass all.
-            # I401 is a longer translation than length-ratio allows, its source long enough.
-            if len(measure) >= min_length and len(value) > ratio * len(measure):
-                yield from _length_ratio(translation, pair)
-            if other_language and value == source_value:
-                yield from _untranslated(translation, pair)
-            if _edged(value) or _edged(source_value):
-                yield from _edge_whitespace(translation, pair)
+        for pair in _pairs(source, catalog, surface.i18n.length_ratio):
+            yield from _compare(translation, pair)
+
+
+def _compare(translation: _Translation, pair: _Pair) -> Iterator[Finding]:
+    """Compare one translated value with its source values."""
+    value, measure, source_value = pair.value.value, pair.measure.value, pair.source.value
+    # A blank value on either side is an I003; measuring or comparing it adds nothing.
+    if _blank(value) or _blank(measure) or _blank(source_value):
+        return
+    i18n = translation.surface.i18n
+    # Each rule runs only when its quick test says it may report: most pairs pass all.
+    # I401 is a longer translation than length-ratio allows, its source long enough.
+    if len(measure) >= i18n.length_ratio_min_length and len(value) > i18n.length_ratio * len(
+        measure
+    ):
+        yield from _length_ratio(translation, pair)
+    if translation.other_language and value == source_value:
+        yield from _untranslated(translation, pair)
+    if _edged(value) or _edged(source_value):
+        yield from _edge_whitespace(translation, pair)
 
 
 def _blank(value: str) -> bool:
@@ -96,22 +105,69 @@ def _edged(value: str) -> bool:
     return value[:1].isspace() or value[-1:].isspace()
 
 
-def _pairs(source: Catalog, catalog: Catalog) -> Iterator[_Pair]:
-    """Each translated value with its source counterparts.
+def _pairs(source: Catalog, catalog: Catalog, ratio: float) -> Iterator[_Pair]:
+    """Each translated value with its source counterparts, when a rule may report on them.
 
     A key that is plain on one side and a plural family on the other has no counterpart.
     """
-    for key in sorted(catalog.messages.keys() & source.messages.keys()):
-        yield _Pair(catalog.messages[key], source.messages[key], source.messages[key])
+    keys = sorted(catalog.messages.keys() & source.messages.keys())
+    if keys:
+        # A getter of several keys returns a tuple of their values, at C speed; the first key,
+        # repeated last, makes them several even for one key, and no index reaches it.
+        pick = operator.itemgetter(*keys, keys[0])
+        sources = pick(source.messages)
+        yield from _worth_comparing(len(keys), pick(catalog.messages), sources, sources, ratio)
+    values: list[Message] = []
+    measures: list[Message] = []
+    references: list[Message] = []
     for key in sorted(catalog.families.keys() & source.families.keys()):
         family = source.families[key]
         for category, value in catalog.families[key].forms.items():
             same = family.forms.get(category)
+            values.append(value)
             if same is not None:
-                yield _Pair(value, same, same)
+                measures.append(same)
+                references.append(same)
             else:
                 longest = _longest(family)
-                yield _Pair(value, longest, family.forms.get("other") or longest)
+                measures.append(longest)
+                references.append(family.forms.get("other") or longest)
+    yield from _worth_comparing(len(values), values, measures, references, ratio)
+
+
+def _worth_comparing(
+    count: int,
+    values: Sequence[Message],
+    measures: Sequence[Message],
+    sources: Sequence[Message],
+    ratio: float,
+) -> Iterator[_Pair]:
+    """The pairs, of the first ``count``, that a quick test of all of them at once keeps.
+
+    The tests run over every value at C speed, and keep the pairs a rule may report on: a
+    translation longer than the ratio allows (the minimum length is checked later), one
+    identical to its source, and, should any value be blank or edged with whitespace, all.
+    """
+    indexes: Iterable[int] = range(count)
+    texts = list(map(_VALUE, values))
+    source_texts = list(map(_VALUE, sources))
+    measure_texts = source_texts if measures is sources else list(map(_VALUE, measures))
+    if _trimmed(texts) and _trimmed(source_texts) and _trimmed(measure_texts):
+        longer = map(operator.mul, repeat(ratio), map(len, measure_texts))
+        flagged = set(compress(indexes, map(operator.gt, map(len, texts), longer)))
+        flagged.update(compress(indexes, map(operator.eq, texts, source_texts)))
+        indexes = sorted(flagged)
+    for index in indexes:
+        yield _Pair(values[index], measures[index], sources[index])
+
+
+def _trimmed(values: list[str]) -> bool:
+    """Whether no value is blank or edged with whitespace, tested at C speed.
+
+    ``strip()`` returns a value without edge whitespace as it is, so the stripped list equals
+    the original one exactly when no value had any; an empty value strips to itself.
+    """
+    return "" not in values and list(map(str.strip, values)) == values
 
 
 def _longest(family: PluralFamily) -> Message:
