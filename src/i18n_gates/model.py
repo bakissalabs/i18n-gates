@@ -42,7 +42,9 @@ class Finding:
     """A defect reported by a rule.
 
     ``surface``, ``locale`` and ``key`` identify the defect independently of its line, which
-    lets a baseline survive edits elsewhere in the file.
+    lets a baseline survive edits elsewhere in the file. ``anchor`` completes that identity
+    where they are not enough: the source a constant is missing from, or a stable name for an
+    accessibility site. It is part of the fingerprint only, never of the reports.
     """
 
     rule: str
@@ -52,6 +54,7 @@ class Finding:
     locale: str | None = None
     key: str | None = None
     severity: Severity = field(default=Severity.ERROR)
+    anchor: str | None = None
 
     def __post_init__(self) -> None:
         if self.rule not in BY_ID:
