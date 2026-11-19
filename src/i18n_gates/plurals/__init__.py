@@ -73,7 +73,8 @@ _MAX_RANGE = 1000
 def _integer(sample: str) -> int:
     """A CLDR integer sample: ``21`` or the compact ``1c6`` (1 000 000)."""
     digits, _, exponent = sample.partition("c")
-    return int(digits) * 10 ** int(exponent or 0)
+    scale: int = 10 ** int(exponent or 0)
+    return int(digits) * scale
 
 
 @dataclass(frozen=True, slots=True)

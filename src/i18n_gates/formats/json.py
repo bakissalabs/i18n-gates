@@ -12,14 +12,6 @@ from i18n_gates import files, jsonpos
 from i18n_gates.formats import ParseError, SourceFile
 from i18n_gates.model import Catalog, Finding, Location, Message
 
-_KINDS: dict[type, str] = {
-    jsonpos.JsonString: "a string",
-    jsonpos.JsonObject: "an object",
-    jsonpos.JsonNumber: "a number",
-    jsonpos.JsonLiteral: "a literal",
-    jsonpos.JsonArray: "an array",
-}
-
 
 def read(source: SourceFile) -> list[Catalog]:
     """Read a JSON catalog."""
@@ -29,7 +21,7 @@ def read(source: SourceFile) -> list[Catalog]:
     if not isinstance(root, jsonpos.JsonObject):
         position = root.position
         raise ParseError(
-            f"a catalog is a JSON object, not {kind(root)}", position.line, position.column
+            f"a catalog is a JSON object, not {jsonpos.kind(root)}", position.line, position.column
         )
     catalog = Catalog(source.path, source.locale)
     _flatten(root, "", catalog)
@@ -44,11 +36,6 @@ def parse(data: bytes) -> jsonpos.JsonValue:
         raise ParseError(error.message, error.line, error.column) from error
     except jsonpos.JsonError as error:
         raise ParseError(error.message, error.position.line, error.position.column) from error
-
-
-def kind(value: jsonpos.JsonValue) -> str:
-    """How a message names the type of a JSON value: "a string", "an object" and so on."""
-    return _KINDS[type(value)]
 
 
 def _location(path: str, position: jsonpos.Position) -> Location:
@@ -83,7 +70,7 @@ def _flatten(node: jsonpos.JsonObject, prefix: str, catalog: Catalog) -> None:
             catalog.findings.append(
                 Finding(
                     "G001",
-                    f'"{key}" is {kind(value)}; a value is a string or an object',
+                    f'"{key}" is {jsonpos.kind(value)}; a value is a string or an object',
                     _location(catalog.path, value.position),
                     locale=catalog.locale,
                     key=key,

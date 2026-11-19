@@ -1,0 +1,10 @@
+# Actual Budget's i18next catalogs (natural-language keys, keySeparator: false); see NOTICE.md.
+version = 1
+
+[i18n]
+source-locale = "en"
+
+[[i18n.surfaces]]
+name = "web"
+format = "i18next"
+files = "locale/{locale}.json"

@@ -418,7 +418,7 @@ def test_cldr_samples_read_as_integers() -> None:
     assert rules is not None
     one, many, other = rules.cardinal
     assert one.integer_samples() == (0, 1)
-    assert one.listed_integers() == {0, 1}
+    assert one.listed_integers() == frozenset({0, 1})
     assert many.integer_samples()[:2] == (1000000, 1000000)
     assert many.listed_integers() is None
     assert 5 in other.integer_samples()

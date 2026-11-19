@@ -83,6 +83,20 @@ class JsonObject:
 JsonValue: TypeAlias = JsonString | JsonNumber | JsonLiteral | JsonArray | JsonObject
 
 
+_KINDS: dict[type, str] = {
+    JsonString: "a string",
+    JsonNumber: "a number",
+    JsonLiteral: "a literal",
+    JsonArray: "an array",
+    JsonObject: "an object",
+}
+
+
+def kind(value: JsonValue) -> str:
+    """The kind of a value as messages name it, such as "a string" or "an object"."""
+    return _KINDS[type(value)]
+
+
 class JsonError(ValueError):
     """A syntax error, with where it happened.
 

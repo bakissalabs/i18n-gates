@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "i18n-gates",
+    "version": "0.1.0.dev0"
+  },
+  "summary": {
+    "errors": 2,
+    "warnings": 11
+  },
+  "findings": [
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/de.json",
+      "line": 53,
+      "column": 31,
+      "message": "\"{{count}} payees_other\" is 1.7\u00d7 its source (27 characters for 16): check that it fits on screen",
+      "surface": "web",
+      "locale": "de",
+      "key": "{{count}} payees_other",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/fr.json",
+      "line": 16,
+      "column": 66,
+      "message": "\"Fixed {{count}} splits that weren't properly deleted._one\" is 1.8\u00d7 its source (91 characters for 51): check that it fits on screen",
+      "surface": "web",
+      "locale": "fr",
+      "key": "Fixed {{count}} splits that weren't properly deleted._one",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/fr.json",
+      "line": 17,
+      "column": 67,
+      "message": "\"Fixed {{count}} splits that weren't properly deleted._many\" is 1.9\u00d7 its source (96 characters for 53): check that it fits on screen",
+      "surface": "web",
+      "locale": "fr",
+      "key": "Fixed {{count}} splits that weren't properly deleted._many",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/fr.json",
+      "line": 18,
+      "column": 68,
+      "message": "\"Fixed {{count}} splits that weren't properly deleted._other\" is 1.9\u00d7 its source (96 characters for 53): check that it fits on screen",
+      "surface": "web",
+      "locale": "fr",
+      "key": "Fixed {{count}} splits that weren't properly deleted._other",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/fr.json",
+      "line": 32,
+      "column": 64,
+      "message": "\"Fixed {{count}} splits with the wrong cleared flag._one\" is 1.9\u00d7 its source (94 characters for 50): check that it fits on screen",
+      "surface": "web",
+      "locale": "fr",
+      "key": "Fixed {{count}} splits with the wrong cleared flag._one",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/fr.json",
+      "line": 33,
+      "column": 65,
+      "message": "\"Fixed {{count}} splits with the wrong cleared flag._many\" is 1.9\u00d7 its source (96 characters for 51): check that it fits on screen",
+      "surface": "web",
+      "locale": "fr",
+      "key": "Fixed {{count}} splits with the wrong cleared flag._many",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/fr.json",
+      "line": 34,
+      "column": 66,
+      "message": "\"Fixed {{count}} splits with the wrong cleared flag._other\" is 1.9\u00d7 its source (96 characters for 51): check that it fits on screen",
+      "surface": "web",
+      "locale": "fr",
+      "key": "Fixed {{count}} splits with the wrong cleared flag._other",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/fr.json",
+      "line": 56,
+      "column": 43,
+      "message": "\"{{accountName}} bank sync settings\" is 1.9\u00d7 its source (64 characters for 34): check that it fits on screen",
+      "surface": "web",
+      "locale": "fr",
+      "key": "{{accountName}} bank sync settings",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/pl.json",
+      "line": 56,
+      "column": 29,
+      "message": "\"{{count}} payees_one\" is 1.9\u00d7 its source (28 characters for 15): check that it fits on screen",
+      "surface": "web",
+      "locale": "pl",
+      "key": "{{count}} payees_one",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/pl.json",
+      "line": 57,
+      "column": 29,
+      "message": "\"{{count}} payees_few\" is 1.9\u00d7 its source (29 characters for 16): check that it fits on screen",
+      "surface": "web",
+      "locale": "pl",
+      "key": "{{count}} payees_few",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "locale/pl.json",
+      "line": 58,
+      "column": 30,
+      "message": "\"{{count}} payees_many\" is 1.9\u00d7 its source (29 characters for 16): check that it fits on screen",
+      "surface": "web",
+      "locale": "pl",
+      "key": "{{count}} payees_many",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I101",
+      "slug": "placeholder-unknown",
+      "severity": "error",
+      "path": "locale/ru.json",
+      "line": 83,
+      "column": 36,
+      "message": "\"(decreased by {{percent}}%)\" has {{\u043f\u0440\u043e\u0446\u0435\u043d\u0442}}, which its source does not have",
+      "surface": "web",
+      "locale": "ru",
+      "key": "(decreased by {{percent}}%)",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I101.md"
+    },
+    {
+      "rule": "I102",
+      "slug": "placeholder-missing",
+      "severity": "error",
+      "path": "locale/ru.json",
+      "line": 83,
+      "column": 36,
+      "message": "\"(decreased by {{percent}}%)\" lost {{percent}} of its source",
+      "surface": "web",
+      "locale": "ru",
+      "key": "(decreased by {{percent}}%)",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I102.md"
+    }
+  ]
+}

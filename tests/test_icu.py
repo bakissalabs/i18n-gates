@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from i18n_gates.placeholders import Parsed, Placeholder, SyntaxIssue
@@ -324,5 +326,5 @@ def test_issues_that_do_not_stop_the_reading(
         ("{n, plural, one {a} one {b} other {c}}", []),
     ],
 )
-def test_plural_blocks(text: str, blocks: list[tuple[object, ...]]) -> None:
+def test_plural_blocks(text: str, blocks: list[tuple[Any, ...]]) -> None:
     assert plural_blocks(text) == [PluralBlock(*block) for block in blocks]

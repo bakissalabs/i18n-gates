@@ -69,14 +69,16 @@ def read(source: SourceFile) -> list[Catalog]:
         raise AssertionError("a String Catalog holds every locale")
     root = json.parse(source.data)
     if not isinstance(root, jsonpos.JsonObject):
-        _refuse(f"a String Catalog is a JSON object, not {json.kind(root)}", root.position)
+        _refuse(f"a String Catalog is a JSON object, not {jsonpos.kind(root)}", root.position)
     reader = _Reader(source.path, _source_locale(root))
     fields = reader.unique(root, reader.source, "", None)
     strings = fields.get("strings")
     if strings is None:
         _refuse('a String Catalog has no "strings"', root.position)
     if not isinstance(strings.value, jsonpos.JsonObject):
-        _refuse(f'"strings" is {json.kind(strings.value)}, not an object', strings.value.position)
+        _refuse(
+            f'"strings" is {jsonpos.kind(strings.value)}, not an object', strings.value.position
+        )
     for key, member in reader.unique(strings.value, reader.source, "", None).items():
         reader.entry(key, member)
     locale = reader.source.locale
@@ -91,7 +93,7 @@ def _source_locale(root: jsonpos.JsonObject) -> str:
         _refuse('a String Catalog has no "sourceLanguage"', root.position)
     value = member.value
     if not isinstance(value, jsonpos.JsonString):
-        _refuse(f'"sourceLanguage" is {json.kind(value)}, not a string', value.position)
+        _refuse(f'"sourceLanguage" is {jsonpos.kind(value)}, not a string', value.position)
     try:
         return locales.normalize(value.value)
     except locales.LocaleError as error:
@@ -181,7 +183,7 @@ class _Reader:
         node = member.value
         if not isinstance(node, jsonpos.JsonObject):
             self._invalid(
-                source, key, f'"{key}" is {json.kind(node)}, not an object', node.position
+                source, key, f'"{key}" is {jsonpos.kind(node)}, not an object', node.position
             )
             return
         fields = self.unique(node, source, key, key)
@@ -231,7 +233,7 @@ class _Reader:
         node = member.value
         source = self.source
         if not isinstance(node, jsonpos.JsonObject):
-            message = f'"{key}": localizations is {json.kind(node)}, not an object'
+            message = f'"{key}": localizations is {jsonpos.kind(node)}, not an object'
             self._invalid(source, key, message, node.position)
             return None
         found: dict[str, jsonpos.JsonMember] = {}
@@ -379,7 +381,7 @@ class _Localization:
 
     def _object(self, node: jsonpos.JsonValue, path: str) -> _Members:
         if not isinstance(node, jsonpos.JsonObject):
-            self._fail(f"{path} is {json.kind(node)}, not an object", node.position)
+            self._fail(f"{path} is {jsonpos.kind(node)}, not an object", node.position)
         return self.reader.unique(node, self.catalog, f"{self.key}.{path}", self.key)
 
     def _content(
@@ -497,7 +499,7 @@ class _Localization:
         if specifier is None:
             self._fail(f"{path} has no formatSpecifier", member.value.position)
         if not isinstance(specifier.value, jsonpos.JsonString):
-            kind = json.kind(specifier.value)
+            kind = jsonpos.kind(specifier.value)
             self._fail(f"{path}.formatSpecifier is {kind}, not a string", specifier.value.position)
         variations = fields.get("variations")
         if variations is None:
@@ -559,13 +561,13 @@ class _Localization:
             self._fail(f"{path} has no value", node.position)
         if not isinstance(value.value, jsonpos.JsonString):
             self._fail(
-                f"{path}.value is {json.kind(value.value)}, not a string", value.value.position
+                f"{path}.value is {jsonpos.kind(value.value)}, not a string", value.value.position
             )
         state: _State = None
         written = fields.get("state")
         if written is not None:
             if not isinstance(written.value, jsonpos.JsonString):
-                kind = json.kind(written.value)
+                kind = jsonpos.kind(written.value)
                 self._fail(f"{path}.state is {kind}, not a string", written.value.position)
             if written.value.value in _FLAGGED:
                 state = (written.value.position, written.value.value)

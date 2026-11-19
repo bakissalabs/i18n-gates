@@ -26,14 +26,6 @@ SYNTAX = "flutter-icu"
 _LOCALE = "@@locale"
 _PLACEHOLDERS = "placeholders"
 
-_KINDS: dict[type, str] = {
-    jsonpos.JsonString: "a string",
-    jsonpos.JsonNumber: "a number",
-    jsonpos.JsonLiteral: "a literal",
-    jsonpos.JsonArray: "an array",
-    jsonpos.JsonObject: "an object",
-}
-
 
 def read(source: SourceFile) -> list[Catalog]:
     """Read an ARB catalog."""
@@ -54,7 +46,7 @@ def read(source: SourceFile) -> list[Catalog]:
     if not isinstance(root, jsonpos.JsonObject):
         position = root.position
         raise ParseError(
-            f"an ARB file is a JSON object, not {_KINDS[type(root)]}",
+            f"an ARB file is a JSON object, not {jsonpos.kind(root)}",
             position.line,
             position.column,
         )
@@ -123,7 +115,7 @@ def _malformed(
     catalog.findings.append(
         Finding(
             "G001",
-            f'"{name or key}" is {_KINDS[type(value)]}; {expectation}',
+            f'"{name or key}" is {jsonpos.kind(value)}; {expectation}',
             _location(catalog, value.position),
             locale=catalog.locale,
             key=key,
