@@ -1,0 +1,755 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "i18n-gates",
+          "version": "1.2.3",
+          "informationUri": "https://github.com/bakissalabs/i18n-gates",
+          "rules": [
+            {
+              "id": "G001",
+              "name": "parse-error",
+              "shortDescription": {
+                "text": "A file that cannot be read, reported at its position instead of a traceback."
+              },
+              "fullDescription": {
+                "text": "A file that cannot be read, reported at its position instead of a traceback."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md",
+              "help": {
+                "text": "A file that cannot be read, reported at its position instead of a traceback. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md",
+                "markdown": "A file that cannot be read, reported at its position instead of a traceback. See [G001 parse-error](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "G002",
+              "name": "empty-input",
+              "shortDescription": {
+                "text": "A surface that matches no file, or a catalog without a single key."
+              },
+              "fullDescription": {
+                "text": "A surface that matches no file, or a catalog without a single key."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G002.md",
+              "help": {
+                "text": "A surface that matches no file, or a catalog without a single key. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G002.md",
+                "markdown": "A surface that matches no file, or a catalog without a single key. See [G002 empty-input](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G002.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I001",
+              "name": "missing-key",
+              "shortDescription": {
+                "text": "A key of the source locale is missing from a locale."
+              },
+              "fullDescription": {
+                "text": "A key of the source locale is missing from a locale."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md",
+              "help": {
+                "text": "A key of the source locale is missing from a locale. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md",
+                "markdown": "A key of the source locale is missing from a locale. See [I001 missing-key](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I002",
+              "name": "orphan-key",
+              "shortDescription": {
+                "text": "A key is absent from the source locale."
+              },
+              "fullDescription": {
+                "text": "A key is absent from the source locale."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I002.md",
+              "help": {
+                "text": "A key is absent from the source locale. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I002.md",
+                "markdown": "A key is absent from the source locale. See [I002 orphan-key](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I002.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I003",
+              "name": "empty-value",
+              "shortDescription": {
+                "text": "A value is empty or whitespace only."
+              },
+              "fullDescription": {
+                "text": "A value is empty or whitespace only."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I003.md",
+              "help": {
+                "text": "A value is empty or whitespace only. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I003.md",
+                "markdown": "A value is empty or whitespace only. See [I003 empty-value](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I003.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I004",
+              "name": "duplicate-key",
+              "shortDescription": {
+                "text": "A key is defined twice in a file."
+              },
+              "fullDescription": {
+                "text": "A key is defined twice in a file."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md",
+              "help": {
+                "text": "A key is defined twice in a file. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md",
+                "markdown": "A key is defined twice in a file. See [I004 duplicate-key](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I005",
+              "name": "locale-mismatch",
+              "shortDescription": {
+                "text": "The locales declared for a surface differ from its catalogs; optionally, surfaces serve different locales."
+              },
+              "fullDescription": {
+                "text": "The locales declared for a surface differ from its catalogs; optionally, surfaces serve different locales."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md",
+              "help": {
+                "text": "The locales declared for a surface differ from its catalogs; optionally, surfaces serve different locales. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md",
+                "markdown": "The locales declared for a surface differ from its catalogs; optionally, surfaces serve different locales. See [I005 locale-mismatch](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I006",
+              "name": "partial-namespace",
+              "shortDescription": {
+                "text": "A partial namespace is incomplete: a locale translates it entirely or not at all."
+              },
+              "fullDescription": {
+                "text": "A partial namespace is incomplete: a locale translates it entirely or not at all."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I006.md",
+              "help": {
+                "text": "A partial namespace is incomplete: a locale translates it entirely or not at all. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I006.md",
+                "markdown": "A partial namespace is incomplete: a locale translates it entirely or not at all. See [I006 partial-namespace](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I006.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I101",
+              "name": "placeholder-unknown",
+              "shortDescription": {
+                "text": "A translation has a placeholder that the source does not have."
+              },
+              "fullDescription": {
+                "text": "A translation has a placeholder that the source does not have."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I101.md",
+              "help": {
+                "text": "A translation has a placeholder that the source does not have. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I101.md",
+                "markdown": "A translation has a placeholder that the source does not have. See [I101 placeholder-unknown](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I101.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I102",
+              "name": "placeholder-missing",
+              "shortDescription": {
+                "text": "A translation loses a placeholder of the source, outside a plural form."
+              },
+              "fullDescription": {
+                "text": "A translation loses a placeholder of the source, outside a plural form."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I102.md",
+              "help": {
+                "text": "A translation loses a placeholder of the source, outside a plural form. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I102.md",
+                "markdown": "A translation loses a placeholder of the source, outside a plural form. See [I102 placeholder-missing](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I102.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I103",
+              "name": "icu-syntax",
+              "shortDescription": {
+                "text": "An ICU message is invalid: unbalanced braces, malformed plural or select."
+              },
+              "fullDescription": {
+                "text": "An ICU message is invalid: unbalanced braces, malformed plural or select."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I103.md",
+              "help": {
+                "text": "An ICU message is invalid: unbalanced braces, malformed plural or select. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I103.md",
+                "markdown": "An ICU message is invalid: unbalanced braces, malformed plural or select. See [I103 icu-syntax](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I103.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I104",
+              "name": "template-syntax",
+              "shortDescription": {
+                "text": "A Go template is unbalanced: {{if}}, {{range}} or {{with}} without its {{end}}, a stray {{end}}."
+              },
+              "fullDescription": {
+                "text": "A Go template is unbalanced: {{if}}, {{range}} or {{with}} without its {{end}}, a stray {{end}}."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I104.md",
+              "help": {
+                "text": "A Go template is unbalanced: {{if}}, {{range}} or {{with}} without its {{end}}, a stray {{end}}. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I104.md",
+                "markdown": "A Go template is unbalanced: {{if}}, {{range}} or {{with}} without its {{end}}, a stray {{end}}. See [I104 template-syntax](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I104.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I105",
+              "name": "printf-invalid",
+              "shortDescription": {
+                "text": "A format string its runtime refuses, such as a bare % in a formatted Android string."
+              },
+              "fullDescription": {
+                "text": "A format string its runtime refuses, such as a bare % in a formatted Android string."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I105.md",
+              "help": {
+                "text": "A format string its runtime refuses, such as a bare % in a formatted Android string. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I105.md",
+                "markdown": "A format string its runtime refuses, such as a bare % in a formatted Android string. See [I105 printf-invalid](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I105.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I106",
+              "name": "icu-apostrophe",
+              "shortDescription": {
+                "text": "An apostrophe before { in ICU, which quotes the argument out of the message."
+              },
+              "fullDescription": {
+                "text": "An apostrophe before { in ICU, which quotes the argument out of the message."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I106.md",
+              "help": {
+                "text": "An apostrophe before { in ICU, which quotes the argument out of the message. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I106.md",
+                "markdown": "An apostrophe before { in ICU, which quotes the argument out of the message. See [I106 icu-apostrophe](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I106.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I201",
+              "name": "plural-categories",
+              "shortDescription": {
+                "text": "The plural categories differ from the CLDR categories of the locale."
+              },
+              "fullDescription": {
+                "text": "The plural categories differ from the CLDR categories of the locale."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md",
+              "help": {
+                "text": "The plural categories differ from the CLDR categories of the locale. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md",
+                "markdown": "The plural categories differ from the CLDR categories of the locale. See [I201 plural-categories](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I202",
+              "name": "icu-missing-other",
+              "shortDescription": {
+                "text": "An ICU plural, select or selectordinal has no other branch."
+              },
+              "fullDescription": {
+                "text": "An ICU plural, select or selectordinal has no other branch."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I202.md",
+              "help": {
+                "text": "An ICU plural, select or selectordinal has no other branch. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I202.md",
+                "markdown": "An ICU plural, select or selectordinal has no other branch. See [I202 icu-missing-other](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I202.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I203",
+              "name": "plural-unknown-locale",
+              "shortDescription": {
+                "text": "A locale that CLDR does not know."
+              },
+              "fullDescription": {
+                "text": "A locale that CLDR does not know."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I203.md",
+              "help": {
+                "text": "A locale that CLDR does not know. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I203.md",
+                "markdown": "A locale that CLDR does not know. See [I203 plural-unknown-locale](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I203.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I204",
+              "name": "ordinal-categories",
+              "shortDescription": {
+                "text": "The selectordinal categories differ from the CLDR ordinal categories of the locale."
+              },
+              "fullDescription": {
+                "text": "The selectordinal categories differ from the CLDR ordinal categories of the locale."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I204.md",
+              "help": {
+                "text": "The selectordinal categories differ from the CLDR ordinal categories of the locale. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I204.md",
+                "markdown": "The selectordinal categories differ from the CLDR ordinal categories of the locale. See [I204 ordinal-categories](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I204.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I301",
+              "name": "romanian-cedilla",
+              "shortDescription": {
+                "text": "Romanian text uses s and t with a cedilla instead of a comma below."
+              },
+              "fullDescription": {
+                "text": "Romanian text uses s and t with a cedilla instead of a comma below."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I301.md",
+              "help": {
+                "text": "Romanian text uses s and t with a cedilla instead of a comma below. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I301.md",
+                "markdown": "Romanian text uses s and t with a cedilla instead of a comma below. See [I301 romanian-cedilla](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I301.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I302",
+              "name": "brand-inflected",
+              "shortDescription": {
+                "text": "An inflection is glued to a configured brand name."
+              },
+              "fullDescription": {
+                "text": "An inflection is glued to a configured brand name."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I302.md",
+              "help": {
+                "text": "An inflection is glued to a configured brand name. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I302.md",
+                "markdown": "An inflection is glued to a configured brand name. See [I302 brand-inflected](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I302.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "I401",
+              "name": "length-ratio",
+              "shortDescription": {
+                "text": "A translation is much longer than its source and may not fit on screen."
+              },
+              "fullDescription": {
+                "text": "A translation is much longer than its source and may not fit on screen."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md",
+              "help": {
+                "text": "A translation is much longer than its source and may not fit on screen. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md",
+                "markdown": "A translation is much longer than its source and may not fit on screen. See [I401 length-ratio](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md)."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "I402",
+              "name": "untranslated",
+              "shortDescription": {
+                "text": "A translation is identical to its source, outside the allowed exceptions."
+              },
+              "fullDescription": {
+                "text": "A translation is identical to its source, outside the allowed exceptions."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I402.md",
+              "help": {
+                "text": "A translation is identical to its source, outside the allowed exceptions. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I402.md",
+                "markdown": "A translation is identical to its source, outside the allowed exceptions. See [I402 untranslated](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I402.md)."
+              },
+              "defaultConfiguration": {
+                "enabled": false
+              }
+            },
+            {
+              "id": "I403",
+              "name": "xcstrings-state",
+              "shortDescription": {
+                "text": "A String Catalog entry is new, needs review or stale."
+              },
+              "fullDescription": {
+                "text": "A String Catalog entry is new, needs review or stale."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I403.md",
+              "help": {
+                "text": "A String Catalog entry is new, needs review or stale. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I403.md",
+                "markdown": "A String Catalog entry is new, needs review or stale. See [I403 xcstrings-state](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I403.md)."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "I404",
+              "name": "edge-whitespace",
+              "shortDescription": {
+                "text": "Leading or trailing whitespace differs from the source."
+              },
+              "fullDescription": {
+                "text": "Leading or trailing whitespace differs from the source."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I404.md",
+              "help": {
+                "text": "Leading or trailing whitespace differs from the source. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I404.md",
+                "markdown": "Leading or trailing whitespace differs from the source. See [I404 edge-whitespace](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I404.md)."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "C001",
+              "name": "constant-missing",
+              "shortDescription": {
+                "text": "An expected value is missing from a source."
+              },
+              "fullDescription": {
+                "text": "An expected value is missing from a source."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C001.md",
+              "help": {
+                "text": "An expected value is missing from a source. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C001.md",
+                "markdown": "An expected value is missing from a source. See [C001 constant-missing](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C001.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "C002",
+              "name": "constant-extra",
+              "shortDescription": {
+                "text": "A source has a value that the others do not have."
+              },
+              "fullDescription": {
+                "text": "A source has a value that the others do not have."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C002.md",
+              "help": {
+                "text": "A source has a value that the others do not have. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C002.md",
+                "markdown": "A source has a value that the others do not have. See [C002 constant-extra](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C002.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "A001",
+              "name": "compose-clipped-number",
+              "shortDescription": {
+                "text": "Numeric text is clipped in Compose instead of wrapping or scaling."
+              },
+              "fullDescription": {
+                "text": "Numeric text is clipped in Compose instead of wrapping or scaling."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A001.md",
+              "help": {
+                "text": "Numeric text is clipped in Compose instead of wrapping or scaling. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A001.md",
+                "markdown": "Numeric text is clipped in Compose instead of wrapping or scaling. See [A001 compose-clipped-number](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A001.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "A002",
+              "name": "fixed-height-text",
+              "shortDescription": {
+                "text": "Text sits in a fixed height that large text sizes overflow."
+              },
+              "fullDescription": {
+                "text": "Text sits in a fixed height that large text sizes overflow."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A002.md",
+              "help": {
+                "text": "Text sits in a fixed height that large text sizes overflow. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A002.md",
+                "markdown": "Text sits in a fixed height that large text sizes overflow. See [A002 fixed-height-text](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A002.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "A003",
+              "name": "compose-semantics-erased",
+              "shortDescription": {
+                "text": "clearAndSetSemantics erases the actions of its children."
+              },
+              "fullDescription": {
+                "text": "clearAndSetSemantics erases the actions of its children."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A003.md",
+              "help": {
+                "text": "clearAndSetSemantics erases the actions of its children. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A003.md",
+                "markdown": "clearAndSetSemantics erases the actions of its children. See [A003 compose-semantics-erased](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A003.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "A004",
+              "name": "swiftui-fixed-font-size",
+              "shortDescription": {
+                "text": "A SwiftUI font size that does not scale with Dynamic Type."
+              },
+              "fullDescription": {
+                "text": "A SwiftUI font size that does not scale with Dynamic Type."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A004.md",
+              "help": {
+                "text": "A SwiftUI font size that does not scale with Dynamic Type. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A004.md",
+                "markdown": "A SwiftUI font size that does not scale with Dynamic Type. See [A004 swiftui-fixed-font-size](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A004.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            }
+          ]
+        }
+      },
+      "columnKind": "unicodeCodePoints",
+      "results": [
+        {
+          "ruleId": "G001",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "invalid XML: mismatched tag"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "android/res/values-b+sr+Latn/strings.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "i18nGates/v1": "c6b3671755e820d8b2a71aac3c4121ea"
+          }
+        },
+        {
+          "ruleId": "C001",
+          "ruleIndex": 24,
+          "level": "error",
+          "message": {
+            "text": "\"EUR\" is missing from android"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "constants/currencies.toml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4,
+                  "startColumn": 11
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "i18nGates/v1": "acc0353dcef889d2bd9184806fbe4249"
+          }
+        },
+        {
+          "ruleId": "I401",
+          "ruleIndex": 20,
+          "level": "warning",
+          "message": {
+            "text": "\"title\" is 2.0\u00d7 its source: check that it fits on screen"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dir%20with%20space/50%25/%C3%BCn%C3%AF%23%3F,a%3Ab.json",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 2
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "i18nGates/v1": "a260bebaf6bdc7d71f5b1a8ab8d5212d"
+          }
+        },
+        {
+          "ruleId": "I005",
+          "ruleIndex": 6,
+          "level": "error",
+          "message": {
+            "text": "the it-IT catalog serves no locale declared in ios/SupportedLocale.swift"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ios/Resources/it-IT.json",
+                  "uriBaseId": "%SRCROOT%"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "i18nGates/v1": "f5f344512ba47120ddfc5d0e4fda7fb5"
+          }
+        },
+        {
+          "ruleId": "I003",
+          "ruleIndex": 4,
+          "level": "error",
+          "message": {
+            "text": "value holds \u0001\u000b\u001f, a tab\t, <&> and \ufffe"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "web/messages/de-DE.json",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 9,
+                  "startColumn": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "i18nGates/v1": "9faae63e73f39b9e347f4c31abc7cf6c"
+          }
+        },
+        {
+          "ruleId": "I101",
+          "ruleIndex": 8,
+          "level": "error",
+          "message": {
+            "text": "Unknown \"%s\" in 100% of \u00abcas\u00bb, a::b, c:d,e\r\nnext line %0A %25 ::warning::x"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "web/messages/fr-FR.json",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "i18nGates/v1": "71d645223f186091106f0bc1814a9d62"
+          }
+        },
+        {
+          "ruleId": "I101",
+          "ruleIndex": 8,
+          "level": "error",
+          "message": {
+            "text": "Unknown placeholder \"{name}\""
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "web/messages/fr-FR.json",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 19
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "i18nGates/v1": "71d645223f186091106f0bc1814a9d62"
+          }
+        },
+        {
+          "ruleId": "I101",
+          "ruleIndex": 8,
+          "level": "error",
+          "message": {
+            "text": "Unknown placeholder \"{name}\""
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "web/messages/fr-FR.json",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 19
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "i18nGates/v1": "71d645223f186091106f0bc1814a9d62"
+          }
+        }
+      ]
+    }
+  ]
+}

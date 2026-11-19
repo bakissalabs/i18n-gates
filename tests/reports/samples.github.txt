@@ -1,0 +1,9 @@
+::error file=android/res/values-b+sr+Latn/strings.xml,line=12,title=G001 parse-error::invalid XML: mismatched tag
+::error file=constants/currencies.toml,line=4,col=11,title=C001 constant-missing::"EUR" is missing from android
+::warning file=dir with space/50%25/ünï#?%2Ca%3Ab.json,line=1,col=2,title=I401 length-ratio::"title" is 2.0× its source: check that it fits on screen
+::error file=ios/Resources/it-IT.json,title=I005 locale-mismatch::the it-IT catalog serves no locale declared in ios/SupportedLocale.swift
+::error file=web/messages/de-DE.json,line=9,col=1,title=I003 empty-value::value holds , a tab	, <&> and ￾
+::error file=web/messages/fr-FR.json,line=3,col=7,title=I101 placeholder-unknown::Unknown "%25s" in 100%25 of «cas», a::b, c:d,e%0D%0Anext line %250A %2525 ::warning::x
+::error file=web/messages/fr-FR.json,line=3,col=19,title=I101 placeholder-unknown::Unknown placeholder "{name}"
+::error file=web/messages/fr-FR.json,line=3,col=19,title=I101 placeholder-unknown::Unknown placeholder "{name}"
+i18n-gates: 7 errors and 1 warning.

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="i18n-gates" tests="8" failures="8" errors="0" time="0">
+  <testsuite name="G001 parse-error" tests="1" failures="1" errors="0" skipped="0" time="0">
+    <testcase name="android/res/values-b+sr+Latn/strings.xml:12" classname="i18n-gates.G001" time="0">
+      <failure type="error" message="invalid XML: mismatched tag">error G001 parse-error at android/res/values-b+sr+Latn/strings.xml:12
+invalid XML: mismatched tag
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="I003 empty-value" tests="1" failures="1" errors="0" skipped="0" time="0">
+    <testcase name="web/messages/de-DE.json:9:1" classname="i18n-gates.I003" time="0">
+      <failure type="error" message="value holds \u0001\u000b\u001f, a tab&#9;, &lt;&amp;&gt; and \ufffe">error I003 empty-value at web/messages/de-DE.json:9:1
+value holds \u0001\u000b\u001f, a tab	, &lt;&amp;&gt; and \ufffe
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I003.md</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="I005 locale-mismatch" tests="1" failures="1" errors="0" skipped="0" time="0">
+    <testcase name="ios/Resources/it-IT.json" classname="i18n-gates.I005" time="0">
+      <failure type="error" message="the it-IT catalog serves no locale declared in ios/SupportedLocale.swift">error I005 locale-mismatch at ios/Resources/it-IT.json
+the it-IT catalog serves no locale declared in ios/SupportedLocale.swift
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="I101 placeholder-unknown" tests="3" failures="3" errors="0" skipped="0" time="0">
+    <testcase name="web/messages/fr-FR.json:3:7" classname="i18n-gates.I101" time="0">
+      <failure type="error" message="Unknown &quot;%s&quot; in 100% of &#171;cas&#187;, a::b, c:d,e&#13;&#10;next line %0A %25 ::warning::x">error I101 placeholder-unknown at web/messages/fr-FR.json:3:7
+Unknown "%s" in 100% of &#171;cas&#187;, a::b, c:d,e&#13;
+next line %0A %25 ::warning::x
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I101.md</failure>
+    </testcase>
+    <testcase name="web/messages/fr-FR.json:3:19" classname="i18n-gates.I101" time="0">
+      <failure type="error" message="Unknown placeholder &quot;{name}&quot;">error I101 placeholder-unknown at web/messages/fr-FR.json:3:19
+Unknown placeholder "{name}"
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I101.md</failure>
+    </testcase>
+    <testcase name="web/messages/fr-FR.json:3:19" classname="i18n-gates.I101" time="0">
+      <failure type="error" message="Unknown placeholder &quot;{name}&quot;">error I101 placeholder-unknown at web/messages/fr-FR.json:3:19
+Unknown placeholder "{name}"
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I101.md</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="I401 length-ratio" tests="1" failures="1" errors="0" skipped="0" time="0">
+    <testcase name="dir with space/50%/&#252;n&#239;#?,a:b.json:1:2" classname="i18n-gates.I401" time="0">
+      <failure type="warning" message="&quot;title&quot; is 2.0&#215; its source: check that it fits on screen">warning I401 length-ratio at dir with space/50%/&#252;n&#239;#?,a:b.json:1:2
+"title" is 2.0&#215; its source: check that it fits on screen
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="C001 constant-missing" tests="1" failures="1" errors="0" skipped="0" time="0">
+    <testcase name="constants/currencies.toml:4:11" classname="i18n-gates.C001" time="0">
+      <failure type="error" message="&quot;EUR&quot; is missing from android">error C001 constant-missing at constants/currencies.toml:4:11
+"EUR" is missing from android
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C001.md</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

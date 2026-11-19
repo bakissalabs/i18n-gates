@@ -1,0 +1,98 @@
+[
+  {
+    "description": "G001: invalid XML: mismatched tag",
+    "check_name": "G001",
+    "fingerprint": "c6b3671755e820d8b2a71aac3c4121ea",
+    "severity": "major",
+    "location": {
+      "path": "android/res/values-b+sr+Latn/strings.xml",
+      "lines": {
+        "begin": 12
+      }
+    }
+  },
+  {
+    "description": "C001: \"EUR\" is missing from android",
+    "check_name": "C001",
+    "fingerprint": "acc0353dcef889d2bd9184806fbe4249",
+    "severity": "major",
+    "location": {
+      "path": "constants/currencies.toml",
+      "lines": {
+        "begin": 4
+      }
+    }
+  },
+  {
+    "description": "I401: \"title\" is 2.0\u00d7 its source: check that it fits on screen",
+    "check_name": "I401",
+    "fingerprint": "a260bebaf6bdc7d71f5b1a8ab8d5212d",
+    "severity": "minor",
+    "location": {
+      "path": "dir with space/50%/\u00fcn\u00ef#?,a:b.json",
+      "lines": {
+        "begin": 1
+      }
+    }
+  },
+  {
+    "description": "I005: the it-IT catalog serves no locale declared in ios/SupportedLocale.swift",
+    "check_name": "I005",
+    "fingerprint": "f5f344512ba47120ddfc5d0e4fda7fb5",
+    "severity": "major",
+    "location": {
+      "path": "ios/Resources/it-IT.json",
+      "lines": {
+        "begin": 1
+      }
+    }
+  },
+  {
+    "description": "I003: value holds \u0001\u000b\u001f, a tab\t, <&> and \ufffe",
+    "check_name": "I003",
+    "fingerprint": "9faae63e73f39b9e347f4c31abc7cf6c",
+    "severity": "major",
+    "location": {
+      "path": "web/messages/de-DE.json",
+      "lines": {
+        "begin": 9
+      }
+    }
+  },
+  {
+    "description": "I101: Unknown \"%s\" in 100% of \u00abcas\u00bb, a::b, c:d,e\r\nnext line %0A %25 ::warning::x",
+    "check_name": "I101",
+    "fingerprint": "71d645223f186091106f0bc1814a9d62",
+    "severity": "major",
+    "location": {
+      "path": "web/messages/fr-FR.json",
+      "lines": {
+        "begin": 3
+      }
+    }
+  },
+  {
+    "description": "I101: Unknown placeholder \"{name}\"",
+    "check_name": "I101",
+    "fingerprint": "435430ba0ef63101936f3dc7188981e1",
+    "severity": "major",
+    "location": {
+      "path": "web/messages/fr-FR.json",
+      "lines": {
+        "begin": 3
+      }
+    }
+  },
+  {
+    "description": "I101: Unknown placeholder \"{name}\"",
+    "check_name": "I101",
+    "fingerprint": "c99dd226d9194010f61a8144f3932686",
+    "severity": "major",
+    "location": {
+      "path": "web/messages/fr-FR.json",
+      "lines": {
+        "begin": 3
+      }
+    }
+  }
+]
