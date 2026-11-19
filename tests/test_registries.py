@@ -7,14 +7,14 @@ import pytest
 
 from i18n_gates import rules
 from i18n_gates.formats import FORMATS
-from i18n_gates.gates import GATES
+from i18n_gates.gates import GATES, constants
 from i18n_gates.gates.i18n import keys, plurals
 from i18n_gates.placeholders import SYNTAXES
 
 ROOT = Path(__file__).parent.parent
 
 #: The rules the delivered modules report; each one has its page and its tests.
-DELIVERED = keys.RULES + plurals.RULES
+DELIVERED = tuple(dict.fromkeys(keys.RULES + plurals.RULES + constants.RULES))
 
 
 def test_the_registry_declares_thirty_rules_with_unique_ids_and_slugs() -> None:

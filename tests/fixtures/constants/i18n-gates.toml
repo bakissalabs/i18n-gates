@@ -1,0 +1,25 @@
+version = 1
+
+# The error codes the server returns, as each client spells them. Every source declares the
+# same values: one missing or extra anywhere is a drift.
+[[constants.sets]]
+name = "error-codes"
+sources = [
+  { name = "go", files = "backend/apperr/*.go" },
+  { name = "swift", files = "ios/Core/ServerError.swift" },
+  { name = "kotlin", files = "android/core/ServerError.kt" },
+  { name = "typescript", files = "web/src/errors.ts" },
+  { name = "javascript", files = "admin/lib/errors.mjs" },
+  { name = "dart", files = "flutter/lib/server_error.dart" },
+  { name = "openapi", files = "api/openapi.yaml", pattern = '^ {8}- (.+)$' },
+]
+
+# The header an app sends on every call: its name is fixed, whatever each file declares.
+[[constants.sets]]
+name = "client-header"
+expected = ["x-acme-client", "x-acme-version"]
+sources = [
+  { name = "go", files = "backend/client/header.go" },
+  { name = "swift", files = "ios/Core/ClientHeader.swift" },
+  { name = "kotlin", files = "android/core/ClientHeader.kt" },
+]

@@ -64,7 +64,7 @@ GATES: dict[str, Gate] = {
         ),
         Gate(
             "constants",
-            runner=None,
+            runner="i18n_gates.gates.constants:run",
             summary="values that must be identical across languages are",
         ),
         Gate(

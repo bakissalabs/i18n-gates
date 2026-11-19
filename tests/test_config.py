@@ -45,12 +45,6 @@ files = {files}
 
 
 @pytest.fixture
-def constants_available(monkeypatch: pytest.MonkeyPatch) -> None:
-    gate = dataclasses.replace(gates.GATES["constants"], runner="tests:none")
-    monkeypatch.setitem(gates.GATES, "constants", gate)
-
-
-@pytest.fixture
 def a11y_available(monkeypatch: pytest.MonkeyPatch) -> None:
     gate = dataclasses.replace(gates.GATES["a11y"], runner="tests:none")
     monkeypatch.setitem(gates.GATES, "a11y", gate)
@@ -367,20 +361,13 @@ def test_gates_not_supported_yet() -> None:
     found = issues(
         """
 version = 1
-[[constants.sets]]
-name = "errors"
-sources = [{ name = "go", files = "a.go" }, { name = "swift", files = "a.swift" }]
 [a11y]
 compose = "android/src"
 """
     )
-    assert found == [
-        "constants: the constants gate is not supported by this version",
-        "a11y: the a11y gate is not supported by this version",
-    ]
+    assert found == ["a11y: the a11y gate is not supported by this version"]
 
 
-@pytest.mark.usefixtures("constants_available")
 def test_constants_section() -> None:
     settings = parse(
         """
@@ -400,7 +387,6 @@ sources = [
     assert settings.configured_gates() == ["constants"]
 
 
-@pytest.mark.usefixtures("constants_available")
 def test_constants_semantic_checks() -> None:
     found = issues(
         """
@@ -431,6 +417,10 @@ sources = [{ name = "go", files = "a.go" }, { name = "go", files = "a.txt" }]
 [[constants.sets]]
 name = "errors"
 sources = [{ name = "only", files = "a.go" }]
+[[constants.sets]]
+name = "events"
+expected = ["opened"]
+sources = [{ name = "both", files = "a.go", language = "go", pattern = "(x)" }]
 """
     )
     assert found == [
@@ -439,6 +429,7 @@ sources = [{ name = "only", files = "a.go" }]
         "pattern",
         "constants.sets[1].name: duplicate set name 'errors'",
         "constants.sets[1].sources: compare at least two sources, or set 'expected'",
+        "constants.sets[2].sources[0]: set language or pattern, not both",
     ]
 
 

@@ -1,0 +1,21 @@
+admin/lib/errors.mjs:11:26  error  C002  "NOT_FOUND" is declared only by source "javascript" (set "error-codes"); missing from "go", "swift", "kotlin", "typescript", "dart", "openapi"
+android/core/ClientHeader.kt:4:22  error  C002  "x-acme-clinet" is not an expected value of set "client-header" (declared by source "kotlin")
+android/core/ServerError.kt:14:25  error  C002  "OFFLINE" is declared only by source "kotlin" (set "error-codes"); missing from "go", "swift", "typescript", "javascript", "dart", "openapi"
+api/openapi.yaml:19:11  error  C002  "DEPRECATED" is declared only by source "openapi" (set "error-codes"); missing from "go", "swift", "kotlin", "typescript", "javascript", "dart"
+backend/apperr/apperr.go:12:23  error  C001  "RATE_LIMITED" is missing from source "swift" (set "error-codes"); declared here by "go"
+backend/apperr/apperr.go:13:23  error  C001  "PREMIUM_REQUIRED" is missing from source "kotlin" (set "error-codes"); declared here by "go"
+backend/apperr/apperr.go:14:23  error  C001  "CURRENCY_LOCKED" is missing from source "dart" (set "error-codes"); declared here by "go"
+backend/apperr/apperr.go:15:23  error  C002  "INTERNAL" is declared only by source "go" (set "error-codes"); missing from "swift", "kotlin", "typescript", "javascript", "dart", "openapi"
+backend/apperr/quota.go:3:27  error  C001  "QUOTA_REACHED" is missing from source "typescript" (set "error-codes"); declared here by "go"
+backend/apperr/quota.go:4:23  error  C001  "READ_ONLY" is missing from source "javascript" (set "error-codes"); declared here by "go"
+backend/apperr/quota.go:5:29  error  C001  "UPDATE_REQUIRED" is missing from source "openapi" (set "error-codes"); declared here by "go"
+backend/client/header.go:4:16  error  C001  "x-acme-client" is missing from source "kotlin" (set "client-header"); declared here by "go"
+flutter/lib/server_error.dart:12:26  error  C002  "UNKNOWN" is declared only by source "dart" (set "error-codes"); missing from "go", "swift", "kotlin", "typescript", "javascript", "openapi"
+i18n-gates.toml  error  C001  "x-acme-version" is missing from source "go" (set "client-header"); expected by the configuration
+i18n-gates.toml  error  C001  "x-acme-version" is missing from source "kotlin" (set "client-header"); expected by the configuration
+i18n-gates.toml  error  C001  "x-acme-version" is missing from source "swift" (set "client-header"); expected by the configuration
+ios/Core/ServerError.swift:8:27  error  C001  "RECEIPT_INVALID" is missing from source "go" (set "error-codes"); declared here by "swift"
+ios/Core/ServerError.swift:13:10  error  C002  "CANCELLED" is declared only by source "swift" (set "error-codes"); missing from "go", "kotlin", "typescript", "javascript", "dart", "openapi"
+web/src/errors.ts:11:24  error  C002  "TIMEOUT" is declared only by source "typescript" (set "error-codes"); missing from "go", "swift", "kotlin", "javascript", "dart", "openapi"
+
+Found 19 errors and 0 warnings.

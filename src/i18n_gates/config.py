@@ -644,6 +644,8 @@ def _check_constants(constants: Constants, issues: list[Issue]) -> None:
             if source.name in source_names:
                 issues.append(Issue(f"{source_path}.name", f"duplicate source {source.name!r}"))
             source_names.add(source.name)
+            if source.language is not None and source.pattern is not None:
+                issues.append(Issue(source_path, "set language or pattern, not both"))
             if source.language is not None or source.pattern is not None:
                 continue
             issues.extend(
