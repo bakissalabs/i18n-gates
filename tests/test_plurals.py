@@ -382,9 +382,49 @@ def test_the_icu_reader_feeds_the_plural_rules(tmp_path: Path) -> None:
     }
     found = check(tmp_path, files, surface='placeholders = "icu"')
     assert found == [
-        'fr.json:1:7 I201 "a": plural {n} has [one, other]; fr needs [one, many, other] '
+        'fr.json:1:7 I201 "a": plural {n} has [one, other, =0]; fr needs [one, many, other] '
         "(CLDR 49): add many"
     ]
+
+
+def test_exact_matches_stand_for_the_categories_they_name_in_full(tmp_path: Path) -> None:
+    files = {
+        # English one is 1 alone; French one is 0 and 1; Arabic zero, one, two are 0, 1, 2.
+        "en.json": '{"a": "{n, plural, =1 {# day} other {# days}}"}',
+        "fr.json": '{"a": "{n, plural, =0 {a} =1 {b} many {c} other {d}}"}',
+        "ar.json": '{"a": "{n, plural, =0 {a} =1 {b} =2 {c} few {d} many {e} other {f}}"}',
+        # Russian one goes on (1, 21, 31…): no exact match can stand for it.
+        "ru.json": '{"a": "{n, plural, =1 {a} few {b} many {c} other {d}}"}',
+        # Spanish one is 1 alone; Portuguese one is 0 and 1, which =1 alone does not cover.
+        "es.json": '{"a": "{n, plural, =1 {a} many {b} other {c}}"}',
+        "pt.json": '{"a": "{n, plural, =1 {a} many {b} other {c}}"}',
+        # An offset applies to keywords, not to exact matches: =2 is one after offset:1.
+        "de.json": '{"a": "{n, plural, offset:1 =0 {a} =2 {b} other {c}}"}',
+        "it.json": '{"a": "{n, plural, offset:1 =1 {a} many {b} other {c}}"}',
+    }
+    found = check(tmp_path, files, surface='placeholders = "icu"')
+    assert found == [
+        'it.json:1:7 I201 "a": plural {n} has [many, other, =1]; it needs [one, many, other] '
+        "(CLDR 49): add one",
+        'pt.json:1:7 I201 "a": plural {n} has [many, other, =1]; pt needs [one, many, other] '
+        "(CLDR 49): add one",
+        'ru.json:1:7 I201 "a": plural {n} has [few, many, other, =1]; ru needs [one, few, many] '
+        "(CLDR 49): add one",
+    ]
+
+
+def test_cldr_samples_read_as_integers() -> None:
+    rules = plurals.lookup("fr")
+    assert rules is not None
+    one, many, other = rules.cardinal
+    assert one.integer_samples() == (0, 1)
+    assert one.listed_integers() == {0, 1}
+    assert many.integer_samples()[:2] == (1000000, 1000000)
+    assert many.listed_integers() is None
+    assert 5 in other.integer_samples()
+    polish = plurals.lookup("pl")
+    assert polish is not None
+    assert polish.cardinal[-1].listed_integers() is None  # other: decimals only
 
 
 def test_the_rules_of_the_module() -> None:

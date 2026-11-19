@@ -86,13 +86,15 @@ class PluralFamily:
 
     An ``ordinal`` family picks its form by rank (1st, 2nd) rather than by count. A form a
     reader cannot name after a category keeps a name of its own (gettext ``msgstr[3]``), which
-    the plural check reports as a form the locale never selects.
+    the plural check reports as a form the locale never selects. With ``exact_zero``, the
+    ``zero`` form is also chosen for a count of 0 in every locale (i18next), like an ICU ``=0``.
     """
 
     key: str
     forms: dict[str, Message]
     location: Location
     ordinal: bool = False
+    exact_zero: bool = False
 
 
 @dataclass(slots=True)

@@ -46,13 +46,26 @@ class PluralBlock(NamedTuple):
 
     ``selectors`` are its branch keywords in written order, without the ``=n`` exact matches
     that do not depend on the locale; ``offset`` is the index of its opening brace, in code
-    points.
+    points. ``exact`` holds the numbers of the ``=n`` branches, and ``shift`` the ``offset:``
+    of a plural, which keywords apply after and exact matches before (``None`` when it is
+    too long to concern a count).
     """
 
     argument: str
     kind: str
     selectors: tuple[str, ...]
     offset: int
+    exact: tuple[int, ...] = ()
+    shift: int | None = 0
+
+
+def _number(digits: str) -> int | None:
+    """An exact match or an offset; ``None`` for one too long to concern a count."""
+    return int(digits) if len(digits) <= _MAX_DIGITS else None
+
+
+# A count fits in 64 bits; int() of thousands of digits would be slow, then refused.
+_MAX_DIGITS: Final = 19
 
 
 def parse(text: str) -> Parsed:
@@ -280,11 +293,13 @@ class _Reader:
         label = f"{{{name}, {kind}}}"
         selectors: list[str] = []
         seen: set[str] = set()
+        shift: int | None = 0
         pos = self.skip_white_space(pos)
         if kind in _PLURAL_KINDS and text.startswith(_OFFSET, pos):
             value = _OFFSET_VALUE.match(text, self.skip_white_space(pos + len(_OFFSET)))
             if value is None:
                 raise _InvalidMessageError(pos, f"invalid plural offset at {self.where(pos)}")
+            shift = _number(value.group())
             pos = value.end()
         while True:
             pos = self.skip_white_space(pos)
@@ -319,7 +334,11 @@ class _Reader:
                 )
             )
         keywords = tuple(selector for selector in selectors if not selector.startswith("="))
-        self.blocks.append(PluralBlock(name, kind, keywords, start))
+        exact: tuple[int, ...] = ()
+        if kind in _PLURAL_KINDS:
+            numbers = (_number(selector[1:]) for selector in selectors if selector[0] == "=")
+            exact = tuple(number for number in numbers if number is not None)
+        self.blocks.append(PluralBlock(name, kind, keywords, start, exact, shift))
         return pos + 1
 
     def check_selector(

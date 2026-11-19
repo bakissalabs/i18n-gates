@@ -45,6 +45,36 @@ class Category:
         """Whether some integer selects this category."""
         return bool(self.integers)
 
+    def integer_samples(self) -> tuple[int, ...]:
+        """The integer samples, ranges expanded and compact forms written out, in CLDR order."""
+        samples: list[int] = []
+        for item in self.integers.split(","):
+            item = item.strip()
+            if not item or item == _AND_SO_ON:
+                continue
+            low, _, high = item.partition("~")
+            first = _integer(low)
+            last = _integer(high) if high else first
+            samples.extend(range(first, min(last, first + _MAX_RANGE) + 1))
+        return tuple(samples)
+
+    def listed_integers(self) -> frozenset[int] | None:
+        """Every integer the category selects, when CLDR lists them all (no ``…``)."""
+        if not self.integers or _AND_SO_ON in self.integers:
+            return None
+        return frozenset(self.integer_samples())
+
+
+_AND_SO_ON = "…"
+# CLDR ranges span a few dozen numbers; the cap only guards against a malformed one.
+_MAX_RANGE = 1000
+
+
+def _integer(sample: str) -> int:
+    """A CLDR integer sample: ``21`` or the compact ``1c6`` (1 000 000)."""
+    digits, _, exponent = sample.partition("c")
+    return int(digits) * 10 ** int(exponent or 0)
+
 
 @dataclass(frozen=True, slots=True)
 class PluralRules:

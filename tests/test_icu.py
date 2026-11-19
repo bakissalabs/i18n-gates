@@ -303,7 +303,15 @@ def test_issues_that_do_not_stop_the_reading(
     [
         ("Hello {name}", []),
         ("{n, plural, one {a} other {b}}", [("n", "plural", ("one", "other"), 0)]),
-        ("{n, plural, =0 {a} =1 {b} other {c}}", [("n", "plural", ("other",), 0)]),
+        ("{n, plural, =0 {a} =1 {b} other {c}}", [("n", "plural", ("other",), 0, (0, 1))]),
+        (
+            "{n, plural, offset:1 =0 {a} =1 {b} =-2 {c} other {d}}",
+            [("n", "plural", ("other",), 0, (0, 1, -2), 1)],
+        ),
+        (
+            "{n, plural, offset:12345678901234567890 =12345678901234567890 {a} =3 {b} other {c}}",
+            [("n", "plural", ("other",), 0, (3,), None)],
+        ),
         ("{n, plural, one {a}}", [("n", "plural", ("one",), 0)]),
         (
             "{n, selectordinal, few {a} other {b}} {g, select, f {x} other {y}}",
@@ -311,10 +319,10 @@ def test_issues_that_do_not_stop_the_reading(
         ),
         (
             "{n, plural, one {{g, select, male {a} other {b}} x} =0 {z} other {y}}",
-            [("n", "plural", ("one", "other"), 0), ("g", "select", ("male", "other"), 17)],
+            [("n", "plural", ("one", "other"), 0, (0,)), ("g", "select", ("male", "other"), 17)],
         ),
         ("{n, plural, one {a} one {b} other {c}}", []),
     ],
 )
-def test_plural_blocks(text: str, blocks: list[tuple[str, str, tuple[str, ...], int]]) -> None:
+def test_plural_blocks(text: str, blocks: list[tuple[object, ...]]) -> None:
     assert plural_blocks(text) == [PluralBlock(*block) for block in blocks]

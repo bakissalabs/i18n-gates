@@ -2,8 +2,9 @@
 families, and whether the file it reads is the source.
 
 A stand-in format reads ``key<TAB>syntax<TAB>value`` lines (``-`` for no syntax); a key written
-``name#category`` is a form of the plural family ``name``, and ``name#ordinal#category`` a form
-of an ordinal family.
+``name#category`` is a form of the plural family ``name``, ``name#ordinal#category`` a form
+of an ordinal family, and ``name#exact#category`` a form of a family whose ``zero`` is an exact
+match for 0.
 """
 
 from __future__ import annotations
@@ -39,7 +40,8 @@ def read(source: SourceFile) -> list[Catalog]:
             continue
         base, _, kind = name.partition("#")
         family = catalog.families.setdefault(
-            name, PluralFamily(name, {}, where, ordinal=kind == "ordinal")
+            name,
+            PluralFamily(name, {}, where, ordinal=kind == "ordinal", exact_zero=kind == "exact"),
         )
         assert base
         family.forms[category] = message
@@ -187,4 +189,33 @@ def test_an_ordinal_family_is_checked_against_the_ordinal_categories(tmp_path: P
     assert found == [
         'fr.po:1:1 I204 "rank#ordinal" has [one, two]; fr needs [one, other] (CLDR 49): '
         "add other; remove two, never selected in fr"
+    ]
+
+
+def test_a_zero_exact_match_is_allowed_everywhere(tmp_path: Path) -> None:
+    def forms(*categories: str) -> list[str]:
+        return [f"n#exact#{category}\t-\t{category}" for category in categories]
+
+    found = check(
+        tmp_path,
+        {
+            "en.po": forms("zero", "one", "other"),
+            "ar.po": forms("zero", "one", "two", "few", "many", "other"),
+            # Arabic zero is 0 alone: an exact match for 0 stands for it.
+            "de.po": forms("zero", "other"),
+        },
+    )
+    assert found == [
+        'de.po:1:1 I201 "n#exact" has [zero, other]; de needs [one, other] (CLDR 49): add one'
+    ]
+    # In Arabic, zero is a category of its own; without it, it is still required.
+    alone = tmp_path / "alone"
+    alone.mkdir()
+    found = check(
+        alone,
+        {"en.po": forms("one", "other"), "ar.po": forms("one", "two", "few", "many", "other")},
+    )
+    assert found == [
+        'ar.po:1:1 I201 "n#exact" has [one, two, few, many, other]; ar needs '
+        "[zero, one, two, few, many, other] (CLDR 49): add zero"
     ]
