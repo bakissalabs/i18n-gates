@@ -71,14 +71,14 @@ def _parity(
 ) -> Iterator[Finding]:
     locale = catalog.locale
     present = catalog.keys
-    optional: set[str] = set()
+    optional: set[str] = set(source.optional)
     for pattern, translating in partials:
         if locale in translating:
             continue
         keys = sorted(key for key in source.keys if pattern.matches(key))
         optional.update(keys)
         yield from _partial(surface, catalog, pattern, keys)
-    for key in sorted(source.keys - present - optional):
+    for key in sorted(source.keys - present - catalog.aliases - optional):
         yield Finding(
             "I001",
             f'"{key}" is missing from {locale} ({catalog.path})',
@@ -87,7 +87,7 @@ def _parity(
             locale=locale,
             key=key,
         )
-    for key in sorted(present - source.keys):
+    for key in sorted(present - source.keys - source.aliases):
         yield Finding(
             "I002",
             f'"{key}" is not in the source locale {source.locale}',

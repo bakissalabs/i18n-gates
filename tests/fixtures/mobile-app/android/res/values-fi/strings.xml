@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="greeting">Hei %1$s</string>
+    <string name="discount">%1$d %% alennus</string>
+    <string name="welcome">Tervetuloa Acmeen</string>
+    <string name="settings">Asetukset</string>
+    <string name="ok">OK</string>
+    <string name="share">Jaa käyttäjän %1$s kanssa</string>
+    <plurals name="files">
+        <item quantity="one">Yksi tiedosto</item>
+        <item quantity="other">%d tiedostoa</item>
+    </plurals>
+    <string-array name="sizes">
+        <item>Pieni</item>
+        <item>Suuri</item>
+    </string-array>
+</resources>

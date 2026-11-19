@@ -1,0 +1,8 @@
+{
+  "cart": {
+    "items": "{count, plural, one {# item} other {# items}}",
+    "open": "Open {app}",
+    "total": "Total: {amount, number, ::currency/EUR}"
+  },
+  "days": "{n, plural, one {# day left} other {# days left}}"
+}

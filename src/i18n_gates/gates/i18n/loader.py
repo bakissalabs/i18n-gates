@@ -46,6 +46,11 @@ class Surface:
         return self.settings.name
 
     @property
+    def syntax(self) -> str | None:
+        """The placeholder syntax of the surface: configured, or else the format's own."""
+        return self.settings.placeholders or self.format.placeholders
+
+    @property
     def source(self) -> Catalog | None:
         """The catalog of the source locale, if it was read."""
         return self.catalogs.get(self.source_locale)
@@ -195,7 +200,22 @@ def _merge(surface: Surface, catalog: Catalog) -> None:
         else:
             existing.messages[key] = message
     for key, family in catalog.families.items():
-        existing.families.setdefault(key, family)
+        if key in existing.families:
+            first = existing.families[key].location
+            surface.report(
+                Finding(
+                    "I004",
+                    f'"{key}" is also defined in {first.path} on line {first.line}',
+                    family.location,
+                    surface=surface.name,
+                    locale=catalog.locale,
+                    key=key,
+                )
+            )
+        else:
+            existing.families[key] = family
+    existing.optional |= catalog.optional
+    existing.aliases |= catalog.aliases
 
 
 def _group_plurals(surface: Surface) -> None:

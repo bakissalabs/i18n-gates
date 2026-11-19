@@ -6,7 +6,7 @@
   },
   "summary": {
     "errors": 8,
-    "warnings": 0
+    "warnings": 2
   },
   "findings": [
     {
@@ -21,6 +21,19 @@
       "locale": "fr-FR",
       "key": "users.title",
       "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "admin/locales/fr-FR.json",
+      "line": 5,
+      "column": 15,
+      "message": "\"users.invite\" is 1.7\u00d7 its source (22 characters for 13): check that it fits on screen",
+      "surface": "admin",
+      "locale": "fr-FR",
+      "key": "users.invite",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
     },
     {
       "rule": "I003",
@@ -112,6 +125,19 @@
       "locale": "de-DE",
       "key": "legal.*",
       "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I006.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "web/messages/fr-FR.json",
+      "line": 7,
+      "column": 16,
+      "message": "\"legal.privacy\" is 2.0\u00d7 its source (28 characters for 14): check that it fits on screen",
+      "surface": "web",
+      "locale": "fr-FR",
+      "key": "legal.privacy",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
     }
   ]
 }

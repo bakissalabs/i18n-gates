@@ -19,7 +19,7 @@ import pytest
 from i18n_gates import cli, config, plurals, runner
 from i18n_gates.gates import Project
 from i18n_gates.gates.i18n import plurals as plural_gate
-from i18n_gates.placeholders import SYNTAXES, Syntax
+from i18n_gates.placeholders import SYNTAXES, Parsed, Syntax
 from i18n_gates.plurals import Kind, cldr
 
 ROOT = Path(__file__).parent.parent
@@ -178,7 +178,12 @@ def check(tmp_path: Path, files: dict[str, str], i18n: str = "", surface: str = 
         f'[[i18n.surfaces]]\nname = "app"\nformat = "json"\nfiles = "{{locale}}.json"\n{surface}\n'
     )
     findings = runner.run(settings, Project(tmp_path, "i18n-gates.toml"), ["i18n"])
-    return [f"{finding.location} {finding.rule} {finding.message}" for finding in findings]
+    # Only what the key and plural checks report: the other checks have their own tests.
+    return [
+        f"{finding.location} {finding.rule} {finding.message}"
+        for finding in findings
+        if finding.rule[:2] in {"G0", "I0", "I2"}
+    ]
 
 
 def family(*categories: str) -> str:
@@ -309,6 +314,7 @@ def fake_icu(text: str) -> list[Block]:
 def icu(monkeypatch: pytest.MonkeyPatch) -> None:
     module = types.ModuleType("fake_icu_syntax")
     module.plural_blocks = fake_icu  # type: ignore[attr-defined]
+    module.parse = lambda text: Parsed(())  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "fake_icu_syntax", module)
     monkeypatch.setitem(SYNTAXES, "icu", Syntax("icu", "fake_icu_syntax", "ICU"))
 
@@ -360,11 +366,25 @@ def test_ordinals_ignore_configured_categories_and_unknown_locales(tmp_path: Pat
 def test_a_syntax_without_the_hook_checks_families_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setitem(sys.modules, "bare_syntax", types.ModuleType("bare_syntax"))
+    bare = types.ModuleType("bare_syntax")
+    bare.parse = lambda text: Parsed(())  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "bare_syntax", bare)
     monkeypatch.setitem(SYNTAXES, "icu", Syntax("icu", "bare_syntax", "ICU"))
     files = {"en.json": '{"a": "plural:count:zero,other"}'}
     assert check(tmp_path, files, surface='placeholders = "icu"') == []
     assert plural_gate.SELECTORS_HOOK == "plural_blocks"
+
+
+def test_the_icu_reader_feeds_the_plural_rules(tmp_path: Path) -> None:
+    files = {
+        "en.json": '{"a": "{n, plural, one {# day} other {# days}}"}',
+        "fr.json": '{"a": "{n, plural, =0 {aucun} one {# jour} other {# jours}}"}',
+    }
+    found = check(tmp_path, files, surface='placeholders = "icu"')
+    assert found == [
+        'fr.json:1:7 I201 "a": plural {n} has [one, other]; fr needs [one, many, other] '
+        "(CLDR 49): add many"
+    ]
 
 
 def test_the_rules_of_the_module() -> None:

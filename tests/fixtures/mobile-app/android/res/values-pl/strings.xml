@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="greeting">Cześć %1$s</string>
+    <string name="discount">%1$d%% zniżki</string>
+    <string name="welcome">Witamy w aplikacji Acme</string>
+    <string name="settings">Ustawienia</string>
+    <string name="ok">OK</string>
+    <string name="share">Udostępnij użytkownikowi %1$s</string>
+    <plurals name="files">
+        <item quantity="one">Jeden plik</item>
+        <item quantity="few">%d pliki</item>
+        <item quantity="many">%d plików</item>
+        <item quantity="other">%d pliku</item>
+    </plurals>
+    <string-array name="sizes">
+        <item>Mały</item>
+        <item>Duży</item>
+    </string-array>
+</resources>

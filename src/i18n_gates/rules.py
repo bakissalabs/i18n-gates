@@ -77,7 +77,8 @@ RULES: tuple[Rule, ...] = (
     Rule("I103", "icu-syntax", _E, _STABLE, "i18n",
          "An ICU message is invalid: unbalanced braces, malformed plural or select."),
     Rule("I104", "template-syntax", _E, _STABLE, "i18n",
-         "A Go template opens {{if}}, {{range}} or {{with}} without its {{end}}."),
+         "A Go template is unbalanced: {{if}}, {{range}} or {{with}} without its {{end}}, "
+         "a stray {{end}}."),
     Rule("I105", "printf-invalid", _E, _STABLE, "i18n",
          "A bare % in a formatted Android string, which crashes at runtime."),
     Rule("I106", "icu-apostrophe", _E, _STABLE, "i18n",

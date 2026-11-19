@@ -8,13 +8,22 @@ import pytest
 from i18n_gates import rules
 from i18n_gates.formats import FORMATS
 from i18n_gates.gates import GATES, constants
-from i18n_gates.gates.i18n import keys, plurals
+from i18n_gates.gates.i18n import keys, language, placeholders, plurals, quality
 from i18n_gates.placeholders import SYNTAXES
 
 ROOT = Path(__file__).parent.parent
 
 #: The rules the delivered modules report; each one has its page and its tests.
-DELIVERED = tuple(dict.fromkeys(keys.RULES + plurals.RULES + constants.RULES))
+DELIVERED = tuple(
+    dict.fromkeys(
+        keys.RULES
+        + placeholders.RULES
+        + plurals.RULES
+        + language.RULES
+        + quality.RULES
+        + constants.RULES
+    )
+)
 
 
 def test_the_registry_declares_thirty_rules_with_unique_ids_and_slugs() -> None:
@@ -60,7 +69,13 @@ def test_registered_entry_points_resolve() -> None:
         else:
             with pytest.raises(LookupError):
                 gate.load()
-    assert all(syntax.summary for syntax in SYNTAXES.values())
+    for syntax in SYNTAXES.values():
+        assert syntax.summary
+        if syntax.available:
+            assert callable(syntax.load())
+        else:
+            with pytest.raises(LookupError):
+                syntax.load()
 
 
 def test_find_and_suggest() -> None:

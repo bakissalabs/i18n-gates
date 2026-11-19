@@ -16,7 +16,7 @@ from importlib import resources
 from pathlib import Path
 from typing import TextIO
 
-from i18n_gates import __version__, config, locales, plurals, rules, runner
+from i18n_gates import __version__, config, fix, locales, plurals, rules, runner
 from i18n_gates.gates import GATES, Project
 from i18n_gates.report import REPORTERS, ReportOptions
 from i18n_gates.rules import Severity
@@ -63,6 +63,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     check.add_argument("--strict", action="store_true", help="fail on warnings too")
     check.add_argument("--preview", action="store_true", help="enable the preview rules")
+    check.add_argument(
+        "--fix", action="store_true", help="apply the safe fixes (I301) before reporting"
+    )
     check.add_argument(
         "--format", choices=tuple(REPORTERS), default="text", help="output format (default: text)"
     )
@@ -123,6 +126,13 @@ def _check(options: argparse.Namespace) -> int:
     root = config_path.resolve().parent
     project = Project(root, config_path.name)
     findings = runner.run(settings, project, gates, preview=options.preview)
+    if options.fix:
+        outcome = fix.apply(settings, project, findings)
+        for skipped in outcome.skipped:
+            sys.stderr.write(f"i18n-gates: not fixed: {skipped}\n")
+        sys.stderr.write(f"{outcome.summary()}\n")
+        if outcome.files:
+            findings = runner.run(settings, project, gates, preview=options.preview)
     report = REPORTERS[options.format](
         findings, ReportOptions(version=__version__, color=color_enabled(sys.stdout))
     )

@@ -1,0 +1,4 @@
+{
+  "reminder": "{{if .Grace}}Tu plan termina el {{.Date}}.",
+  "receipt": "¡Gracias, {{ .Name }}! Pagaste {{.Amount}}."
+}

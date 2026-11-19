@@ -277,8 +277,8 @@ def test_version_and_document_errors(text: str, expected: str) -> None:
             "i18n.surfaces[0].partial[0].locales: expected at least 1 item(s)",
         ),
         (
-            'placeholders = "icu"',
-            "i18n.surfaces[0].placeholders: placeholder syntax 'icu' is not "
+            'placeholders = "python-brace"',
+            "i18n.surfaces[0].placeholders: placeholder syntax 'python-brace' is not "
             "supported by this version",
         ),
         ('placeholders = "mustache"', "i18n.surfaces[0].placeholders: unknown value 'mustache'"),
@@ -335,7 +335,7 @@ source-locale = "en"
         "i18n.surfaces[0].files[0]: add {locale} (or {android}) where the path names the locale",
         "i18n.surfaces[1].name: duplicate surface name 'web'",
         "i18n.surfaces[1].format: format 'xcstrings' is not supported by this version "
-        "(supported: json)",
+        "(supported: json, android-strings)",
     ]
 
 

@@ -1,0 +1,19 @@
+android/res/values-fi/strings.xml:5:28  error  I302  "welcome": "Acmeen" inflects the brand name "Acme", which is written the same in every language; let a common noun carry the case
+android/res/values-fi/strings.xml:8:26  warning  I401  "share" is 1.7× its source (25 characters for 15): check that it fits on screen
+android/res/values-fr/strings.xml:3:29  error  I101  "greeting" has %2$d, which its source does not have
+android/res/values-fr/strings.xml:4:29  error  I105  "discount": bare % in a formatted string: write %% for a literal percent sign (the value ends with '%')
+android/res/values-fr/strings.xml:6:29  warning  I402  "settings" is identical to its source (en-US); translate it or add it to untranslated-allow
+android/res/values-fr/strings.xml:8:26  warning  I404  "share" ends with " " where its source ends with "": a trace of concatenation
+android/res/values-pl/strings.xml:8:26  warning  I401  "share" is 2.0× its source (29 characters for 15): check that it fits on screen
+android/res/values-ro/strings.xml:5:28  error  I301  "welcome": ţ takes a comma below in Romanian (ț), not a cedilla; i18n-gates check --fix corrects it
+android/res/values-ro/strings.xml:10:30  error  I301  "files.one": ş takes a comma below in Romanian (ș), not a cedilla; i18n-gates check --fix corrects it
+android/res/values-ro/strings.xml:11:30  error  I301  "files.few": ş takes a comma below in Romanian (ș), not a cedilla; i18n-gates check --fix corrects it
+android/res/values-ro/strings.xml:12:32  error  I301  "files.other": ş takes a comma below in Romanian (ș), not a cedilla; i18n-gates check --fix corrects it
+backend/i18n/es-ES.json:2:15  error  I102  "reminder" lost {{end}} of its source
+backend/i18n/es-ES.json:2:15  error  I104  "reminder": Go template: {{if .Grace}} has no {{end}}
+web/messages/fr-FR.json:3:14  error  I103  "cart.items": ICU: unclosed brace opened at column 1
+web/messages/fr-FR.json:4:13  error  I102  "cart.open" lost {app} of its source
+web/messages/fr-FR.json:4:13  error  I106  "cart.open": ICU: the apostrophe before {app} quotes it out of the message; write ’ (U+2019) or ''
+web/messages/pl-PL.json:7:11  error  I202  "days": ICU: {n, plural} has no "other" branch, which ICU requires
+
+Found 13 errors and 4 warnings.

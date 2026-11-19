@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="greeting">Bonjour %1$s, vous avez %2$d messages</string>
+    <string name="discount">Remise de %1$d %</string>
+    <string name="welcome">Bienvenue sur Acme</string>
+    <string name="settings">Settings</string>
+    <string name="ok">OK</string>
+    <string name="share">"Partager avec %1$s "</string>
+    <plurals name="files">
+        <item quantity="one">Un fichier</item>
+        <item quantity="many">%d fichiers</item>
+        <item quantity="other">%d fichiers</item>
+    </plurals>
+    <string-array name="sizes">
+        <item>Petit</item>
+        <item>Grand</item>
+    </string-array>
+</resources>

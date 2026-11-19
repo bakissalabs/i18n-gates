@@ -64,12 +64,17 @@ class Finding:
 
 
 class Message(NamedTuple):
-    """A translatable string: its key, value, and where both are written."""
+    """A translatable string: its key, value, and where both are written.
+
+    ``formatted`` is false for a value its platform never formats (Android
+    ``formatted="false"``): its ``%`` signs are literal text, not placeholders.
+    """
 
     key: str
     value: str
     location: Location
     value_location: Location
+    formatted: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,7 +91,11 @@ class Catalog:
     """The messages of one locale read from one file.
 
     ``findings`` holds what the reader found while reading (a duplicate key, a value of the
-    wrong type); the loader attaches the surface to them.
+    wrong type); the loader attaches the surface to them. ``optional`` names the entries that
+    other locales may leave untranslated (Android ``tools:ignore="MissingTranslation"``); it
+    only matters in the source catalog. ``aliases`` names the entries that point at another
+    resource instead of holding text (Android ``@string/brand``): they are present, but there
+    is no text to check.
     """
 
     path: str
@@ -94,6 +103,8 @@ class Catalog:
     messages: dict[str, Message] = field(default_factory=dict)
     families: dict[str, PluralFamily] = field(default_factory=dict)
     findings: list[Finding] = field(default_factory=list)
+    optional: set[str] = field(default_factory=set)
+    aliases: set[str] = field(default_factory=set)
 
     @property
     def keys(self) -> set[str]:

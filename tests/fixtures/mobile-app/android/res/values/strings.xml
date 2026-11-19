@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">Acme</string>
+    <string name="greeting">Hello %1$s</string>
+    <string name="discount">%1$d%% off</string>
+    <string name="welcome">Welcome to Acme</string>
+    <string name="settings">Settings</string>
+    <string name="ok">OK</string>
+    <string name="debug_menu" tools:ignore="MissingTranslation">Debug menu</string>
+    <string name="share">Share with %1$s</string>
+    <plurals name="files">
+        <item quantity="one">One file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <string-array name="sizes">
+        <item>Small</item>
+        <item>Large</item>
+    </string-array>
+</resources>

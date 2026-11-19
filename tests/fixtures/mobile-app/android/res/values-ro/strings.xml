@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="greeting">Bună %1$s</string>
+    <string name="discount">%1$d%% reducere</string>
+    <string name="welcome">Bine aţi venit la Acme</string>
+    <string name="settings">Setări</string>
+    <string name="ok">OK</string>
+    <string name="share">Distribuie cu %1$s</string>
+    <plurals name="files">
+        <item quantity="one">Un fişier</item>
+        <item quantity="few">%d fişiere</item>
+        <item quantity="other">%d de fişiere</item>
+    </plurals>
+    <string-array name="sizes">
+        <item>Mic</item>
+        <item>Mare</item>
+    </string-array>
+</resources>

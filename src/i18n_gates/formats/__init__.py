@@ -81,7 +81,7 @@ FORMATS: dict[str, Format] = {
         ),
         Format(
             "android-strings",
-            reader=None,
+            reader="i18n_gates.formats.android:read",
             placeholders="printf",
         ),
         Format(

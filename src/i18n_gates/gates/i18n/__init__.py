@@ -7,12 +7,18 @@ from typing import cast
 
 from i18n_gates import config
 from i18n_gates.gates import Project
-from i18n_gates.gates.i18n import keys, loader, plurals
+from i18n_gates.gates.i18n import keys, language, loader, placeholders, plurals, quality
 from i18n_gates.gates.i18n.patterns import KeyPattern
 from i18n_gates.model import Finding
 
 #: The checks run on each surface, in order.
-CHECKS: tuple[Callable[[loader.Surface], Iterator[Finding]], ...] = (keys.check, plurals.check)
+CHECKS: tuple[Callable[[loader.Surface], Iterator[Finding]], ...] = (
+    keys.check,
+    placeholders.check,
+    plurals.check,
+    language.check,
+    quality.check,
+)
 
 
 def run(settings: config.Config, project: Project) -> list[Finding]:

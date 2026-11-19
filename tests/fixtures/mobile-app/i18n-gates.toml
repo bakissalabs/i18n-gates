@@ -1,0 +1,26 @@
+version = 1
+
+[i18n]
+source-locale = "en-US"
+brand-names = ["Acme"]
+untranslated-allow = ["OK"]
+
+[[i18n.surfaces]]
+name = "android"
+format = "android-strings"
+files = "android/res/values{android}/strings.xml"
+
+[[i18n.surfaces]]
+name = "web"
+format = "json"
+placeholders = "icu"
+files = "web/messages/{locale}.json"
+
+[[i18n.surfaces]]
+name = "backend"
+format = "json"
+placeholders = "go-template"
+files = "backend/i18n/{locale}.json"
+
+[rules]
+I402 = "warn"
