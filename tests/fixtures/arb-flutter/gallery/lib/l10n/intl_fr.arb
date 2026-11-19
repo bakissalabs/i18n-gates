@@ -1,0 +1,9 @@
+{
+  "demoTwoPaneItemDetails": "Détails de l'élément {value}",
+  "githubRepo": "dépôt GitHub {repoName}",
+  "craneFlightDuration": "{hoursShortForm} {minutesShortForm}",
+  "shrineScreenReaderCart": "{quantity,plural,=0{Panier, aucun article}=1{Panier, 1 article}other{Panier, {quantity} articles}}",
+  "craneFlyStops": "{numberOfStops,plural,=0{Sans escale}=1{1 escale}other{{numberOfStops} escales}}",
+  "shrineProductChambrayShirt": "Chemise de batiste",
+  "rallyAlertsMessageATMFees": "Vos frais liés à l'utilisation de distributeurs de billets s'élèvent à {amount} ce mois-ci"
+}

@@ -1,0 +1,9 @@
+{
+  "demoTwoPaneItemDetails": "Сведения об объекте {value}",
+  "githubRepo": "репозиторий GitHub {repoName}",
+  "craneFlightDuration": "{hoursShortForm} {minutesShortForm}",
+  "shrineScreenReaderCart": "{quantity,plural,=0{Нет товаров в корзине}=1{1 товар в корзине}few{{quantity} товара в корзине}many{{quantity} товаров в корзине}other{{quantity} товара в корзине}}",
+  "craneFlyStops": "{numberOfStops,plural,=0{Без пересадок}=1{1 пересадка}few{{numberOfStops} пересадки}many{{numberOfStops} пересадок}other{{numberOfStops} пересадки}}",
+  "shrineProductChambrayShirt": "Хлопковая рубашка",
+  "rallyAlertsMessageATMFees": "В этом месяце вы потратили {amount} на оплату комиссии в банкоматах."
+}

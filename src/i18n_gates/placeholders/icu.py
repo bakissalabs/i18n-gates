@@ -78,7 +78,11 @@ def plural_blocks(text: str) -> list[PluralBlock]:
 
     The blocks come in written order; an invalid message (I103) has none.
     """
-    reader = _Reader(text)
+    return blocks_of(_Reader(text))
+
+
+def blocks_of(reader: _Reader) -> list[PluralBlock]:
+    """The blocks a reader finds in its message, in written order; none if it is invalid."""
     parsed = reader.read()
     if any(issue.rule == "I103" for issue in parsed.issues):
         return []

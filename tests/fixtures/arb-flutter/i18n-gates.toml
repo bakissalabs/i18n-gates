@@ -1,0 +1,15 @@
+# Two real Flutter projects that localize with gen_l10n; see NOTICE.md for their sources.
+version = 1
+
+[i18n]
+source-locale = "en"
+
+[[i18n.surfaces]]
+name = "gen_l10n_example"
+format = "arb"
+files = "gen_l10n_example/lib/l10n/app_{locale}.arb"
+
+[[i18n.surfaces]]
+name = "gallery"
+format = "arb"
+files = "gallery/lib/l10n/intl_{locale}.arb"

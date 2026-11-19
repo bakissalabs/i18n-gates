@@ -1,0 +1,9 @@
+{
+  "demoTwoPaneItemDetails": "تفاصيل العنصر {value}",
+  "githubRepo": "مستودع GitHub {repoName}",
+  "craneFlightDuration": "{hoursShortForm} {minutesShortForm}",
+  "shrineScreenReaderCart": "{quantity,plural,=0{سلة التسوق، ما مِن عناصر}=1{سلة التسوق، عنصر واحد}two{سلة التسوق، عنصران ({quantity})}few{سلة التسوق، {quantity} عناصر}many{سلة التسوق، {quantity} عنصرًا}other{سلة التسوق، {quantity} عنصر}}",
+  "craneFlyStops": "{numberOfStops,plural,=0{بدون توقف}=1{محطة واحدة}two{محطتان ({numberOfStops})}few{{numberOfStops}‏ محطات}many{{numberOfStops}‏ محطة}other{{numberOfStops}‏ محطة}}",
+  "shrineProductChambrayShirt": "قميص من نوع \"شامبراي\"",
+  "rallyAlertsMessageATMFees": "لقد أنفقْت هذا الشهر مبلغ {amount} كرسوم لأجهزة الصراف الآلي."
+}

@@ -1,0 +1,9 @@
+{
+  "demoTwoPaneItemDetails": "Szczegóły elementu {value}",
+  "githubRepo": "repozytorium {repoName} na GitHubie",
+  "craneFlightDuration": "{hoursShortForm} {minutesShortForm}",
+  "shrineScreenReaderCart": "{quantity,plural,=0{Koszyk, pusty}=1{Koszyk, 1 produkt}few{Koszyk, {quantity} produkty}many{Koszyk, {quantity} produktów}other{Koszyk, {quantity} produktu}}",
+  "craneFlyStops": "{numberOfStops,plural,=0{Bez przesiadek}=1{1 przesiadka}few{{numberOfStops} przesiadki}many{{numberOfStops} przesiadek}other{{numberOfStops} przesiadki}}",
+  "shrineProductChambrayShirt": "Koszula batystowa",
+  "rallyAlertsMessageATMFees": "Opłaty pobrane za wypłaty w bankomatach w tym miesiącu wyniosły {amount}"
+}

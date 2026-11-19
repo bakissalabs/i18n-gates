@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "i18n-gates",
+    "version": "0.1.0.dev0"
+  },
+  "summary": {
+    "errors": 10,
+    "warnings": 2
+  },
+  "findings": [
+    {
+      "rule": "I004",
+      "slug": "duplicate-key",
+      "severity": "error",
+      "path": "gallery/lib/l10n/intl_en.arb",
+      "line": 24,
+      "column": 3,
+      "message": "\"shrineProductChambrayShirt\" is defined twice; the first definition is on line 20",
+      "surface": "gallery",
+      "locale": "en",
+      "key": "shrineProductChambrayShirt",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md"
+    },
+    {
+      "rule": "I004",
+      "slug": "duplicate-key",
+      "severity": "error",
+      "path": "gallery/lib/l10n/intl_en.arb",
+      "line": 25,
+      "column": 3,
+      "message": "\"@shrineProductChambrayShirt\" is defined twice; the first definition is on line 21",
+      "surface": "gallery",
+      "locale": "en",
+      "key": "@shrineProductChambrayShirt",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "gallery/lib/l10n/intl_fr.arb",
+      "line": 5,
+      "column": 29,
+      "message": "\"shrineScreenReaderCart\": plural {quantity} has [other, =0, =1]; fr needs [one, many, other] (CLDR 49): add many",
+      "surface": "gallery",
+      "locale": "fr",
+      "key": "shrineScreenReaderCart",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "gallery/lib/l10n/intl_fr.arb",
+      "line": 6,
+      "column": 20,
+      "message": "\"craneFlyStops\": plural {numberOfStops} has [other, =0, =1]; fr needs [one, many, other] (CLDR 49): add many",
+      "surface": "gallery",
+      "locale": "fr",
+      "key": "craneFlyStops",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "gallery/lib/l10n/intl_fr.arb",
+      "line": 8,
+      "column": 32,
+      "message": "\"rallyAlertsMessageATMFees\" is 2.1\u00d7 its source (90 characters for 44): check that it fits on screen",
+      "surface": "gallery",
+      "locale": "fr",
+      "key": "rallyAlertsMessageATMFees",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I401",
+      "slug": "length-ratio",
+      "severity": "warning",
+      "path": "gallery/lib/l10n/intl_pl.arb",
+      "line": 8,
+      "column": 32,
+      "message": "\"rallyAlertsMessageATMFees\" is 1.7\u00d7 its source (72 characters for 44): check that it fits on screen",
+      "surface": "gallery",
+      "locale": "pl",
+      "key": "rallyAlertsMessageATMFees",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I401.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "gallery/lib/l10n/intl_ru.arb",
+      "line": 5,
+      "column": 29,
+      "message": "\"shrineScreenReaderCart\": plural {quantity} has [few, many, other, =0, =1]; ru needs [one, few, many] (CLDR 49): add one",
+      "surface": "gallery",
+      "locale": "ru",
+      "key": "shrineScreenReaderCart",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I201",
+      "slug": "plural-categories",
+      "severity": "error",
+      "path": "gallery/lib/l10n/intl_ru.arb",
+      "line": 6,
+      "column": 20,
+      "message": "\"craneFlyStops\": plural {numberOfStops} has [few, many, other, =0, =1]; ru needs [one, few, many] (CLDR 49): add one",
+      "surface": "gallery",
+      "locale": "ru",
+      "key": "craneFlyStops",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I201.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "gen_l10n_example/lib/l10n/app_en.arb",
+      "line": 6,
+      "column": 3,
+      "message": "\"hello\" is missing from es (gen_l10n_example/lib/l10n/app_es.arb)",
+      "surface": "gen_l10n_example",
+      "locale": "es",
+      "key": "hello",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "gen_l10n_example/lib/l10n/app_en.arb",
+      "line": 16,
+      "column": 3,
+      "message": "\"nWombats\" is missing from es (gen_l10n_example/lib/l10n/app_es.arb)",
+      "surface": "gen_l10n_example",
+      "locale": "es",
+      "key": "nWombats",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "gen_l10n_example/lib/l10n/app_en.arb",
+      "line": 26,
+      "column": 3,
+      "message": "\"pronoun\" is missing from es (gen_l10n_example/lib/l10n/app_es.arb)",
+      "surface": "gen_l10n_example",
+      "locale": "es",
+      "key": "pronoun",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "gen_l10n_example/lib/l10n/app_en.arb",
+      "line": 35,
+      "column": 3,
+      "message": "\"numberOfDataPoints\" is missing from es (gen_l10n_example/lib/l10n/app_es.arb)",
+      "surface": "gen_l10n_example",
+      "locale": "es",
+      "key": "numberOfDataPoints",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    }
+  ]
+}

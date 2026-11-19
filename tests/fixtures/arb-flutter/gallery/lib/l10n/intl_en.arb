@@ -1,0 +1,67 @@
+{
+  "githubRepo": "{repoName} GitHub repository",
+  "@githubRepo": {
+    "description": "Represents a link to a GitHub repository.",
+    "placeholders": {
+      "repoName": {
+        "example": "Flutter Gallery"
+      }
+    }
+  },
+  "rallyAlertsMessageATMFees": "You've spent {amount} in ATM fees this month",
+  "@rallyAlertsMessageATMFees": {
+    "description": "Alert message shown when for example, the user has spent $24 in ATM fees this month.",
+    "placeholders": {
+       "amount": {
+         "example": "24"
+       }
+    }
+  },
+  "shrineProductChambrayShirt": "Chambray shirt",
+  "@shrineProductChambrayShirt": {
+    "description": "Name of the product 'Chambray shirt'."
+  },
+  "shrineProductChambrayShirt": "Chambray shirt",
+  "@shrineProductChambrayShirt": {
+    "description": "Name of the product 'Chambray shirt'."
+  },
+  "shrineScreenReaderCart": "{quantity, plural, =0{Shopping cart, no items} =1{Shopping cart, 1 item} other{Shopping cart, {quantity} items}}",
+  "@shrineScreenReaderCart": {
+    "description": "The description of a shopping cart button containing some products. Used by screen readers, such as TalkBack and VoiceOver.",
+    "placeholders": {
+      "quantity": {
+        "example": "3"
+      }
+    }
+  },
+  "craneFlightDuration": "{hoursShortForm} {minutesShortForm}",
+  "@craneFlightDuration": {
+    "description": "A pattern to define the layout of a flight duration string. For example in English one might say 1h 15m. Translation should only rearrange the inputs. {hoursShortForm} would for example be replaced by 1h, already translated to the given locale. {minutesShortForm} would for example be replaced by 15m, already translated to the given locale.",
+    "placeholders": {
+      "hoursShortForm": {
+        "example": "1h"
+      },
+      "minutesShortForm": {
+        "example": "15m"
+      }
+    }
+  },
+  "craneFlyStops": "{numberOfStops, plural, =0{Nonstop} =1{1 stop} other{{numberOfStops} stops}}",
+  "@craneFlyStops": {
+    "description": "Label indicating if a flight is nonstop or how many layovers it includes.",
+    "placeholders": {
+      "numberOfStops": {
+        "example": "2"
+      }
+    }
+  },
+  "demoTwoPaneItemDetails": "Item {value} details",
+  "@demoTwoPaneItemDetails": {
+    "description": "Generic item description or details visible in the TwoPane widget demo.",
+    "placeholders": {
+      "value": {
+        "example": "1"
+      }
+    }
+  }
+}
