@@ -4,10 +4,12 @@
 #
 # While the repository is private, its minutes come from a monthly quota in which every job is
 # rounded up to the minute, and a minute counts ten times on macOS and twice on Windows. So a
-# pull request and a push to main test every Python version on Ubuntu, but on macOS and Windows
-# only the oldest and the newest, one after the other in a single job. The full matrix, every
-# version on every OS, runs on demand (workflow_dispatch) and before a release (workflow_call).
-# A change that touches only files no job reads runs nothing (paths-ignore).
+# pull request and a push to main test every Python version on Ubuntu; a pull request also
+# tests the oldest and the newest on macOS and Windows, one after the other in a single job, and
+# a push to main does not test them again on the tree its pull request has already tested. The
+# full matrix, every version on every OS, runs on demand (workflow_dispatch) and before a
+# release (workflow_call). A change that touches only files no job reads runs nothing
+# (paths-ignore).
 name: ci
 
 on:
@@ -105,7 +107,7 @@ jobs:
   # One job per OS rather than two: each job is rounded up to the minute on its own.
   test-oldest-and-newest:
     name: test (${{ matrix.os }}, 3.11 and 3.15)
-    if: ${{ !inputs.full }}
+    if: ${{ !inputs.full && github.event_name == 'pull_request' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
