@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from i18n_gates import files, jsonpos
 from i18n_gates.formats import ParseError, SourceFile
-from i18n_gates.model import Catalog, Finding, Location, make_message
+from i18n_gates.model import Catalog, Finding, make_message
 
 
 def read(source: SourceFile) -> list[Catalog]:
@@ -90,13 +90,12 @@ def _flatten(
 def _duplicate(
     catalog: Catalog, key: str, document: jsonpos.Document, at: object, first: object
 ) -> None:
-    where: Location = document.location(at)
     catalog.findings.append(
         Finding(
             "I004",
             f'"{key}" is defined twice; the first definition is on line '
             f"{document.location(first).line}",
-            where,
+            document.location(at),
             locale=catalog.locale,
             key=key,
         )

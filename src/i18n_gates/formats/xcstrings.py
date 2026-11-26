@@ -176,13 +176,16 @@ class _Reader:
         """The location of an anchor; ``inside`` moves past the opening quote of a string."""
         return self.document.location(jsonpos.inside(at) if inside else at)
 
-    def first(self, *states: _State) -> _State:
-        """The earliest of some states, by position in the file."""
-        return min(
-            (state for state in states if state is not None),
-            key=lambda state: self.location(state[0]).sort_key(),
-            default=None,
-        )
+    def first(self, catalog: Catalog, *states: _State) -> _State:
+        """The earliest of some states of a catalog's entry, by position in the file.
+
+        The states of the source are never reported, so any of them does: ordering states
+        works out their positions.
+        """
+        found = [state for state in states if state is not None]
+        if len(found) < 2 or catalog is self.source:
+            return found[0] if found else None
+        return min(found, key=lambda state: self.location(state[0]).sort_key())
 
     def unique(
         self, node: jsonpos.JsonObject, catalog: Catalog, prefix: str, key: str | None
@@ -513,7 +516,7 @@ class _Localization:
         if lone is not None and lone in substitutions:
             sub = self._substitution(lone)
             family, forms_state = self._family(key, sub.plural, where, sub.path, sub)
-            self._add(family, base, self.reader.first(state, forms_state))
+            self._add(family, base, self.reader.first(self.catalog, state, forms_state))
             return
         reader = self.reader
         # Without substitutions, a value compiles to itself.
@@ -623,7 +626,7 @@ class _Localization:
                 )
             )
             if form_state is not None:
-                state = reader.first(state, form_state)
+                state = reader.first(self.catalog, state, form_state)
         ordered = {category: forms[category] for category in PLURAL_CATEGORIES if category in forms}
         return PluralFamily(key, ordered, where, reader.document), state
 

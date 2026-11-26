@@ -833,3 +833,40 @@ def test_a_device_variant_without_a_state_is_read_without_a_finding() -> None:
     fr = read_text(text)["fr"]
     assert values(fr) == {"Delete": "Supprimer", "Delete[device=mac]": "Effacer"}
     assert fr.findings == []
+
+
+def test_the_states_xcode_writes_in_the_source_work_out_no_position() -> None:
+    # Xcode marks the substitutions it generates as new in the source locale, where states
+    # are never reported: reading them must not place anything.
+    text = document(
+        {
+            "%#@items@ in %#@carts@": {
+                "localizations": {
+                    "en": {
+                        "stringUnit": {"state": "new", "value": "%#@items@ in %#@carts@"},
+                        "substitutions": {
+                            "items": {
+                                "argNum": 1,
+                                "formatSpecifier": "lld",
+                                "variations": {
+                                    "plural": {
+                                        "one": unit("%arg item", "new"),
+                                        "other": unit("%arg items", "new"),
+                                    }
+                                },
+                            },
+                            "carts": {
+                                "argNum": 2,
+                                "formatSpecifier": "lld",
+                                "variations": {"plural": {"other": unit("%arg carts", "new")}},
+                            },
+                        },
+                    }
+                }
+            }
+        }
+    )
+    en = read_text(text)["en"]
+    family = en.families["%#@items@ in %#@carts@[items]"]
+    assert family.forms["one"].positions._offsets is None  # type: ignore[attr-defined]
+    assert not en.findings

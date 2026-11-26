@@ -121,10 +121,10 @@ class Finding:
 class Positions:
     """Where the entries of one file are written, worked out only when something asks.
 
-    A reader anchors each message as cheaply as it can: an offset in its text, a member of a
-    JSON object, or a location it already has. Most messages have no defect, so most anchors
-    never become a line and a column. This base class takes locations as their own anchors;
-    a reader that has something cheaper subclasses it.
+    A reader anchors each message as cheaply as it can: on a member of a JSON object, or on a
+    location it already has. Most messages have no defect, so most anchors never become a line
+    and a column. This base class takes locations as their own anchors; a reader that has
+    something cheaper subclasses it.
     """
 
     __slots__ = ()
