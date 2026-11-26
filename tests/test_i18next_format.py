@@ -4,6 +4,7 @@ import pytest
 
 from i18n_gates.formats import FORMATS, ParseError, SourceFile
 from i18n_gates.formats.i18next import read
+from i18n_gates.jsonpos import MAX_DEPTH
 from i18n_gates.model import Catalog, Location
 
 
@@ -273,3 +274,15 @@ def test_an_ordinal_family_has_no_exact_zero() -> None:
     assert list(family.forms) == ["zero", "other"]
     assert not family.exact_zero
     assert not result.messages
+
+
+@pytest.mark.parametrize(("opening", "closing", "width"), [('{"k":', "}", 5), ("[", "]", 1)])
+def test_nesting_deeper_than_the_parser_allows_is_refused_at_the_bracket_too_many(
+    opening: str, closing: str, width: int
+) -> None:
+    levels = MAX_DEPTH  # under the root object
+    text = '{"k":' + opening * levels + '"v"' + closing * levels + "}"
+    with pytest.raises(ParseError) as caught:
+        catalog(text)
+    assert caught.value.message == f"nesting deeper than {MAX_DEPTH} levels"
+    assert (caught.value.line, caught.value.column) == (1, 5 + (MAX_DEPTH - 1) * width + 1)

@@ -51,7 +51,7 @@ class _Translation:
         return Finding(
             rule,
             message,
-            value.value_location,
+            value.value_place,
             surface=self.surface.name,
             locale=self.catalog.locale,
             key=value.key,

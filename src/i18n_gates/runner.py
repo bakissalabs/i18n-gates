@@ -51,7 +51,7 @@ def run(
             if project.prefix:
                 location = location._replace(path=project.shown(location.path))
             settled.append(
-                dataclasses.replace(finding, location=location, severity=config.severity_of(rule))
+                dataclasses.replace(finding, where=location, severity=config.severity_of(rule))
             )
     return sorted(set(settled), key=Finding.sort_key)
 

@@ -296,7 +296,9 @@ def _plain_as_other(surface: Surface) -> None:
             continue
         for key in sorted(source.families.keys() & catalog.messages.keys()):
             message = catalog.messages.pop(key)
-            catalog.families[key] = PluralFamily(key, {"other": message}, message.location)
+            catalog.families[key] = PluralFamily(
+                key, {"other": message}, message.at, message.positions
+            )
 
 
 def _declared_locales(surface: Surface, project: Project) -> list[DeclaredLocale] | None:

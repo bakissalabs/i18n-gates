@@ -40,13 +40,13 @@ def read(source: SourceFile) -> list[Catalog]:
         # gen_l10n reads a blank file as an empty bundle; the loader reports it as empty.
         return [catalog]
     try:
-        document = jsonpos.parse(text)
+        document = jsonpos.parse(text, source.path)
     except jsonpos.JsonError as error:
         raise ParseError(error.message, error.position.line, error.position.column) from error
     reader = _Reader(catalog, document)
     root = document.root
-    if not isinstance(root, jsonpos.JsonObject):
-        where = reader.location(document.offset)
+    if not isinstance(root, tuple):
+        where = document.position(document.offset)
         raise ParseError(
             f"an ARB file is a JSON object, not {jsonpos.kind(root)}", where.line, where.column
         )
@@ -61,7 +61,7 @@ def read(source: SourceFile) -> list[Catalog]:
         elif isinstance(value, str):
             # The value starts past its opening quote; an empty one where its text would.
             catalog.messages[key] = Message(
-                key, value, reader.location(key_at), reader.location(value_at + 1), syntax=SYNTAX
+                key, value, key_at, jsonpos.inside(value_at), document, syntax=SYNTAX
             )
         else:
             reader.malformed(key, value, value_at, "a message is a string")
@@ -76,8 +76,8 @@ class _Reader:
     def __init__(self, catalog: Catalog, document: jsonpos.Document) -> None:
         self.catalog = catalog
         self.document = document
-        #: The location of an offset of the document.
-        self.location = document.locator(catalog.path)
+        #: The location of an anchor of the document.
+        self.location = document.location
 
     def unique(
         self, node: jsonpos.JsonObject, owner: str | None = None, within: str = ""
@@ -91,7 +91,7 @@ class _Reader:
         """
         catalog = self.catalog
         members: dict[str, jsonpos.JsonMember] = {}
-        for member in node:
+        for member in jsonpos.members(node):
             key, key_at = member[0], member[1]
             first = members.get(key)
             if first is None:
@@ -111,7 +111,12 @@ class _Reader:
         return members
 
     def malformed(
-        self, key: str, value: jsonpos.JsonValue, value_at: int, expectation: str, name: str = ""
+        self,
+        key: str,
+        value: jsonpos.JsonValue,
+        value_at: jsonpos.Anchor,
+        expectation: str,
+        name: str = "",
     ) -> None:
         """Report a value of the wrong type (G001).
 
@@ -127,7 +132,7 @@ class _Reader:
             )
         )
 
-    def check_locale(self, value: jsonpos.JsonValue, value_at: int) -> None:
+    def check_locale(self, value: jsonpos.JsonValue, value_at: jsonpos.Anchor) -> None:
         """Compare ``@@locale`` with the locale the path names.
 
         ``gen_l10n`` refuses a file whose ``@@locale`` and name disagree, and takes
@@ -157,10 +162,10 @@ class _Reader:
                 )
             )
 
-    def check_metadata(self, key: str, value: jsonpos.JsonValue, value_at: int) -> None:
+    def check_metadata(self, key: str, value: jsonpos.JsonValue, value_at: jsonpos.Anchor) -> None:
         """Check the shape of ``@key`` and, where it declares placeholders, their use."""
         name = f"@{key}"
-        if not isinstance(value, jsonpos.JsonObject):
+        if not isinstance(value, tuple):
             self.malformed(key, value, value_at, "metadata is an object", name)
             return
         placeholders = self.unique(value, key, f'"{name}"').get(_PLACEHOLDERS)
@@ -168,12 +173,12 @@ class _Reader:
             return
         name = f"{name}.{_PLACEHOLDERS}"
         _placeholders, _at, node, node_at = placeholders
-        if not isinstance(node, jsonpos.JsonObject):
+        if not isinstance(node, tuple):
             self.malformed(key, node, node_at, "it is an object", name)
             return
         declared = self.unique(node, key, f'"{name}"')
         for placeholder, (_name, _key_at, item, item_at) in declared.items():
-            if not isinstance(item, jsonpos.JsonObject):
+            if not isinstance(item, tuple):
                 self.malformed(
                     key, item, item_at, "a placeholder is an object", f"{name}.{placeholder}"
                 )
@@ -197,7 +202,7 @@ class _Reader:
                         "I101",
                         f'"{message.key}": {{{name}}} is not among the placeholders declared in '
                         f'"@{message.key}"',
-                        message.value_location,
+                        message.value_place,
                         locale=catalog.locale,
                         key=message.key,
                     )

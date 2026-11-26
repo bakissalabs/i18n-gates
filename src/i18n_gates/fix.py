@@ -142,7 +142,7 @@ def _fix_file(root: Path, path: str, target: _Target) -> int | None:
         return 0
     new_data = bom + text.encode("utf-8")
     after = read(SourceFile(path, new_data, target.locale))
-    if after != [_expected(catalog, fixed) for catalog in before]:
+    if list(map(_reading, after)) != [_reading(_expected(catalog, fixed)) for catalog in before]:
         return None
     _write(root, path, new_data)
     return len(fixed)
@@ -153,6 +153,41 @@ def _messages(catalog: Catalog) -> list[Message]:
     for family in catalog.families.values():
         messages.extend(family.forms.values())
     return messages
+
+
+def _reading(catalog: Catalog) -> tuple[object, ...]:
+    """What a catalog reads as, positions included; two reads of a file compare by it.
+
+    Anchors are left out: they belong to one read of the file.
+    """
+
+    def message(message: Message) -> tuple[object, ...]:
+        return (
+            message.key,
+            message.value,
+            message.location,
+            message.value_location,
+            message.formatted,
+            message.syntax,
+        )
+
+    return (
+        catalog.path,
+        catalog.locale,
+        {key: message(value) for key, value in catalog.messages.items()},
+        {
+            key: (
+                family.location,
+                family.ordinal,
+                family.exact_zero,
+                {name: message(form) for name, form in family.forms.items()},
+            )
+            for key, family in catalog.families.items()
+        },
+        catalog.findings,
+        catalog.optional,
+        catalog.aliases,
+    )
 
 
 def _offset(line_starts: list[int], location: Location) -> int | None:

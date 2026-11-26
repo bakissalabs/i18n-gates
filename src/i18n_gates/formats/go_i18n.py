@@ -272,7 +272,9 @@ class _Reader:
         formatted = not fields.custom_delimiters
         if forms.keys() == {"other"}:
             other = forms["other"]
-            self.entries.append(Message(key, other.value, where, other.value_location, formatted))
+            self.entries.append(
+                Message(key, other.value, where, other.value_location, formatted=formatted)
+            )
             return
         ordered = {
             category: forms[category]._replace(key=f"{key}.{category}", formatted=formatted)

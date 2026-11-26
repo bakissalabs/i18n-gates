@@ -36,6 +36,7 @@ from xml.parsers import expat
 
 from i18n_gates.formats import ParseError, SourceFile, _expat
 from i18n_gates.model import (
+    LOCATED,
     PLURAL_CATEGORIES,
     Catalog,
     Finding,
@@ -103,7 +104,7 @@ class _Text:
         if stripped.startswith(("@", "?")) and _REFERENCE.fullmatch(stripped):
             return None
         where = self.value_location or self.start or self.location
-        return make_message((key, _decode(raw), self.location, where, formatted, None))
+        return make_message((key, _decode(raw), self.location, where, LOCATED, formatted, None))
 
 
 @dataclass(slots=True)

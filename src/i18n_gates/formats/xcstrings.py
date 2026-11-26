@@ -69,10 +69,10 @@ _DEFAULT_DEVICE = "other"
 _ARG = re.compile(r"%%|%arg")
 
 _Members = dict[str, jsonpos.JsonMember]
-#: A value of the document and its offset, which an error about it points at.
-_Node = tuple[jsonpos.JsonValue, int]
-#: The first unconfirmed state of a model entry: the offset of its value, and the state.
-_State = tuple[int, str] | None
+#: A value of the document and its anchor, which an error about it points at.
+_Node = tuple[jsonpos.JsonValue, jsonpos.Anchor]
+#: The first unconfirmed state of a model entry: the anchor of its value, and the state.
+_State = tuple[jsonpos.Anchor, str] | None
 # Every localization names its locale: each distinct code is normalized once.
 _normalize = functools.cache(locales.normalize)
 _NAME = itemgetter(0)
@@ -82,18 +82,18 @@ def read(source: SourceFile) -> list[Catalog]:
     """Read a String Catalog: the source locale's catalog first, then the others by tag."""
     if source.locale is not None:
         raise AssertionError("a String Catalog holds every locale")
-    document = json.parse(source.data)
+    document = json.parse(source.data, source.path)
     root = document.root
-    if not isinstance(root, jsonpos.JsonObject):
+    if not isinstance(root, tuple):
         kind = jsonpos.kind(root)
-        _refuse(document, f"a String Catalog is a JSON object, not {kind}", document.offset)
+        _refuse(document, f"a String Catalog is a JSON object, not {kind}")
     reader = _Reader(source.path, document, _source_locale(document, root))
     fields = reader.unique(root, reader.source, "", None)
     strings = fields.get("strings")
     if strings is None:
-        _refuse(document, 'a String Catalog has no "strings"', document.offset)
+        _refuse(document, 'a String Catalog has no "strings"')
     _name, _name_at, entries, entries_at = strings
-    if not isinstance(entries, jsonpos.JsonObject):
+    if not isinstance(entries, tuple):
         _refuse(document, f'"strings" is {jsonpos.kind(entries)}, not an object', entries_at)
     for key, member in reader.unique(entries, reader.source, "", None).items():
         reader.entry(key, member)
@@ -104,9 +104,11 @@ def read(source: SourceFile) -> list[Catalog]:
 
 def _source_locale(document: jsonpos.Document, root: jsonpos.JsonObject) -> str:
     """The normalized ``sourceLanguage``, from its first definition."""
-    member = next((member for member in root if member[0] == "sourceLanguage"), None)
+    member = next(
+        (member for member in jsonpos.members(root) if member[0] == "sourceLanguage"), None
+    )
     if member is None:
-        _refuse(document, 'a String Catalog has no "sourceLanguage"', document.offset)
+        _refuse(document, 'a String Catalog has no "sourceLanguage"')
     _name, _name_at, value, value_at = member
     if not isinstance(value, str):
         _refuse(document, f'"sourceLanguage" is {jsonpos.kind(value)}, not a string', value_at)
@@ -116,14 +118,13 @@ def _source_locale(document: jsonpos.Document, root: jsonpos.JsonObject) -> str:
         _refuse(document, f'"sourceLanguage" is not a valid locale: {error}', value_at)
 
 
-def _refuse(document: jsonpos.Document, message: str, offset: int) -> NoReturn:
-    line, column = document.position(offset)
-    raise ParseError(message, line, column)
-
-
-def _first(*states: _State) -> _State:
-    """The earliest of some states, by position in the file."""
-    return min((state for state in states if state is not None), default=None)
+def _refuse(document: jsonpos.Document, message: str, at: jsonpos.Anchor | None = None) -> NoReturn:
+    """Refuse the file, at an anchor or else at the start of its top-level value."""
+    if at is None:
+        line, column = document.position(document.offset)
+        raise ParseError(message, line, column)
+    location = document.location(at)
+    raise ParseError(message, location.line, location.column)
 
 
 @dataclass(slots=True)
@@ -143,23 +144,23 @@ class _Built:
 class _Substitution:
     """A substitution: what ``%arg`` compiles to, its ``argNum``, and its plural forms.
 
-    ``name_at`` is the offset of the substitution's name.
+    ``name_at`` is the anchor of the substitution's name.
     """
 
     arg: str
     index: str | None
     plural: _Node
-    name_at: int
+    name_at: jsonpos.Anchor
     path: str
 
 
 class _MalformedError(Exception):
     """A localization of a shape Xcode refuses: one G001, and the localization is skipped."""
 
-    def __init__(self, message: str, offset: int) -> None:
+    def __init__(self, message: str, at: jsonpos.Anchor) -> None:
         super().__init__(message)
         self.message = message
-        self.offset = offset
+        self.at = at
 
 
 class _Reader:
@@ -168,23 +169,31 @@ class _Reader:
     def __init__(self, path: str, document: jsonpos.Document, source_locale: str) -> None:
         self.path = path
         self.document = document
-        self.locate = document.locator(path)
         self.source = Catalog(path, source_locale)
         self.catalogs = {source_locale: self.source}
 
-    def location(self, offset: int, *, inside: bool = False) -> Location:
-        """The location of an offset; ``inside`` moves past the opening quote of a string."""
-        return self.locate(offset + inside)
+    def location(self, at: jsonpos.Anchor, *, inside: bool = False) -> Location:
+        """The location of an anchor; ``inside`` moves past the opening quote of a string."""
+        return self.document.location(jsonpos.inside(at) if inside else at)
+
+    def first(self, *states: _State) -> _State:
+        """The earliest of some states, by position in the file."""
+        return min(
+            (state for state in states if state is not None),
+            key=lambda state: self.location(state[0]).sort_key(),
+            default=None,
+        )
 
     def unique(
         self, node: jsonpos.JsonObject, catalog: Catalog, prefix: str, key: str | None
     ) -> _Members:
         """The members of an object by name, the first of each; the others are I004."""
-        members: _Members = dict(zip(map(_NAME, node), node, strict=True))
-        if len(members) == len(node):
+        located = jsonpos.members(node)
+        members: _Members = dict(zip(map(_NAME, located), located, strict=True))
+        if len(members) == len(located):
             return members  # no member written twice: the common case, built at C speed
         members = {}
-        for member in node:
+        for member in located:
             name = member[0]
             first = members.get(name)
             if first is None:
@@ -207,7 +216,7 @@ class _Reader:
         """Read one entry of ``strings`` into every locale it has."""
         source = self.source
         _name, key_at, node, node_at = member
-        if not isinstance(node, jsonpos.JsonObject):
+        if not isinstance(node, tuple):
             self._invalid(source, key, f'"{key}" is {jsonpos.kind(node)}, not an object', node_at)
             return
         fields = self.unique(node, source, key, key)
@@ -237,9 +246,9 @@ class _Reader:
             catalog = self.catalogs[locale] = Catalog(self.path, locale)
         return catalog
 
-    def _invalid(self, catalog: Catalog, key: str, message: str, offset: int) -> None:
+    def _invalid(self, catalog: Catalog, key: str, message: str, at: jsonpos.Anchor) -> None:
         catalog.findings.append(
-            Finding("G001", message, self.location(offset), locale=catalog.locale, key=key)
+            Finding("G001", message, self.location(at), locale=catalog.locale, key=key)
         )
 
     def _localizations(
@@ -250,7 +259,7 @@ class _Reader:
             return {}
         _name, _name_at, node, node_at = member
         source = self.source
-        if not isinstance(node, jsonpos.JsonObject):
+        if not isinstance(node, tuple):
             message = f'"{key}": localizations is {jsonpos.kind(node)}, not an object'
             self._invalid(source, key, message, node_at)
             return None
@@ -280,7 +289,9 @@ class _Reader:
             found[locale] = localization
         return found
 
-    def _read_source(self, key: str, key_at: int, localization: jsonpos.JsonMember | None) -> None:
+    def _read_source(
+        self, key: str, key_at: jsonpos.Anchor, localization: jsonpos.JsonMember | None
+    ) -> None:
         source = self.source
         built: list[_Built] = []
         if localization is not None:
@@ -297,8 +308,7 @@ class _Reader:
                 source.optional.add(item.entry.key)
         if all(item.base is not None for item in built):
             # No source value, or only device variants: Xcode shows the key itself.
-            where = self.location(key_at)
-            implicit = Message(key, key, where, self.location(key_at, inside=True))
+            implicit = Message(key, key, key_at, jsonpos.inside(key_at), self.document)
             if self._store(source, implicit) and localization is not None:
                 source.optional.add(key)
 
@@ -325,14 +335,14 @@ class _Reader:
             ):
                 self._fill(entry.key, item.base)
 
-    def _flag(self, catalog: Catalog, key: str, state: tuple[int, str]) -> None:
+    def _flag(self, catalog: Catalog, key: str, state: tuple[jsonpos.Anchor, str]) -> None:
         """Report a model entry of a translation whose value is unconfirmed (I403)."""
-        offset, name = state
+        at, name = state
         catalog.findings.append(
             Finding(
                 "I403",
                 f'"{key}" {_FLAGGED[name]} in {catalog.locale}',
-                self.location(offset, inside=True),
+                self.location(at, inside=True),
                 locale=catalog.locale,
                 key=key,
             )
@@ -351,9 +361,10 @@ class _Reader:
         if simple is None or key in catalog.messages or key in catalog.families:
             return None
         value, value_at, state = simple
-        locate = self.locate
-        where = locate(code_at)
-        return make_message((key, value, where, locate(value_at + 1), True, None)), state
+        message = make_message(
+            (key, value, code_at, jsonpos.inside(value_at), self.document, True, None)
+        )
+        return message, state
 
     def _read_localization(
         self, catalog: Catalog, key: str, localization: jsonpos.JsonMember
@@ -363,7 +374,7 @@ class _Reader:
         try:
             return reader.read(node, node_at, code_at)
         except _MalformedError as error:
-            self._invalid(catalog, key, error.message, error.offset)
+            self._invalid(catalog, key, error.message, error.at)
             return None
 
     def _store(self, catalog: Catalog, entry: Message | PluralFamily) -> bool:
@@ -398,7 +409,7 @@ class _Reader:
             forms = {
                 name: form._replace(key=f"{key}.{name}") for name, form in family.forms.items()
             }
-            source.families[key] = PluralFamily(key, forms, family.location)
+            source.families[key] = PluralFamily(key, forms, family.at, family.positions)
         else:
             return
         source.optional.add(key)
@@ -420,7 +431,9 @@ class _Localization:
         self.substitutions: _Members = {}
         self._parsed: dict[str, _Substitution] = {}
 
-    def read(self, node: jsonpos.JsonValue, node_at: int, where: int) -> list[_Built]:
+    def read(
+        self, node: jsonpos.JsonValue, node_at: jsonpos.Anchor, where: jsonpos.Anchor
+    ) -> list[_Built]:
         fields = self._object(node, node_at, self.path)
         substitutions = fields.get("substitutions")
         if substitutions is not None:
@@ -433,26 +446,28 @@ class _Localization:
             self._variations(*content, where, f"{self.path}.variations")
         return self.built
 
-    def _fail(self, problem: str, offset: int) -> NoReturn:
-        raise _MalformedError(f'"{self.key}" in {self.catalog.locale}: {problem}', offset)
+    def _fail(self, problem: str, at: jsonpos.Anchor) -> NoReturn:
+        raise _MalformedError(f'"{self.key}" in {self.catalog.locale}: {problem}', at)
 
-    def _object(self, node: jsonpos.JsonValue, node_at: int, path: str) -> _Members:
-        if not isinstance(node, jsonpos.JsonObject):
+    def _object(self, node: jsonpos.JsonValue, node_at: jsonpos.Anchor, path: str) -> _Members:
+        if not isinstance(node, tuple):
             self._fail(f"{path} is {jsonpos.kind(node)}, not an object", node_at)
         return self.reader.unique(node, self.catalog, f"{self.key}.{path}", self.key)
 
-    def _content(self, fields: _Members, path: str, offset: int) -> tuple[str, _Node]:
+    def _content(self, fields: _Members, path: str, at: jsonpos.Anchor) -> tuple[str, _Node]:
         """The ``stringUnit`` or the ``variations`` of a localization or of a device."""
         unit, variations = fields.get("stringUnit"), fields.get("variations")
         if unit is None:
             if variations is None:
-                self._fail(f"{path} has neither a stringUnit nor variations", offset)
+                self._fail(f"{path} has neither a stringUnit nor variations", at)
             return "variations", (variations[2], variations[3])
         if variations is not None:
             self._fail(f"{path} has both a stringUnit and variations", variations[1])
         return "stringUnit", (unit[2], unit[3])
 
-    def _variations(self, node: jsonpos.JsonValue, node_at: int, where: int, path: str) -> None:
+    def _variations(
+        self, node: jsonpos.JsonValue, node_at: jsonpos.Anchor, where: jsonpos.Anchor, path: str
+    ) -> None:
         kinds = self._object(node, node_at, path)
         plural, device = kinds.get("plural"), kinds.get("device")
         if plural is not None and device is not None:
@@ -465,7 +480,7 @@ class _Localization:
         else:
             self._fail(f"{path} has no plural or device variation", node_at)
 
-    def _devices(self, node: jsonpos.JsonValue, node_at: int, path: str) -> None:
+    def _devices(self, node: jsonpos.JsonValue, node_at: jsonpos.Anchor, path: str) -> None:
         devices = self._object(node, node_at, path)
         if not devices:
             self._fail(f"{path} is empty", node_at)
@@ -488,7 +503,9 @@ class _Localization:
             )
             self._add(family, base, state)
 
-    def _format(self, key: str, base: str | None, unit: _Node, where: int, path: str) -> None:
+    def _format(
+        self, key: str, base: str | None, unit: _Node, where: jsonpos.Anchor, path: str
+    ) -> None:
         """A format string: a message and the families of its substitutions."""
         value, value_at, state = self._unit(*unit, path)
         substitutions = self.substitutions
@@ -496,14 +513,12 @@ class _Localization:
         if lone is not None and lone in substitutions:
             sub = self._substitution(lone)
             family, forms_state = self._family(key, sub.plural, where, sub.path, sub)
-            self._add(family, base, _first(state, forms_state))
+            self._add(family, base, self.reader.first(state, forms_state))
             return
         reader = self.reader
         # Without substitutions, a value compiles to itself.
         compiled = apple.SUBSTITUTION.sub(self._positional, value) if substitutions else value
-        message = Message(
-            key, compiled, reader.location(where), reader.location(value_at, inside=True)
-        )
+        message = Message(key, compiled, where, jsonpos.inside(value_at), reader.document)
         self._add(message, base, state)
         if not substitutions:
             return
@@ -568,7 +583,7 @@ class _Localization:
         self,
         key: str,
         forms_node: _Node,
-        where: int,
+        where: jsonpos.Anchor,
         path: str,
         substitution: _Substitution | None = None,
     ) -> tuple[PluralFamily, _State]:
@@ -596,17 +611,25 @@ class _Localization:
                 text, text_at, form_state = self._unit(unit[2], unit[3], f"{form_path}.stringUnit")
             if substitution is not None:
                 text = _compile_arg(text, substitution.arg)
-            where_written = reader.location(category_at)
-            value_where = reader.location(text_at, inside=True)
             forms[category] = make_message(
-                (f"{key}.{category}", text, where_written, value_where, True, None)
+                (
+                    f"{key}.{category}",
+                    text,
+                    category_at,
+                    jsonpos.inside(text_at),
+                    reader.document,
+                    True,
+                    None,
+                )
             )
             if form_state is not None:
-                state = _first(state, form_state)
+                state = reader.first(state, form_state)
         ordered = {category: forms[category] for category in PLURAL_CATEGORIES if category in forms}
-        return PluralFamily(key, ordered, reader.location(where)), state
+        return PluralFamily(key, ordered, where, reader.document), state
 
-    def _unit(self, node: jsonpos.JsonValue, node_at: int, path: str) -> tuple[str, int, _State]:
+    def _unit(
+        self, node: jsonpos.JsonValue, node_at: jsonpos.Anchor, path: str
+    ) -> tuple[str, jsonpos.Anchor, _State]:
         """The value of a ``stringUnit``, where it is written, and its state if unconfirmed."""
         fields = self._object(node, node_at, path)
         value = fields.get("value")
@@ -629,35 +652,37 @@ class _Localization:
         self.built.append(_Built(entry, base, state))
 
 
-def _simple_unit(node: jsonpos.JsonValue) -> tuple[str, int, _State] | None:
-    """The value, offset and flagged state of a localization that is a lone ``stringUnit``.
+def _simple_unit(node: jsonpos.JsonValue) -> tuple[str, jsonpos.Anchor, _State] | None:
+    """The value, anchor and flagged state of a localization that is a lone ``stringUnit``.
 
     The unit holds a string ``value`` and maybe a string ``state``, each written once; any
     other shape is ``None``, left to the general reading, which reports what is wrong.
     """
-    if not isinstance(node, jsonpos.JsonObject) or len(node) != 1:
+    if not isinstance(node, tuple) or len(node) != 1:
         return None
-    name, _name_at, unit, _unit_at = node[0]
-    if name != "stringUnit" or not isinstance(unit, jsonpos.JsonObject):
+    name, unit = node[0]
+    if name != "stringUnit" or not isinstance(unit, tuple):
         return None
     value: str | None = None
-    value_at = 0
+    value_slot = 0
     state: _State = None
     seen_state = False
-    for field, _field_at, content, content_at in unit:
+    slot = -1
+    for field, content in unit:
+        slot += 2
         if not isinstance(content, str):
             return None
         if field == "value" and value is None:
-            value, value_at = content, content_at
+            value, value_slot = content, slot
         elif field == "state" and not seen_state:
             seen_state = True
             if content in _FLAGGED:
-                state = (content_at, content)
+                state = ((unit, slot, 0), content)
         else:
             return None
     if value is None:
         return None
-    return value, value_at, state
+    return value, (unit, value_slot, 0), state
 
 
 def _compile_arg(value: str, arg: str) -> str:

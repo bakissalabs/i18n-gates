@@ -8,85 +8,94 @@ silently replaced by its last value.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from i18n_gates import files, jsonpos
 from i18n_gates.formats import ParseError, SourceFile
 from i18n_gates.model import Catalog, Finding, Location, make_message
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 
 def read(source: SourceFile) -> list[Catalog]:
     """Read a JSON catalog."""
     if source.locale is None:
         raise AssertionError("a json file names its locale in its path")
-    document = parse(source.data)
+    document = parse(source.data, source.path)
     root = document.root
-    if not isinstance(root, jsonpos.JsonObject):
+    if not isinstance(root, tuple):
         position = document.position(document.offset)
         raise ParseError(
             f"a catalog is a JSON object, not {jsonpos.kind(root)}", position.line, position.column
         )
     catalog = Catalog(source.path, source.locale)
-    _flatten(root, "", catalog, document.locator(source.path))
+    _flatten(root, "", catalog, document, 1)
     return [catalog]
 
 
-def parse(data: bytes) -> jsonpos.Document:
-    """Decode and parse a JSON file with positions; ParseError where it is invalid."""
+def parse(data: bytes, path: str) -> jsonpos.Document:
+    """Decode and parse the JSON file at ``path``; ParseError where it is invalid."""
     try:
-        return jsonpos.parse(files.decode_utf8(data))
+        return jsonpos.parse(files.decode_utf8(data), path)
     except files.FileReadError as error:
         raise ParseError(error.message, error.line, error.column) from error
     except jsonpos.JsonError as error:
         raise ParseError(error.message, error.position.line, error.position.column) from error
 
 
+def refuse(error: jsonpos.JsonError) -> ParseError:
+    """The ParseError of a JSON error a reader finds in a parsed document."""
+    return ParseError(error.message, error.position.line, error.position.column)
+
+
 def _flatten(
-    node: jsonpos.JsonObject, prefix: str, catalog: Catalog, locate: Callable[[int], Location]
+    node: jsonpos.JsonObject, prefix: str, catalog: Catalog, document: jsonpos.Document, depth: int
 ) -> None:
     messages = catalog.messages
-    seen: dict[str, int | None] = {}
-    for name, name_at, value, value_at in node:
+    # A runtime keeps one of two members with the same name, so the other one is lost
+    # whatever it holds; only the first is read, to report each loss once.
+    seen: dict[str, int] | None = None if len(dict(node)) == len(node) else {}
+    slot = -2
+    for name, value in node:
+        slot += 2
         key = f"{prefix}.{name}" if prefix else name
-        where = locate(name_at)
-        # A runtime keeps one of two members with the same name, so the other one is lost
-        # whatever it holds; only the first is read, to report each loss once.
-        first_line = seen.get(name)
-        if first_line is not None:
-            _duplicate(catalog, key, where, first_line)
-            continue
-        seen[name] = where.line
+        if seen is not None:
+            first = seen.get(name)
+            if first is not None:
+                _duplicate(catalog, key, document, (node, slot, 0), (node, first, 0))
+                continue
+            seen[name] = slot
         if isinstance(value, str):
             existing = messages.get(key)
             if existing is not None:
                 # "a.b" written flat and as {"a": {"b": …}} collide once flattened.
-                _duplicate(catalog, key, where, existing.location.line)
+                _duplicate(catalog, key, document, (node, slot, 0), existing.at)
                 continue
             # The value starts past its opening quote; an empty one where its text would.
-            value_where = locate(value_at + 1)
-            messages[key] = make_message((key, value, where, value_where, True, None))
-        elif isinstance(value, jsonpos.JsonObject):
-            _flatten(value, key, catalog, locate)
+            messages[key] = make_message(
+                (key, value, (node, slot, 0), (node, slot + 1, 1), document, True, None)
+            )
+        elif isinstance(value, tuple):
+            if depth == jsonpos.MAX_DEPTH:
+                raise refuse(jsonpos.too_deep(document, (node, slot + 1, 0)))
+            _flatten(value, key, catalog, document, depth + 1)
         else:
             catalog.findings.append(
                 Finding(
                     "G001",
                     f'"{key}" is {jsonpos.kind(value)}; a value is a string or an object',
-                    locate(value_at),
+                    document.location((node, slot + 1, 0)),
                     locale=catalog.locale,
                     key=key,
                 )
             )
 
 
-def _duplicate(catalog: Catalog, key: str, where: Location, first_line: int | None) -> None:
+def _duplicate(
+    catalog: Catalog, key: str, document: jsonpos.Document, at: object, first: object
+) -> None:
+    where: Location = document.location(at)
     catalog.findings.append(
         Finding(
             "I004",
-            f'"{key}" is defined twice; the first definition is on line {first_line}',
+            f'"{key}" is defined twice; the first definition is on line '
+            f"{document.location(first).line}",
             where,
             locale=catalog.locale,
             key=key,

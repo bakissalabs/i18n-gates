@@ -4,6 +4,7 @@ import pytest
 
 from i18n_gates.formats import ParseError, SourceFile
 from i18n_gates.formats.json import read
+from i18n_gates.jsonpos import MAX_DEPTH
 from i18n_gates.model import Catalog, Location, group_plural_suffixes
 
 
@@ -149,3 +150,19 @@ def test_family_location_is_its_first_form() -> None:
     result = catalog('{"items": {\n "other": "n",\n "one": "1"}}')
     group_plural_suffixes(result, frozenset())
     assert result.families["items"].location == Location("en.json", 2, 2)
+
+
+def test_nesting_deeper_than_the_parser_allows_is_refused_at_the_bracket_too_many() -> None:
+    levels = MAX_DEPTH + 1
+    text = '{"k":' * levels + '"v"' + "}" * levels
+    with pytest.raises(ParseError) as caught:
+        catalog(text)
+    assert caught.value.message == f"nesting deeper than {MAX_DEPTH} levels"
+    assert (caught.value.line, caught.value.column) == (1, MAX_DEPTH * 5 + 1)
+    assert ".".join(["k"] * MAX_DEPTH) in catalog(text[5:-1]).messages
+
+
+def test_a_clean_file_never_works_out_a_position() -> None:
+    message = catalog('{"a": {"b": "c"}}').messages["a.b"]
+    assert message.positions._offsets is None  # type: ignore[attr-defined]
+    assert message.value_location == Location("en.json", 1, 14)

@@ -85,7 +85,7 @@ def _parity(
         yield Finding(
             "I001",
             f'"{key}" is missing from {locale} ({surface.shown(catalog.path)})',
-            source.location_of(key),
+            source.place_of(key),
             surface=surface.name,
             locale=locale,
             key=key,
@@ -94,7 +94,7 @@ def _parity(
         yield Finding(
             "I002",
             f'"{key}" is not in the source locale {source.locale}',
-            catalog.location_of(key),
+            catalog.place_of(key),
             surface=surface.name,
             locale=locale,
             key=key,
@@ -135,7 +135,7 @@ def _empty_values(surface: Surface) -> Iterator[Finding]:
                 yield Finding(
                     "I003",
                     f'"{message.key}" is empty',
-                    message.value_location,
+                    message.value_place,
                     surface=surface.name,
                     locale=locale,
                     key=message.key,

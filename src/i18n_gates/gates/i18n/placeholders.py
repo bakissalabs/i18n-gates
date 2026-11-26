@@ -268,7 +268,7 @@ def _syntax_issues(
             yield Finding(
                 issue.rule,
                 f'"{message.key}": {issue.message}',
-                message.value_location,
+                message.value_place,
                 surface=surface.name,
                 locale=locale,
                 key=key,
@@ -289,7 +289,7 @@ def _compare(
             yield Finding(
                 "I101",
                 f'"{message.key}" has {unknown}, which its source does not have',
-                message.value_location,
+                message.value_place,
                 surface=surface.name,
                 locale=locale,
                 key=key,

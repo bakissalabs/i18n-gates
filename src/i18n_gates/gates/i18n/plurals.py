@@ -179,7 +179,7 @@ def _families(
                 _RULE_OF_KIND[kind],
                 f'"{key}" has [{", ".join(_ordered(family.forms))}]; {catalog.locale} needs '
                 f"[{', '.join(wanted.required)}] ({wanted.origin}): {problems}",
-                family.location,
+                family.place,
                 surface=surface.name,
                 locale=catalog.locale,
                 key=key,
@@ -221,7 +221,7 @@ def _selectors(
                     f'"{message.key}": {block.kind} {{{block.argument}}} has '
                     f"[{', '.join(written)}]; {catalog.locale} needs "
                     f"[{', '.join(wanted.required)}] ({wanted.origin}): {problems}",
-                    message.value_location,
+                    message.value_place,
                     surface=surface.name,
                     locale=catalog.locale,
                     key=message.key,

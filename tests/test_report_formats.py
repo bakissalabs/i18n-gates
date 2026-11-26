@@ -53,7 +53,7 @@ _PLACEHOLDER = Finding(
 _OTHER_PLACEHOLDER = dataclasses.replace(
     _PLACEHOLDER,
     message='Unknown placeholder "{name}"',
-    location=Location("web/messages/fr-FR.json", 3, 19),
+    where=Location("web/messages/fr-FR.json", 3, 19),
 )
 SAMPLES: list[Finding] = sorted(
     [

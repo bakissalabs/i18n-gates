@@ -1,16 +1,18 @@
-"""A strict JSON parser that keeps the position of every node and every duplicate key.
+"""A strict JSON parser that keeps every duplicate key and finds positions on demand.
 
 The standard library's :mod:`json` reports no positions and silently keeps the last of
 duplicate keys, while a catalog checker needs both. :func:`parse` follows RFC 8259 strictly
-and returns a :class:`Document`: a light tree in which an object keeps all its members in
-source order, duplicates included, and every key and value knows its offset in the text, which
-:meth:`Document.position` turns into a line and a column on demand.
+and returns a :class:`Document`: the tree as the standard library's C scanner decodes it, in
+which an object is the tuple of its ``(key, value)`` members in source order, duplicates
+included, and an array a list. A reader anchors a key or a value on its container and its
+place there (:func:`key_at`, :func:`value_at`); :meth:`Document.location` turns an anchor into
+a line and a column.
 
-A valid text is decoded by the standard library's C scanner, which keeps every member when
-asked for pairs; a second pass then finds the offset of each key and value from the decoded
-tree, with string searches rather than a character-by-character scan. A text the scanner
-refuses is parsed again by a strict parser written for this module, whose only purpose is to
-say what is wrong and where, in terms a translator can act on.
+Positions cost a pass over the text, which most documents never need: only a defect asks for
+one. The first anchor a document places finds the offset of every key and value from the
+decoded tree, with string searches rather than a character-by-character scan, and the others
+reuse it. A text the scanner refuses is parsed again by a strict parser written for this
+module, whose only purpose is to say what is wrong and where, in terms a translator can act on.
 """
 
 from __future__ import annotations
@@ -19,15 +21,15 @@ import json
 import re
 from bisect import bisect_right
 from dataclasses import dataclass
-from functools import partial
 from typing import TYPE_CHECKING, Any, NamedTuple, TypeAlias, cast
 
-from i18n_gates.model import Location, make_location
+from i18n_gates.model import Location, Positions
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
-#: The deepest nesting of arrays and objects accepted; deeper input is rejected, not recursed.
+#: The deepest nesting of arrays and objects the strict parser accepts, and the deepest a
+#: reader walks: deeper input is rejected, not recursed into.
 MAX_DEPTH = 512
 
 
@@ -41,11 +43,6 @@ class Position(NamedTuple):
     column: int
 
 
-# ``Position(line, column)`` from a ``(line, column)`` tuple, without the Python ``__new__`` of
-# the class: readers ask for a position or two per value.
-_new_position = cast("Callable[[tuple[int, int]], Position]", partial(tuple.__new__, Position))
-
-
 @dataclass(frozen=True, slots=True)
 class JsonNumber:
     """A number, kept as its source text (``-1.5e3``) so that no precision is lost."""
@@ -53,36 +50,25 @@ class JsonNumber:
     text: str
 
 
-class JsonObject(tuple["JsonMember", ...]):
-    """An object: its members in source order, duplicate keys included.
-
-    A member is ``(key, key_offset, value, value_offset)``: the offset of the key's opening
-    quote and that of the value's first character, the opening quote of a string. A tuple, as
-    the object itself, because a catalog has tens of thousands of them and tuples are the
-    cheapest thing to build and to unpack.
-    """
-
-    __slots__ = ()
-
-
-class JsonArray(tuple["JsonItem", ...]):
-    """An array: each item as ``(value, offset)``, the offset of the item's first character."""
-
-    __slots__ = ()
-
-
-#: A string is a ``str`` and a literal is ``True``, ``False`` or ``None``.
+#: A string is a ``str`` and a literal is ``True``, ``False`` or ``None``. An object is the
+#: tuple of its members in source order, duplicate keys included, and an array a list: what
+#: the C scanner builds, the cheapest containers there are.
 JsonValue: TypeAlias = "str | JsonNumber | bool | JsonArray | JsonObject | None"
-JsonMember: TypeAlias = "tuple[str, int, JsonValue, int]"
-JsonItem: TypeAlias = "tuple[JsonValue, int]"
+JsonObject: TypeAlias = "tuple[tuple[str, JsonValue], ...]"
+JsonArray: TypeAlias = "list[JsonValue]"
+#: A key, a value or an item, as its container, its slot there (see :func:`key_at`) and a
+#: shift in code points.
+Anchor: TypeAlias = "tuple[JsonObject | JsonArray, int, int]"
+#: A member with the anchors of its key and its value, for readers that pass members around.
+JsonMember: TypeAlias = "tuple[str, Anchor, JsonValue, Anchor]"
 
 _KINDS: dict[type, str] = {
     str: "a string",
     JsonNumber: "a number",
     bool: "a literal",
     type(None): "a literal",
-    JsonArray: "an array",
-    JsonObject: "an object",
+    list: "an array",
+    tuple: "an object",
 }
 
 
@@ -91,81 +77,68 @@ def kind(value: JsonValue) -> str:
     return _KINDS[type(value)]
 
 
-class Document:
+def key_at(node: JsonObject, index: int) -> Anchor:
+    """The anchor of the key of a member: its opening quote."""
+    return (node, 2 * index, 0)
+
+
+def value_at(node: JsonObject, index: int) -> Anchor:
+    """The anchor of the value of a member: its first character, a string's opening quote."""
+    return (node, 2 * index + 1, 0)
+
+
+def item_at(node: JsonArray, index: int) -> Anchor:
+    """The anchor of an item of an array: its first character."""
+    return (node, index, 0)
+
+
+def inside(at: Anchor) -> Anchor:
+    """The anchor of the first character inside a string, past its opening quote."""
+    return (at[0], at[1], 1)
+
+
+def members(node: JsonObject) -> list[JsonMember]:
+    """The members of an object with the anchors of their keys and values."""
+    return [
+        (key, (node, slot, 0), value, (node, slot + 1, 0))
+        for slot, (key, value) in zip(range(0, 2 * len(node), 2), node, strict=True)
+    ]
+
+
+class Document(Positions):
     """A parsed text: its top-level value, where that value starts, and positions on demand.
 
-    Readers ask for positions mostly in source order, so a position is counted from the
-    previous one rather than looked up in an index of every line, which would cost more to
-    build than all the lookups together. A text with a CR, where a line may also end at
-    CRLF or at a lone CR, gets the index.
+    The anchors of a document are placed in ``path``. Its first anchor finds the offsets of
+    every member and item; a line index then gives each offset its line.
     """
 
-    __slots__ = ("_cursor", "_line_starts", "offset", "root", "text")
+    __slots__ = ("_line_starts", "_offsets", "offset", "path", "root", "text")
 
-    def __init__(self, text: str, root: JsonValue, offset: int) -> None:
+    def __init__(self, text: str, root: JsonValue, offset: int, path: str = "") -> None:
         self.text = text
         self.root = root
         self.offset = offset
-        self._line_starts = _line_starts(text) if "\r" in text else None
-        #: The last offset asked for, its line, and the offset where that line starts.
-        self._cursor = (0, 1, 0)
+        self.path = path
+        #: The offsets in each container, by its id: an object's are key, value, key, value…
+        self._offsets: dict[int, list[int]] | None = None
+        self._line_starts: list[int] | None = None
+
+    def location(self, at: object) -> Location:
+        """The location of an anchor of this document."""
+        container, slot, shift = cast("Anchor", at)
+        offsets = self._offsets
+        if offsets is None:
+            offsets = self._offsets = _offsets(self.text, self.root, self.offset)
+        line, column = self.position(offsets[id(container)][slot] + shift)
+        return Location(self.path, line, column)
 
     def position(self, offset: int) -> Position:
         """The line and column of an offset of the text."""
         line_starts = self._line_starts
-        if line_starts is not None:
-            line = bisect_right(line_starts, offset)
-            return _new_position((line, offset - line_starts[line - 1] + 1))
-        last, line, start = self._cursor
-        text = self.text
-        if offset >= last:
-            breaks = text.count("\n", last, offset)
-            if breaks:
-                line += breaks
-                start = text.rfind("\n", last, offset) + 1
-        else:
-            breaks = text.count("\n", offset, last)
-            if breaks:
-                line -= breaks
-                start = text.rfind("\n", 0, offset) + 1
-        self._cursor = (offset, line, start)
-        return _new_position((line, offset - start + 1))
-
-    def locator(self, path: str) -> Callable[[int], Location]:
-        """A function from an offset of the text to its location in the file at ``path``.
-
-        It does what :meth:`position` does with a cursor of its own, and builds the location
-        in the same call: a reader asks for one or two per value.
-        """
-        line_starts = self._line_starts
-        if line_starts is not None:
-            starts = line_starts
-            line_of = partial(bisect_right, starts)
-
-            def indexed(offset: int) -> Location:
-                line = line_of(offset)
-                return make_location((path, line, offset - starts[line - 1] + 1))
-
-            return indexed
-        count, rfind = self.text.count, self.text.rfind
-        last, line, start = 0, 1, 0
-
-        def counted(offset: int) -> Location:
-            nonlocal last, line, start
-            if offset >= last:
-                breaks = count("\n", last, offset)
-                if breaks:
-                    line += breaks
-                    start = rfind("\n", last, offset) + 1
-            else:
-                breaks = count("\n", offset, last)
-                if breaks:
-                    line -= breaks
-                    start = rfind("\n", 0, offset) + 1
-            last = offset
-            return make_location((path, line, offset - start + 1))
-
-        return counted
+        if line_starts is None:
+            line_starts = self._line_starts = _line_starts(self.text)
+        line = bisect_right(line_starts, offset)
+        return Position(line, offset - line_starts[line - 1] + 1)
 
 
 class JsonError(ValueError):
@@ -183,21 +156,28 @@ class JsonError(ValueError):
         self.position = position
 
 
-def parse(text: str) -> Document:
+def parse(text: str, path: str = "") -> Document:
     """Parse one JSON document; raise :class:`JsonError` on any deviation from RFC 8259.
 
-    The caller strips a UTF-8 byte order mark first: one left at the start is an error here.
+    ``path`` is the file the document places its anchors in. The caller strips a UTF-8 byte
+    order mark first: one left at the start is an error here.
     """
     try:
-        decoded = _DECODER.decode(text)
+        root = _DECODER.decode(text)
     except (ValueError, RecursionError):
-        decoded = _REFUSED
-    if decoded is not _REFUSED:
-        try:
-            return _locate(text, decoded)
-        except _TooDeepError:
-            pass  # the strict parser says where
-    return _Parser(text).parse_document()
+        return _Parser(text, path).parse_document()
+    # A valid text has a value.
+    start = _NOT_WHITESPACE.search(text).start()  # type: ignore[union-attr]
+    return Document(text, root, start, path)
+
+
+def too_deep(document: Document, at: Anchor) -> JsonError:
+    """The error for a container nested deeper than :data:`MAX_DEPTH`, at its anchor."""
+    location = document.location(at)
+    return JsonError(
+        f"nesting deeper than {MAX_DEPTH} levels",
+        Position(cast("int", location.line), cast("int", location.column)),
+    )
 
 
 def _refuse_constant(name: str) -> object:
@@ -211,15 +191,9 @@ _DECODER = json.JSONDecoder(
     parse_float=JsonNumber,
     parse_constant=_refuse_constant,
 )
-_REFUSED = object()
 # The standard library's C string scanner, which its type stubs leave out: (text, offset
 # after the opening quote) -> (value, offset after the closing quote).
 _scanstring: Callable[[str, int], tuple[str, int]] = json.decoder.scanstring  # type: ignore[attr-defined]
-
-
-class _TooDeepError(Exception):
-    """A valid text nested deeper than :data:`MAX_DEPTH`."""
-
 
 # What separates a key from its value, and an array item from the previous one or the "[".
 _COLON = re.compile(r"[ \t\n\r]*:[ \t\n\r]*")
@@ -237,8 +211,8 @@ def _line_starts(text: str) -> list[int]:
     return line_starts
 
 
-def _locate(text: str, decoded: Any) -> Document:  # noqa: PLR0915 - closures, for speed
-    """Build the tree of a valid text from what the C scanner decoded, with offsets.
+def _offsets(text: str, root: JsonValue, start: int) -> dict[int, list[int]]:
+    """The offsets of the keys and values of every object and of the items of every array.
 
     Keys and values come in the decoded tree in source order, so each one is the next of its
     kind from where the previous one ended: a string is the next quote, an object the next
@@ -246,90 +220,63 @@ def _locate(text: str, decoded: Any) -> Document:  # noqa: PLR0915 - closures, f
     A string written without escapes is as long in the text as its value plus the quotes,
     which spares decoding it again: its closing quote is then right there, unescaped, since a
     quote inside a string always is. One with escapes is scanned to its closing quote.
+
+    The walk keeps its own stack rather than recursing, so that a reader deep in a document
+    can ask for a position there, however deep the document goes.
     """
+    found: dict[int, list[int]] = {}
+    if not isinstance(root, tuple | list):
+        return found
     find = text.find
     scanstring = _scanstring
-    depth = 0
-
-    def object_(pairs: tuple[tuple[str, Any], ...], brace: int) -> tuple[JsonObject, int]:
-        nonlocal depth
-        depth += 1
-        if depth > MAX_DEPTH:
-            raise _TooDeepError
-        members: list[JsonMember] = []
-        append = members.append
-        pos = brace + 1
-        for key, value in pairs:
-            key_at = find('"', pos)
-            pos = key_at + 1 + len(key)
-            if text[pos] != '"' or text[pos - 1] == "\\":
-                pos = scanstring(text, key_at + 1)[1] - 1
+    # The containers around the one being walked: whether each is an object, its offsets so
+    # far, and its members or items not walked yet.
+    stack: list[tuple[bool, list[int], Iterator[Any]]] = []
+    rest: Iterator[Any] = iter(root)
+    offsets: list[int] = []
+    is_object = isinstance(root, tuple)
+    found[id(root)] = offsets
+    pos = start + 1
+    value: Any
+    while True:
+        for entry in rest:
+            if is_object:
+                key, value = entry
+                at = find('"', pos)
+                pos = at + 1 + len(key)
+                if text[pos] != '"' or text[pos - 1] == "\\":
+                    pos = scanstring(text, at + 1)[1] - 1
+                offsets.append(at)
+                pos += 1
+            else:
+                value = entry
             cls = value.__class__
             if cls is str:
-                value_at = find('"', pos + 1)
-                pos = value_at + 1 + len(value)
+                at = find('"', pos)
+                pos = at + 1 + len(value)
                 if text[pos] != '"' or text[pos - 1] == "\\":
-                    pos = scanstring(text, value_at + 1)[1] - 1
+                    pos = scanstring(text, at + 1)[1] - 1
                 pos += 1
-                append((key, key_at, value, value_at))
-            elif cls is tuple:
-                value_at = find("{", pos)
-                node, pos = object_(value, value_at)
-                append((key, key_at, node, value_at))
-            elif cls is list:
-                value_at = find("[", pos)
-                array_node, pos = array(value, value_at)
-                append((key, key_at, array_node, value_at))
+            elif cls is tuple or cls is list:
+                at = find("{" if cls is tuple else "[", pos)
+                offsets.append(at)
+                stack.append((is_object, offsets, rest))
+                is_object, offsets, rest = cls is tuple, [], iter(value)
+                found[id(value)] = offsets
+                pos = at + 1
+                break
             else:
-                # A colon always follows a key in a valid text.
-                value_at = _COLON.match(text, pos + 1).end()  # type: ignore[union-attr]
-                pos = value_at + (len(value.text) if cls is JsonNumber else _LITERAL_LENGTHS[value])
-                append((key, key_at, value, value_at))
-        depth -= 1
-        return JsonObject(members), find("}", pos) + 1
-
-    def array(items: list[Any], bracket: int) -> tuple[JsonArray, int]:
-        nonlocal depth
-        depth += 1
-        if depth > MAX_DEPTH:
-            raise _TooDeepError
-        located: list[JsonItem] = []
-        append = located.append
-        pos = bracket + 1
-        for item in items:
-            cls = item.__class__
-            if cls is str:
-                item_at = find('"', pos)
-                pos = item_at + 1 + len(item)
-                if text[pos] != '"' or text[pos - 1] == "\\":
-                    pos = scanstring(text, item_at + 1)[1] - 1
-                pos += 1
-                append((item, item_at))
-            elif cls is tuple:
-                item_at = find("{", pos)
-                node, pos = object_(item, item_at)
-                append((node, item_at))
-            elif cls is list:
-                item_at = find("[", pos)
-                array_node, pos = array(item, item_at)
-                append((array_node, item_at))
-            else:
-                # The gap may be empty: the pattern always matches.
-                item_at = _ITEM_GAP.match(text, pos).end()  # type: ignore[union-attr]
-                pos = item_at + (len(item.text) if cls is JsonNumber else _LITERAL_LENGTHS[item])
-                append((item, item_at))
-        depth -= 1
-        return JsonArray(located), find("]", pos) + 1
-
-    # A valid text has a value.
-    start = _NOT_WHITESPACE.search(text).start()  # type: ignore[union-attr]
-    cls = decoded.__class__
-    root: JsonValue = decoded
-    if cls is tuple:
-        root = object_(decoded, start)[0]
-    elif cls is list:
-        root = array(decoded, start)[0]
-    return Document(text, root, start)
+                # A colon always follows a key in a valid text; the gap before an item may be
+                # empty, which the pattern matches.
+                gap = _COLON if is_object else _ITEM_GAP
+                at = gap.match(text, pos).end()  # type: ignore[union-attr]
+                pos = at + (len(value.text) if cls is JsonNumber else _LITERAL_LENGTHS[value])
+            offsets.append(at)
+        else:
+            pos = find("}" if is_object else "]", pos) + 1
+            if not stack:
+                return found
+            is_object, offsets, rest = stack.pop()
 
 
 # A run of ordinary string characters, then what ends it: the closing quote, the backslash of
@@ -367,14 +314,15 @@ _CONTROL_MESSAGES = {
 class _Parser:
     """One strict parse of one text: the text, its line index and the current nesting depth.
 
-    It builds the same tree as the fast path, so that a text the C scanner refuses yet RFC
-    8259 accepts (none is known) still reads the same; its errors are what it is for.
+    It builds the same tree as the C scanner, so that a text the scanner refuses yet RFC 8259
+    accepts (none is known) still reads the same; its errors are what it is for.
     """
 
-    __slots__ = ("_depth", "_handlers", "_line_starts", "_text")
+    __slots__ = ("_depth", "_handlers", "_line_starts", "_path", "_text")
 
-    def __init__(self, text: str) -> None:
+    def __init__(self, text: str, path: str = "") -> None:
         self._text = text
+        self._path = path
         self._line_starts = _line_starts(text)
         self._depth = 0
         handlers: dict[str, Callable[[int], tuple[JsonValue, int]]] = dict.fromkeys(
@@ -392,7 +340,7 @@ class _Parser:
         pos = self._skip(pos)
         if pos < len(self._text):
             raise self._error("unexpected data after the top-level value", pos)
-        return Document(self._text, value, start)
+        return Document(self._text, value, start, self._path)
 
     # Each handler takes the offset of the value's first character and returns the node and
     # the offset just after it.
@@ -406,40 +354,37 @@ class _Parser:
     def _object(self, start: int) -> tuple[JsonObject, int]:
         self._enter(start)
         text = self._text
-        members: list[JsonMember] = []
+        members: list[tuple[str, JsonValue]] = []
         pos = self._skip(start + 1)
         if text.startswith("}", pos):
             pos += 1
         else:
             while True:
-                key_start = pos
                 key, pos = self._key_and_colon(pos)
-                value_start = pos
                 node, pos = self._value_parser(pos)(pos)
-                members.append((key, key_start, node, value_start))
+                members.append((key, node))
                 pos, closed = self._separator(pos, _OBJECT_SEPARATOR, "}", "an object member")
                 if closed:
                     break
         self._depth -= 1
-        return JsonObject(members), pos
+        return tuple(members), pos
 
     def _array(self, start: int) -> tuple[JsonArray, int]:
         self._enter(start)
         text = self._text
-        items: list[JsonItem] = []
+        items: JsonArray = []
         pos = self._skip(start + 1)
         if text.startswith("]", pos):
             pos += 1
         else:
             while True:
-                item_start = pos
                 item, pos = self._value_parser(pos)(pos)
-                items.append((item, item_start))
+                items.append(item)
                 pos, closed = self._separator(pos, _ARRAY_SEPARATOR, "]", "an array item")
                 if closed:
                     break
         self._depth -= 1
-        return JsonArray(items), pos
+        return items, pos
 
     def _enter(self, bracket: int) -> None:
         self._depth += 1

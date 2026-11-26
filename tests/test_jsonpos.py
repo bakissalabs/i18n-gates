@@ -7,60 +7,78 @@ import pytest
 from i18n_gates import jsonpos
 from i18n_gates.jsonpos import (
     MAX_DEPTH,
+    Anchor,
     Document,
-    JsonArray,
     JsonError,
     JsonMember,
     JsonNumber,
-    JsonObject,
     JsonValue,
     Position,
+    item_at,
     kind,
     parse,
 )
+from i18n_gates.model import Location
 
 
 def to_python(node: JsonValue) -> object:
     """Convert a tree to what ``json.loads`` returns, the last duplicate key winning."""
-    if isinstance(node, JsonObject):
-        return {key: to_python(value) for key, _key_at, value, _value_at in node}
-    if isinstance(node, JsonArray):
-        return [to_python(item) for item, _item_at in node]
+    if isinstance(node, tuple):
+        return {key: to_python(value) for key, value in node}
+    if isinstance(node, list):
+        return [to_python(item) for item in node]
     if isinstance(node, JsonNumber):
         is_integer = not any(char in node.text for char in ".eE")
         return int(node.text) if is_integer else float(node.text)
     return node
 
 
+def position(document: Document, at: Anchor) -> Position:
+    """The position of an anchor, as the strict parser reports one."""
+    location = document.location(at)
+    assert location.line is not None
+    assert location.column is not None
+    return Position(location.line, location.column)
+
+
 def dump(document: Document) -> object:
     """A tree with its kinds and positions spelled out, for comparing two parses."""
 
     def node(value: JsonValue) -> object:
-        if isinstance(value, JsonObject):
+        if isinstance(value, tuple):
             return [
-                ("member", key, document.position(key_at), node(item), document.position(item_at))
-                for key, key_at, item, item_at in value
+                ("member", key, position(document, key_at), node(item), position(document, at))
+                for key, key_at, item, at in jsonpos.members(value)
             ]
-        if isinstance(value, JsonArray):
-            return [("item", node(item), document.position(item_at)) for item, item_at in value]
+        if isinstance(value, list):
+            return [
+                ("item", node(item), position(document, item_at(value, index)))
+                for index, item in enumerate(value)
+            ]
         return (kind(value), value)
 
     return (node(document.root), document.position(document.offset))
 
 
 def member(node: JsonValue, key: str) -> JsonMember:
-    assert isinstance(node, JsonObject)
-    return next(candidate for candidate in node if candidate[0] == key)
+    assert isinstance(node, tuple)
+    return next(candidate for candidate in jsonpos.members(node) if candidate[0] == key)
 
 
 def members(document: Document) -> list[tuple[str, Position, JsonValue, Position]]:
     """The members of the root object, with positions."""
     root = document.root
-    assert isinstance(root, JsonObject)
+    assert isinstance(root, tuple)
     return [
-        (key, document.position(key_at), value, document.position(value_at))
-        for key, key_at, value, value_at in root
+        (key, position(document, key_at), value, position(document, value_at))
+        for key, key_at, value, value_at in jsonpos.members(root)
     ]
+
+
+def items(document: Document, node: JsonValue) -> list[Position]:
+    """The positions of the items of an array."""
+    assert isinstance(node, list)
+    return [position(document, item_at(node, index)) for index in range(len(node))]
 
 
 def error_of(text: str) -> JsonError:
@@ -75,17 +93,18 @@ NESTED = '{\n  "a": {\n    "b": [1, "x", true],\n    "c": null\n  },\n  "d": -1.
 @pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
 def test_positions_of_keys_and_values_in_nested_containers(newline: str) -> None:
     document = parse(NESTED.replace("\n", newline))
-    at = document.position
+
+    def at(anchor: Anchor) -> Position:
+        return position(document, anchor)
 
     root = document.root
-    assert isinstance(root, JsonObject)
-    assert at(document.offset) == Position(1, 1)
+    assert isinstance(root, tuple)
+    assert document.position(document.offset) == Position(1, 1)
     _a, a_at, a, a_value_at = member(root, "a")
     assert (at(a_at), at(a_value_at)) == (Position(2, 3), Position(2, 8))
     _b, b_at, b, b_value_at = member(a, "b")
     assert (at(b_at), at(b_value_at)) == (Position(3, 5), Position(3, 10))
-    assert isinstance(b, JsonArray)
-    assert [at(item_at) for _item, item_at in b] == [
+    assert items(document, b) == [
         Position(3, 11),
         Position(3, 14),
         Position(3, 19),
@@ -99,8 +118,7 @@ def test_positions_of_keys_and_values_in_nested_containers(newline: str) -> None
 def test_a_crlf_counts_as_one_line_break_and_a_lone_cr_as_one() -> None:
     document = parse('[\r\n"a",\r\r"b",\n\r"c"]')
 
-    assert isinstance(document.root, JsonArray)
-    assert [document.position(item_at) for _item, item_at in document.root] == [
+    assert items(document, document.root) == [
         Position(2, 1),
         Position(4, 1),
         Position(6, 1),
@@ -110,13 +128,17 @@ def test_a_crlf_counts_as_one_line_break_and_a_lone_cr_as_one() -> None:
 def test_positions_asked_in_any_order_are_the_same() -> None:
     text = '[\n"a",\n\n"b", "c",\n"d"]'
     document = parse(text)
-    assert isinstance(document.root, JsonArray)
-    offsets = [item_at for _item, item_at in document.root]
+    root = document.root
+    assert isinstance(root, list)
     expected = [Position(2, 1), Position(4, 1), Position(4, 6), Position(5, 1)]
 
-    forward = [document.position(offset) for offset in offsets]
-    backward = [document.position(offset) for offset in reversed(offsets)]
-    fresh = [parse(text).position(offset) for offset in offsets]
+    forward = [position(document, item_at(root, index)) for index in range(4)]
+    backward = [position(document, item_at(root, index)) for index in reversed(range(4))]
+    fresh = []
+    for index in range(4):
+        again = parse(text)
+        assert isinstance(again.root, list)
+        fresh.append(position(again, item_at(again.root, index)))
 
     assert forward == fresh == expected
     assert backward == expected[::-1]
@@ -139,15 +161,17 @@ def test_a_value_on_the_line_after_its_key_gets_its_own_line() -> None:
 def test_strings_with_escapes_do_not_shift_what_follows() -> None:
     text = '{"a\\"b": "x\\\\", "\\u00e9": ["\\"", "\\\\\\"", 2], "c": "d\\u0022"}'
 
-    assert members(parse(text)) == [
+    document = parse(text)
+
+    assert members(document) == [
         ('a"b', Position(1, 2), "x\\", Position(1, 10)),
-        (
-            "é",
-            Position(1, 17),
-            JsonArray((('"', 27), ('\\"', 33), (JsonNumber("2"), 41))),
-            Position(1, 27),
-        ),
+        ("é", Position(1, 17), ['"', '\\"', JsonNumber("2")], Position(1, 27)),
         ("c", Position(1, 46), 'd"', Position(1, 51)),
+    ]
+    assert items(document, member(document.root, "é")[2]) == [
+        Position(1, 28),
+        Position(1, 34),
+        Position(1, 42),
     ]
 
 
@@ -167,18 +191,17 @@ def test_values_are_plain_python_values_and_numbers_keep_their_text() -> None:
     document = parse(' \t\r\n[true, false, null, "s", -1.5e3, {}, []] \n')
 
     assert document.position(document.offset) == Position(2, 1)
-    assert document.root == JsonArray(
-        (
-            (True, 5),
-            (False, 11),
-            (None, 18),
-            ("s", 24),
-            (JsonNumber("-1.5e3"), 29),
-            (JsonObject(()), 37),
-            (JsonArray(()), 41),
-        )
-    )
-    assert [kind(item) for item, _at in document.root] == [
+    assert document.root == [True, False, None, "s", JsonNumber("-1.5e3"), (), []]
+    assert [column for _line, column in items(document, document.root)] == [
+        2,
+        8,
+        15,
+        21,
+        26,
+        34,
+        38,
+    ]
+    assert [kind(item) for item in document.root] == [
         "a literal",
         "a literal",
         "a literal",
@@ -377,8 +400,8 @@ def depth_of(node: JsonValue) -> int:
     depth = 0
     while not isinstance(node, JsonNumber):
         depth += 1
-        assert isinstance(node, JsonArray | JsonObject)
-        node = node[0][0] if isinstance(node, JsonArray) else node[0][2]
+        assert isinstance(node, list | tuple)
+        node = node[0] if isinstance(node, list) else node[0][1]
     return depth
 
 
@@ -391,14 +414,56 @@ def test_nesting_up_to_max_depth_is_accepted(opening: str, closing: str) -> None
     assert depth_of(jsonpos._Parser(text).parse_document().root) == MAX_DEPTH
 
 
+def deepest(node: JsonValue, depth: int) -> Anchor:
+    """The anchor of the container at ``depth``, in a chain of first members and items."""
+    for _ in range(depth - 2):
+        node = node[0] if isinstance(node, list) else node[0][1]  # type: ignore[index]
+    if isinstance(node, list):
+        return item_at(node, 0)
+    assert isinstance(node, tuple)
+    return jsonpos.value_at(node, 0)
+
+
 @pytest.mark.parametrize(("opening", "closing", "width"), [("[", "]", 1), ('{"k":', "}", 5)])
 @pytest.mark.parametrize("levels", [MAX_DEPTH + 1, 100_000])
 def test_nesting_beyond_max_depth_is_an_error_at_the_bracket_too_many(
     opening: str, closing: str, width: int, levels: int
 ) -> None:
-    # Unterminated, valid but too deep, and deeper than the standard library can recurse.
-    for text in (opening * levels, opening * levels + "0" + closing * levels):
+    # Unterminated, and deeper than the standard library can recurse: the strict parser says
+    # where. A valid text that deep is refused where a reader walks it (too_deep).
+    texts = [opening * levels]
+    if levels > MAX_DEPTH + 1:
+        texts.append(opening * levels + "0" + closing * levels)
+    for text in texts:
         error = error_of(text)
 
         assert error.message == f"nesting deeper than {MAX_DEPTH} levels"
         assert error.position == Position(1, MAX_DEPTH * width + 1)
+
+
+@pytest.mark.parametrize(("opening", "closing", "width"), [("[", "]", 1), ('{"k":', "}", 5)])
+def test_a_reader_refuses_a_valid_text_nested_too_deep_at_the_bracket_too_many(
+    opening: str, closing: str, width: int
+) -> None:
+    levels = MAX_DEPTH + 1
+    document = parse(opening * levels + "0" + closing * levels)
+
+    error = jsonpos.too_deep(document, deepest(document.root, levels))
+
+    assert error.message == f"nesting deeper than {MAX_DEPTH} levels"
+    assert error.position == Position(1, MAX_DEPTH * width + 1)
+
+
+@pytest.mark.parametrize("deep", ["[" * 600 + "]" * 600, '{"k":' * 600 + "0" + "}" * 600])
+def test_positions_step_over_what_is_nested_too_deep_to_be_read(deep: str) -> None:
+    document = parse(f'{{"deep": {deep},\n "after": "x"}}')
+
+    assert members(document)[1][1:] == (Position(2, 2), "x", Position(2, 11))
+
+
+def test_positions_are_found_only_when_asked_and_in_the_file_named() -> None:
+    document = parse('{"a": "b"}', "en.json")
+    assert document._offsets is None
+
+    assert document.location(member(document.root, "a")[3]) == Location("en.json", 1, 7)
+    assert document.location(jsonpos.inside(member(document.root, "a")[3])).column == 8

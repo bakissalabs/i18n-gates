@@ -100,7 +100,7 @@ def _cedillas(surface: Surface, locale: str, message: Message) -> Iterator[Findi
         "I301",
         f'"{message.key}": {letters} {verb} a comma below in Romanian ({fixed}), not a cedilla; '
         "i18n-gates check --fix corrects it",
-        message.value_location,
+        message.value_place,
         surface=surface.name,
         locale=locale,
         key=message.key,
@@ -177,7 +177,7 @@ def _inflections(
             "I302",
             f'"{message.key}": "{word}" inflects the brand name "{match["brand"]}", which is '
             "written the same in every language; let a common noun carry the case",
-            message.value_location,
+            message.value_place,
             surface=surface.name,
             locale=locale,
             key=message.key,

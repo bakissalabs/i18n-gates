@@ -36,9 +36,11 @@ Unlike ``json.loads``, a key written twice is reported, not silently replaced by
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from i18n_gates import jsonpos, plurals
 from i18n_gates.formats import ParseError, SourceFile, json
-from i18n_gates.model import PLURAL_CATEGORIES, Catalog, Finding, Location, Message, PluralFamily
+from i18n_gates.model import PLURAL_CATEGORIES, Catalog, Finding, Message, PluralFamily
 from i18n_gates.plurals import Kind
 
 _CATEGORIES = frozenset(PLURAL_CATEGORIES)
@@ -49,15 +51,15 @@ def read(source: SourceFile) -> list[Catalog]:
     """Read an i18next JSON catalog."""
     if source.locale is None:
         raise AssertionError("an i18next file names its locale in its path")
-    document = json.parse(source.data)
+    document = json.parse(source.data, source.path)
     root = document.root
-    if not isinstance(root, jsonpos.JsonObject):
+    if not isinstance(root, tuple):
         position = document.position(document.offset)
         raise ParseError(
             f"a catalog is a JSON object, not {jsonpos.kind(root)}", position.line, position.column
         )
     catalog = Catalog(source.path, source.locale)
-    _Reader(catalog, document).object(root, "")
+    _Reader(catalog, document).walk(root, "", 1)
     _group_plurals(catalog)
     return [catalog]
 
@@ -68,59 +70,75 @@ class _Reader:
     def __init__(self, catalog: Catalog, document: jsonpos.Document) -> None:
         self.catalog = catalog
         self.document = document
-        #: The location of an offset of the document.
-        self.location = document.locator(catalog.path)
 
-    def object(self, node: jsonpos.JsonObject, prefix: str) -> None:
-        seen: dict[str, int | None] = {}
-        for name, name_at, value, value_at in node:
-            key = f"{prefix}.{name}" if prefix else name
-            where = self.location(name_at)
+    def walk(self, node: jsonpos.JsonObject | jsonpos.JsonArray, key: str, depth: int) -> None:
+        """Read the members or items of a container ``depth`` levels deep, and theirs.
+
+        One call per level, since the members come from a generator: the deepest document
+        the parser accepts stays well under the recursion limit.
+        """
+        catalog = self.catalog
+        for child, value, value_at, where in self.children(node, key):
+            if isinstance(value, tuple | list):
+                if depth == jsonpos.MAX_DEPTH:
+                    raise json.refuse(jsonpos.too_deep(self.document, value_at))
+                self.walk(value, child, depth + 1)
+            elif isinstance(value, str):
+                existing = catalog.messages.get(child)
+                if existing is not None:
+                    # "a.b" written flat and as {"a": {"b": …}} collide once flattened.
+                    self.duplicate(child, where, existing.at)
+                    continue
+                # The value starts past its opening quote; an empty one where its text would.
+                catalog.messages[child] = Message(
+                    child, value, where, jsonpos.inside(value_at), self.document
+                )
+            else:
+                catalog.findings.append(
+                    Finding(
+                        "G001",
+                        f'"{child}" is {jsonpos.kind(value)}; a value is a string, an object or '
+                        "an array",
+                        self.document.location(value_at),
+                        locale=catalog.locale,
+                        key=child,
+                    )
+                )
+
+    def children(
+        self, node: jsonpos.JsonObject | jsonpos.JsonArray, key: str
+    ) -> Iterator[tuple[str, jsonpos.JsonValue, jsonpos.Anchor, jsonpos.Anchor]]:
+        """Each member or item: its key, its value, and where the value and the entry are."""
+        if isinstance(node, list):
+            for index, item in enumerate(node):
+                at = jsonpos.item_at(node, index)
+                yield f"{key}.{index}", item, at, at
+            return
+        seen: dict[str, int] = {}
+        for index, (name, value) in enumerate(node):
+            child = f"{key}.{name}" if key else name
+            where = jsonpos.key_at(node, index)
             # A runtime keeps one of two members with the same name, so the other one is lost
             # whatever it holds; only the first is read, to report each loss once.
-            if name in seen:
-                _duplicate(self.catalog, key, where, seen[name])
+            first = seen.get(name)
+            if first is not None:
+                self.duplicate(child, where, jsonpos.key_at(node, first))
                 continue
-            seen[name] = where.line
-            self.value(value, value_at, key, where)
+            seen[name] = index
+            yield child, value, jsonpos.value_at(node, index), where
 
-    def value(self, value: jsonpos.JsonValue, value_at: int, key: str, where: Location) -> None:
+    def duplicate(self, key: str, at: object, first: object) -> None:
         catalog = self.catalog
-        if isinstance(value, jsonpos.JsonObject):
-            self.object(value, key)
-        elif isinstance(value, jsonpos.JsonArray):
-            for index, (item, item_at) in enumerate(value):
-                self.value(item, item_at, f"{key}.{index}", self.location(item_at))
-        elif isinstance(value, str):
-            existing = catalog.messages.get(key)
-            if existing is not None:
-                # "a.b" written flat and as {"a": {"b": …}} collide once flattened.
-                _duplicate(catalog, key, where, existing.location.line)
-                return
-            # The value starts past its opening quote; an empty one where its text would.
-            catalog.messages[key] = Message(key, value, where, self.location(value_at + 1))
-        else:
-            catalog.findings.append(
-                Finding(
-                    "G001",
-                    f'"{key}" is {jsonpos.kind(value)}; a value is a string, an object or an array',
-                    self.location(value_at),
-                    locale=catalog.locale,
-                    key=key,
-                )
+        location = self.document.location
+        catalog.findings.append(
+            Finding(
+                "I004",
+                f'"{key}" is defined twice; the first definition is on line {location(first).line}',
+                location(at),
+                locale=catalog.locale,
+                key=key,
             )
-
-
-def _duplicate(catalog: Catalog, key: str, where: Location, first_line: int | None) -> None:
-    catalog.findings.append(
-        Finding(
-            "I004",
-            f'"{key}" is defined twice; the first definition is on line {first_line}',
-            where,
-            locale=catalog.locale,
-            key=key,
         )
-    )
 
 
 def _group_plurals(catalog: Catalog) -> None:
@@ -140,9 +158,8 @@ def _group_plurals(catalog: Catalog) -> None:
         ):
             continue
         ordered = {category: forms[category] for category in PLURAL_CATEGORIES if category in forms}
-        first = min(ordered.values(), key=lambda message: message.location.sort_key())
         catalog.families[base] = PluralFamily(
-            base, ordered, first.location, ordinal=ordinal, exact_zero=not ordinal
+            base, ordered, ordinal=ordinal, exact_zero=not ordinal
         )
         for message in ordered.values():
             del catalog.messages[message.key]
