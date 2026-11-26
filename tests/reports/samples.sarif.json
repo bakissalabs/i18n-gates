@@ -301,15 +301,15 @@
               "id": "I203",
               "name": "plural-unknown-locale",
               "shortDescription": {
-                "text": "A locale that CLDR does not know."
+                "text": "A locale that CLDR does not know, in a catalog that has plurals."
               },
               "fullDescription": {
-                "text": "A locale that CLDR does not know."
+                "text": "A locale that CLDR does not know, in a catalog that has plurals."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I203.md",
               "help": {
-                "text": "A locale that CLDR does not know. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I203.md",
-                "markdown": "A locale that CLDR does not know. See [I203 plural-unknown-locale](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I203.md)."
+                "text": "A locale that CLDR does not know, in a catalog that has plurals. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I203.md",
+                "markdown": "A locale that CLDR does not know, in a catalog that has plurals. See [I203 plural-unknown-locale](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I203.md)."
               },
               "defaultConfiguration": {
                 "level": "error"

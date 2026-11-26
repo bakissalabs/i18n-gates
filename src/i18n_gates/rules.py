@@ -88,7 +88,7 @@ RULES: tuple[Rule, ...] = (
     Rule("I202", "icu-missing-other", _E, _STABLE, "i18n",
          "An ICU plural, select or selectordinal has no other branch."),
     Rule("I203", "plural-unknown-locale", _E, _STABLE, "i18n",
-         "A locale that CLDR does not know."),
+         "A locale that CLDR does not know, in a catalog that has plurals."),
     Rule("I204", "ordinal-categories", _E, _STABLE, "i18n",
          "The selectordinal categories differ from the CLDR ordinal categories of the locale."),
     Rule("I301", "romanian-cedilla", _E, _STABLE, "i18n",

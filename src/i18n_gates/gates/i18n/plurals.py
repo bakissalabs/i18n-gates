@@ -2,8 +2,9 @@
 
 I201 compares the forms of each plural family, and of each ICU ``plural``, with the cardinal
 categories of the locale; I204 compares each ICU ``selectordinal`` with its ordinal ones; I203
-reports a locale whose rules CLDR does not know. ``[i18n.plurals]`` replaces the required
-cardinal categories of a language, and teaches the categories of a locale CLDR does not know.
+reports a locale whose rules CLDR does not know, in a catalog that has a plural to check.
+``[i18n.plurals]`` replaces the required cardinal categories of a language, and teaches the
+categories of a locale CLDR does not know.
 """
 
 from __future__ import annotations
@@ -131,6 +132,8 @@ def check(surface: Surface) -> Iterator[Finding]:
     for locale, catalog in sorted(surface.catalogs.items()):
         cardinal = expected(locale, Kind.CARDINAL, overrides)
         if cardinal is None:
+            if not _has_plurals(surface, catalog, hooks):
+                continue  # without a plural, the rules of the locale have nothing to require
             yield Finding(
                 "I203",
                 f"CLDR {plurals.CLDR_VERSION} has no plural rules for {locale}, so its plural "
@@ -223,6 +226,21 @@ def _selectors(
                     locale=catalog.locale,
                     key=message.key,
                 )
+
+
+def _has_plurals(surface: Surface, catalog: Catalog, hooks: _Hooks) -> bool:
+    """Whether a catalog has a plural family, or an ICU ``plural`` or ``selectordinal``."""
+    if catalog.families:
+        return True
+    if not any(hooks.of(syntax) for syntax in _syntaxes(surface, catalog)):
+        return False
+    for key, message in _messages(catalog):
+        selectors = hooks.of(syntax_of(surface, catalog, key))
+        if selectors is not None and any(
+            block.kind in _KIND_OF_SELECTOR for block in selectors(message.value)
+        ):
+            return True
+    return False
 
 
 def _syntaxes(surface: Surface, catalog: Catalog) -> set[str | None]:

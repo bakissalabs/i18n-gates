@@ -273,6 +273,26 @@ def test_an_unknown_locale_is_reported_once_on_its_catalog(tmp_path: Path) -> No
     ]
 
 
+def test_an_unknown_locale_without_plurals_has_nothing_to_check(tmp_path: Path) -> None:
+    files = {"en.json": '{"items": "Items"}', "tlh.json": '{"items": "Doch"}'}
+    assert check(tmp_path, files) == []
+
+
+@pytest.mark.usefixtures("icu")
+def test_an_icu_plural_or_selectordinal_is_a_plural_to_check(tmp_path: Path) -> None:
+    files = {
+        "en.json": '{"a": "plural:n:one,other", "b": "select:g:x"}',
+        "tlh.json": '{"a": "selectordinal:rank:other", "b": "select:g:x"}',
+        "tlh-Latn.json": '{"a": "plural:n:other"}',
+        "tok.json": '{"a": "x", "b": "select:g:x"}',
+    }
+    found = check(tmp_path, files, surface='placeholders = "icu"')
+    assert [line.split(" CLDR")[0] for line in found if " I203 " in line] == [
+        "tlh-Latn.json I203",
+        "tlh.json I203",
+    ]
+
+
 def test_configured_categories_teach_an_unknown_locale(tmp_path: Path) -> None:
     files = {**ENGLISH, "tlh.json": family("one", "other")}
     found = check(tmp_path, files, i18n='plurals = { tlh = ["other"] }')
