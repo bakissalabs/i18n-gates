@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, replace
 
-from i18n_gates import config, files, locales
+from i18n_gates import config, files, locales, plurals
 from i18n_gates.formats import FORMATS, Format, ParseError, SourceFile
 from i18n_gates.gates import Project
 from i18n_gates.model import Catalog, Finding, Location, PluralFamily, group_plural_suffixes
@@ -30,6 +30,7 @@ class Surface:
 
     ``declared`` is ``None`` when the configuration lists no locales, in which case the
     catalogs found are the locales served. ``i18n`` holds the settings every surface shares.
+    ``prefix`` is the :attr:`Project.prefix` that a message naming a file adds to its path.
     """
 
     settings: config.Surface
@@ -39,6 +40,7 @@ class Surface:
     catalogs: dict[str, Catalog] = field(default_factory=dict)
     declared: list[DeclaredLocale] | None = None
     findings: list[Finding] = field(default_factory=list)
+    prefix: str = ""
 
     @property
     def name(self) -> str:
@@ -61,6 +63,10 @@ class Surface:
             return sorted({locale.tag for locale in self.declared} | {self.source_locale})
         return sorted(self.catalogs)
 
+    def shown(self, path: str) -> str:
+        """A path as a message names it: from the repository root, like the locations."""
+        return self.prefix + path
+
     def report(self, finding: Finding) -> None:
         """Record a finding of this surface."""
         self.findings.append(finding)
@@ -71,14 +77,23 @@ def load(settings: config.Surface, i18n: config.I18n, project: Project) -> Surfa
     source_locale = settings.source_locale or i18n.source_locale
     if source_locale is None:
         raise AssertionError("the configuration guarantees a source locale")
-    surface = Surface(settings, i18n, source_locale, FORMATS[settings.format])
+    surface = Surface(
+        settings, i18n, source_locale, FORMATS[settings.format], prefix=project.prefix
+    )
     config_location = Location(project.config_file)
+    surface.declared = _declared_locales(surface, project)
+    named = _named_by_declaration(surface)
     matched: set[str | None] = set()
     for pattern in settings.files:
         placeholder = files.placeholder_of(pattern)
+        template = placeholder is None and surface.format.is_template(pattern)
         for match in files.expand(project.root, pattern):
             try:
-                locale = _locale_of(match.token, placeholder, source_locale)
+                locale = (
+                    source_locale
+                    if template
+                    else _locale_of(match.token, placeholder, source_locale)
+                )
             except locales.LocaleError as error:
                 surface.report(
                     Finding(
@@ -88,6 +103,8 @@ def load(settings: config.Surface, i18n: config.I18n, project: Project) -> Surfa
                         surface=surface.name,
                     )
                 )
+                continue
+            if placeholder == "locale" and not _is_catalog_locale(locale, named):
                 continue
             if not isinstance(locale, _Skip):
                 matched.add(locale)
@@ -116,8 +133,33 @@ def load(settings: config.Surface, i18n: config.I18n, project: Project) -> Surfa
         _group_plurals(surface)
     if surface.format.plain_is_other:
         _plain_as_other(surface)
-    surface.declared = _declared_locales(surface, project)
     return surface
+
+
+def _named_by_declaration(surface: Surface) -> frozenset[str] | None:
+    """The tags a declaration names, with the tags they fall back on; ``None`` without one.
+
+    The source locale and the locales of ``[i18n.plurals]`` count as named.
+    """
+    if surface.declared is None:
+        return None
+    tags = {declared.tag for declared in surface.declared}
+    tags.update((surface.source_locale, *surface.i18n.plurals))
+    return frozenset(chained for tag in tags for chained in locales.lookup_chain(tag))
+
+
+def _is_catalog_locale(locale: str | _Skip | None, named: frozenset[str] | None) -> bool:
+    """Whether the locale a file name gives makes it a catalog of a surface.
+
+    When the surface declares its locales, a name that is neither declared nor a locale CLDR
+    knows is a file of another kind: ``app.json`` beside ``en.json``. A declared locale
+    without its catalog is reported anyway, so a misspelled catalog name is still caught.
+    """
+    if named is None or not isinstance(locale, str):
+        return True
+    return plurals.lookup(locale) is not None or any(
+        tag in named for tag in locales.lookup_chain(locale)
+    )
 
 
 def _lacks_source(matched: set[str | None], surface: Surface) -> bool:
@@ -205,7 +247,7 @@ def _merge(surface: Surface, catalog: Catalog) -> None:
             surface.report(
                 Finding(
                     "I004",
-                    f'"{key}" is also defined in {first.path} on line {first.line}',
+                    f'"{key}" is also defined in {surface.shown(first.path)} on line {first.line}',
                     message.location,
                     surface=surface.name,
                     locale=catalog.locale,
@@ -220,7 +262,7 @@ def _merge(surface: Surface, catalog: Catalog) -> None:
             surface.report(
                 Finding(
                     "I004",
-                    f'"{key}" is also defined in {first.path} on line {first.line}',
+                    f'"{key}" is also defined in {surface.shown(first.path)} on line {first.line}',
                     family.location,
                     surface=surface.name,
                     locale=catalog.locale,

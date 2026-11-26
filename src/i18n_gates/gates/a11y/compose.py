@@ -277,9 +277,8 @@ def _fixed_heights(source: Source) -> Iterator[Finding]:
         anchor, call, value = fixed
         yield source.finding(
             "A002",
-            f"{name} has a fixed height ({call}) and holds the Text on "
-            f"line {source.tokens[text_call].line}: a large font size cuts the text off; give "
-            f"it a minimum height instead (heightIn(min = {value}))",
+            f"{name} has a fixed height ({call}) and holds a Text: a large font size cuts "
+            f"the text off; give it a minimum height instead (heightIn(min = {value}))",
             anchor,
         )
 
@@ -448,8 +447,8 @@ def _erased_through_call(source: Source, index: int, root: int, end: int) -> Fin
         return None
     return source.finding(
         "A003",
-        f"clearAndSetSemantics erases the action of {_describe(source, marker)} on line "
-        f"{source.tokens[marker].line} inside {name}: screen readers cannot reach it; "
+        f"clearAndSetSemantics erases the action of {_describe(source, marker)} inside "
+        f"{name}: screen readers cannot reach it; "
         "re-declare it (onClick(…), customActions) in the block, or use "
         "semantics(mergeDescendants = true)",
         index,

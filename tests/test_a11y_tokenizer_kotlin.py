@@ -426,7 +426,7 @@ def test_deeper_nesting_is_a_lex_error_not_a_recursion_error() -> None:
 
 def test_a_trailing_suppression_suspends_its_own_line() -> None:
     source = "a()\nText(maxLines = 1) // i18n-gates: ignore A001 -- a two-digit badge\nb()"
-    assert suppressions(source) == [Suppression(2, frozenset({"A001"}), "a two-digit badge", 2)]
+    assert suppressions(source) == [Suppression(2, frozenset({"A001"}), "a two-digit badge")]
 
 
 def test_a_suppression_alone_suspends_the_next_line_with_code() -> None:
@@ -438,20 +438,20 @@ def test_a_suppression_alone_suspends_the_next_line_with_code() -> None:
         "    /* a block\n comment */\n"
         "    Text()\n"
     )
-    assert suppressions(source) == [Suppression(7, frozenset({"A002"}), "fixed by design", 2)]
+    assert suppressions(source) == [Suppression(7, frozenset({"A002"}), "fixed by design")]
 
 
 def test_a_suppression_on_the_first_line_waits_for_code() -> None:
     assert suppressions("// i18n-gates: ignore A003 -- r\nx") == [
-        Suppression(2, frozenset({"A003"}), "r", 1)
+        Suppression(2, frozenset({"A003"}), "r")
     ]
 
 
 def test_consecutive_suppressions_all_suspend_the_next_line() -> None:
     source = "// i18n-gates: ignore A001 -- one\n// i18n-gates: ignore A002 -- two\nx"
     assert suppressions(source) == [
-        Suppression(3, frozenset({"A001"}), "one", 1),
-        Suppression(3, frozenset({"A002"}), "two", 2),
+        Suppression(3, frozenset({"A001"}), "one"),
+        Suppression(3, frozenset({"A002"}), "two"),
     ]
 
 
@@ -469,7 +469,7 @@ def test_consecutive_suppressions_all_suspend_the_next_line() -> None:
     ],
 )
 def test_suppression_rules_and_reason(comment: str, rules: set[str], reason: str | None) -> None:
-    assert suppressions(f"x {comment}") == [Suppression(1, frozenset(rules), reason, 1)]
+    assert suppressions(f"x {comment}") == [Suppression(1, frozenset(rules), reason)]
 
 
 @pytest.mark.parametrize(
@@ -499,9 +499,9 @@ def test_a_suppression_with_no_code_after_it_suspends_nothing() -> None:
 
 def test_a_suppression_after_a_multiline_string_trails_its_last_line() -> None:
     source = 'val s = """\n  a ${b}\n""" // i18n-gates: ignore A001 -- r\nnext()'
-    assert suppressions(source) == [Suppression(3, frozenset({"A001"}), "r", 3)]
+    assert suppressions(source) == [Suppression(3, frozenset({"A001"}), "r")]
 
 
 def test_a_suppression_before_a_multiline_string_suspends_its_first_line() -> None:
     source = 'x()\n// i18n-gates: ignore A001 -- r\n"""\n"""'
-    assert suppressions(source) == [Suppression(3, frozenset({"A001"}), "r", 2)]
+    assert suppressions(source) == [Suppression(3, frozenset({"A001"}), "r")]

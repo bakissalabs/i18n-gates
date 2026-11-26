@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from i18n_gates import files
+
 if TYPE_CHECKING:
     from i18n_gates.config import Config
     from i18n_gates.model import Finding
@@ -20,14 +22,39 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class Project:
-    """Where a check runs: the root every path is relative to, and the configuration file.
+    """Where a check runs: the folder of the configuration, and where it lies in its repository.
 
-    ``config_file`` is relative to ``root`` with ``/`` separators; findings about the
-    configuration itself point at it.
+    ``root`` is the folder the patterns of the configuration start from, and ``config_file``
+    the configuration file, relative to ``root`` with ``/`` separators: findings about the
+    configuration itself point at it. Gates locate their findings relative to ``root``; the
+    runner then adds ``prefix``, the path of ``root`` from the repository root with a final
+    ``/`` (empty when they are the same folder), so that every output reads from the
+    repository root.
     """
 
     root: Path
     config_file: str
+    prefix: str = ""
+
+    def shown(self, path: str) -> str:
+        """A path relative to ``root``, as the outputs show it: from the repository root."""
+        return self.prefix + path
+
+    def local(self, path: str) -> str:
+        """A path as the outputs show it, relative to ``root`` again."""
+        return path.removeprefix(self.prefix)
+
+    @classmethod
+    def of(cls, config_path: Path) -> Project:
+        """The project of a configuration file, its paths shown from its repository root.
+
+        Without a repository around the configuration, paths start from its folder.
+        """
+        root = config_path.resolve().parent
+        repository = files.repository_root(root)
+        relative = "" if repository is None else root.relative_to(repository).as_posix()
+        prefix = "" if relative in {"", "."} else f"{relative}/"
+        return cls(root, config_path.name, prefix)
 
 
 GateRunner = Callable[["Config", Project], "list[Finding]"]

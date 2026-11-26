@@ -55,6 +55,10 @@ class Format:
     syntax, ``None`` when the format has none of its own. In a ``plain_is_other`` format, a
     message without plural forms is the ``other`` form of its plural (go-i18n): a translation
     that writes only that form of a plural source is read as a family.
+
+    ``template`` is the extension of the files that hold the source text without naming a
+    locale (gettext ``.pot``): a pattern of such files takes no placeholder, and the file is
+    read as the catalog of the source locale.
     """
 
     name: str
@@ -63,6 +67,11 @@ class Format:
     implicit_plurals: bool = False
     placeholders: str | None = None
     plain_is_other: bool = False
+    template: str | None = None
+
+    def is_template(self, pattern: str) -> bool:
+        """Whether a ``files`` pattern names templates of this format."""
+        return self.template is not None and pattern.endswith(self.template)
 
     @property
     def available(self) -> bool:
@@ -125,6 +134,7 @@ FORMATS: dict[str, Format] = {
         Format(
             "po",
             reader="i18n_gates.formats.po:read",
+            template=".pot",
         ),
     )
 }

@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "i18n-gates",
+    "version": "0.1.0.dev0"
+  },
+  "summary": {
+    "errors": 6,
+    "warnings": 0
+  },
+  "findings": [
+    {
+      "rule": "G002",
+      "slug": "empty-input",
+      "severity": "error",
+      "path": "apps/shop/i18n-gates.toml",
+      "line": null,
+      "column": null,
+      "message": "surface \"admin\": no catalog matches \"admin/{locale}.json\"",
+      "surface": "admin",
+      "locale": null,
+      "key": null,
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G002.md"
+    },
+    {
+      "rule": "A004",
+      "slug": "swiftui-fixed-font-size",
+      "severity": "error",
+      "path": "apps/shop/ios/Card.swift",
+      "line": 5,
+      "column": 29,
+      "message": ".system(size: 13) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size",
+      "surface": null,
+      "locale": null,
+      "key": null,
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A004.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "apps/shop/web/en.json",
+      "line": 4,
+      "column": 5,
+      "message": "\"cart.empty\" is missing from fr (apps/shop/web/fr.json)",
+      "surface": "web",
+      "locale": "fr",
+      "key": "cart.empty",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I001",
+      "slug": "missing-key",
+      "severity": "error",
+      "path": "apps/shop/web/en.json",
+      "line": 6,
+      "column": 3,
+      "message": "\"terms\" is missing from fr (apps/shop/web/fr.json)",
+      "surface": "web",
+      "locale": "fr",
+      "key": "terms",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md"
+    },
+    {
+      "rule": "I004",
+      "slug": "duplicate-key",
+      "severity": "error",
+      "path": "apps/shop/web/legal/en.json",
+      "line": 2,
+      "column": 3,
+      "message": "\"terms\" is also defined in apps/shop/web/en.json on line 6",
+      "surface": "web",
+      "locale": "en",
+      "key": "terms",
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md"
+    },
+    {
+      "rule": "G001",
+      "slug": "parse-error",
+      "severity": "error",
+      "path": "apps/shop/web/legal/fr.json",
+      "line": 2,
+      "column": 24,
+      "message": "trailing comma before '}'",
+      "surface": "web",
+      "locale": "fr",
+      "key": null,
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md"
+    }
+  ]
+}

@@ -454,3 +454,37 @@ def test_fix_rewrites_values_across_continuation_lines(
         romanian.read_text(encoding="utf-8")
         == 'msgid "Save and exit"\nmsgstr ""\n"Salvează și "\n"ieși"\n'
     )
+
+
+def test_an_unfilled_template_plural_forms_is_the_default_rule() -> None:
+    text = header("nplurals=INTEGER; plural=EXPRESSION;") + (
+        'msgid "a"\nmsgid_plural "as"\nmsgstr[0] ""\nmsgstr[1] ""\n'
+    )
+    assert forms(text, "en", is_source=True) == {"a": {"one": "a", "other": "as"}}
+
+
+def test_a_template_is_the_source_catalog(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "nl").mkdir()
+    (tmp_path / "messages.pot").write_text(
+        header("nplurals=INTEGER; plural=EXPRESSION;", charset="CHARSET")
+        + 'msgid "Save"\nmsgstr ""\n\nmsgid "Quit"\nmsgstr ""\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "nl" / "messages.po").write_text(
+        'msgid "Save"\nmsgstr "Opslaan"\n\nmsgid "Help"\nmsgstr "Hulp"\n', encoding="utf-8"
+    )
+    config = tmp_path / "i18n-gates.toml"
+    config.write_text(
+        'version = 1\n[i18n]\nsource-locale = "en"\n[[i18n.surfaces]]\nname = "app"\n'
+        'format = "po"\nfiles = ["{locale}/messages.po", "messages.pot"]\n',
+        encoding="utf-8",
+    )
+    assert cli.main(["check", "--config", str(config), "--format", "github"]) == 1
+    assert capsys.readouterr().out.splitlines()[:2] == [
+        "::error file=messages.pot,line=9,col=1,title=I001 missing-key::"
+        '"Quit" is missing from nl (nl/messages.po)',
+        "::error file=nl/messages.po,line=4,col=1,title=I002 orphan-key::"
+        '"Help" is not in the source locale en',
+    ]

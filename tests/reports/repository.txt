@@ -1,0 +1,8 @@
+apps/shop/i18n-gates.toml  error  G002  surface "admin": no catalog matches "admin/{locale}.json"
+apps/shop/ios/Card.swift:5:29  error  A004  .system(size: 13) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size
+apps/shop/web/en.json:4:5  error  I001  "cart.empty" is missing from fr (apps/shop/web/fr.json)
+apps/shop/web/en.json:6:3  error  I001  "terms" is missing from fr (apps/shop/web/fr.json)
+apps/shop/web/legal/en.json:2:3  error  I004  "terms" is also defined in apps/shop/web/en.json on line 6
+apps/shop/web/legal/fr.json:2:24  error  G001  trailing comma before '}'
+
+Found 6 errors and 0 warnings.

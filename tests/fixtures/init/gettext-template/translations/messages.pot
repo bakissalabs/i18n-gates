@@ -1,0 +1,22 @@
+# Translations template for shop.
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: shop 1.0\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: shop/cart.py:12
+#, python-format
+msgid "Hello %(name)s"
+msgstr ""
+
+#: shop/cart.py:20
+#, python-format
+msgid "%(count)d item"
+msgid_plural "%(count)d items"
+msgstr[0] ""
+msgstr[1] ""

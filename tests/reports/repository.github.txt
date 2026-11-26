@@ -1,0 +1,7 @@
+::error file=apps/shop/i18n-gates.toml,title=G002 empty-input::surface "admin": no catalog matches "admin/{locale}.json"
+::error file=apps/shop/ios/Card.swift,line=5,col=29,title=A004 swiftui-fixed-font-size::.system(size: 13) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size
+::error file=apps/shop/web/en.json,line=4,col=5,title=I001 missing-key::"cart.empty" is missing from fr (apps/shop/web/fr.json)
+::error file=apps/shop/web/en.json,line=6,col=3,title=I001 missing-key::"terms" is missing from fr (apps/shop/web/fr.json)
+::error file=apps/shop/web/legal/en.json,line=2,col=3,title=I004 duplicate-key::"terms" is also defined in apps/shop/web/en.json on line 6
+::error file=apps/shop/web/legal/fr.json,line=2,col=24,title=G001 parse-error::trailing comma before '}'
+i18n-gates: 6 errors and 0 warnings.

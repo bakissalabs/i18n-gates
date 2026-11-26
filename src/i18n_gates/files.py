@@ -188,6 +188,18 @@ def expand(root: Path, pattern: str) -> list[MatchedFile]:
     return matched
 
 
+def repository_root(start: Path) -> Path | None:
+    """The first of ``start`` and its parents that holds a ``.git`` entry, if any.
+
+    ``.git`` is a folder in a clone and a file in a worktree or a submodule; either marks the
+    root. Nothing is run: the lookup only asks the filesystem.
+    """
+    for directory in (start, *start.parents):
+        if (directory / _GIT_DIRECTORY).exists():
+            return directory
+    return None
+
+
 def _describe(error: OSError) -> str:
     """Return a short message for ``error``, without the path it carries."""
     if isinstance(error, FileNotFoundError):

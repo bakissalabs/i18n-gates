@@ -92,6 +92,25 @@ def test_undeclared_catalog(tmp_path: Path) -> None:
     assert found == ["it.json I005 the it catalog serves no locale declared in the configuration"]
 
 
+def test_declared_locales_leave_out_a_name_cldr_does_not_know(tmp_path: Path) -> None:
+    files = {
+        "en.json": '{"a": "A"}',
+        "es.json": '{"a": "A"}',
+        "tlh.json": '{"a": "A"}',
+        "app.json": '{"name": "shop"}',
+        "api-v2.json": '{"url": "/"}',
+        "it.json": '{"a": "A"}',
+    }
+    declared = 'files = "{locale}.json"\nlocales = ["en", "es-ES", "tlh-Latn"]'
+    # app and api-v2 are no locales; tlh-Latn falls back on tlh, es-ES on es.
+    assert check(tmp_path, declared, files, i18n='plurals = { tlh = ["other"] }') == [
+        "it.json I005 the it catalog serves no locale declared in the configuration"
+    ]
+    # Without a declaration, every well-formed name is a catalog of its own.
+    undeclared = check(tmp_path, 'files = "{locale}.json"', files)
+    assert 'app.json:1:2 I002 "name" is not in the source locale en' in undeclared
+
+
 FROM_SWIFT = (
     'files = "{locale}.json"\nlocales = { from = "L.swift", pattern = \'case \\w+ = "(\\w+)"\' }'
 )

@@ -318,7 +318,9 @@ def test_a_multi_locale_file_is_read_without_a_locale(
     monkeypatch.setitem(FORMATS, "json", multi)
     path = project(tmp_path, {})
     path.write_text(CONFIG.replace("{locale}.json", "all.json"), encoding="utf-8")
-    targets = fix._targets(config.load(path), [finding(Location("all.json", 1, 8))])
+    targets = fix._targets(
+        config.load(path), Project(tmp_path, path.name), [finding(Location("all.json", 1, 8))]
+    )
     assert targets["all.json"].locale is None
 
 

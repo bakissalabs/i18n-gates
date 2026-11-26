@@ -9,7 +9,7 @@ version = 1
 # Read from src/locales/en.po, the only catalog that translates nothing.
 source-locale = "en"
 
-# gettext catalogs, one per locale; a .pot template is not read. Locales: en, es.
+# gettext catalogs, one per locale. Locales: en, es.
 [[i18n.surfaces]]
 name = "gettext"
 format = "po"

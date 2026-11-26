@@ -84,7 +84,7 @@ def _parity(
     for key in sorted(source_keys - present - catalog.aliases - optional):
         yield Finding(
             "I001",
-            f'"{key}" is missing from {locale} ({catalog.path})',
+            f'"{key}" is missing from {locale} ({surface.shown(catalog.path)})',
             source.location_of(key),
             surface=surface.name,
             locale=locale,

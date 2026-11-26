@@ -21,8 +21,9 @@ _SUFFIXES = tuple(f".{category}" for category in PLURAL_CATEGORIES)
 class Location(NamedTuple):
     """A position in a file.
 
-    ``path`` is relative to the project root with ``/`` separators, so that the output is the
-    same on every platform. ``line`` and ``column`` are 1-based; the column counts code points.
+    ``path`` has ``/`` separators, so that the output is the same on every platform. A gate
+    writes it relative to the folder of the configuration, and the runner rebases it on the
+    repository root. ``line`` and ``column`` are 1-based; the column counts code points.
     They are ``None`` when the defect concerns a whole file. A named tuple rather than a
     dataclass: readers build two per message, and tuples build several times faster.
     """

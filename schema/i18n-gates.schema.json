@@ -395,7 +395,7 @@
           ]
         },
         "files": {
-          "description": "Catalog files, relative to the configuration: '*', '**', and the placeholder {locale} (or {android} for an Android resource folder qualifier).",
+          "description": "Catalog files, relative to the configuration: '*', '**', and the placeholder {locale} (or {android} for an Android resource folder qualifier). A gettext template (.pot) takes no placeholder: it is read as the source locale.",
           "anyOf": [
             {
               "type": "string"
@@ -426,7 +426,7 @@
           "type": "string"
         },
         "locales": {
-          "description": "Locales the surface serves: a list, or read from code; defaults to the catalogs found.",
+          "description": "Locales the surface serves: a list, or read from code; defaults to the catalogs found. A file whose name is neither one of them nor a locale CLDR knows is then not read.",
           "anyOf": [
             {
               "type": "array",

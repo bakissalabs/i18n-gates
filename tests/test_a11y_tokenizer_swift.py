@@ -284,11 +284,7 @@ def test_tokens_carry_offsets() -> None:
 def test_suppression_after_a_multiline_string() -> None:
     source = 'let s = """\n  a\n  """ // i18n-gates: ignore A004 -- fixed glyph\nlet t = 1'
     (suppression,) = lex(source).suppressions
-    assert (suppression.line, suppression.comment_line, suppression.reason) == (
-        3,
-        3,
-        "fixed glyph",
-    )
+    assert (suppression.line, suppression.reason) == (3, "fixed glyph")
 
 
 # ---------------------------------------------------------------------------------- errors

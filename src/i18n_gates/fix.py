@@ -69,16 +69,18 @@ class _Target:
 
 def apply(settings: config.Config, project: Project, findings: Iterable[Finding]) -> Outcome:
     """Fix the fixable findings among ``findings``, which severities and ignores have filtered."""
-    targets = _targets(settings, findings)
+    targets = _targets(settings, project, findings)
     outcome = Outcome()
     for path, target in sorted(targets.items()):
         try:
             fixed = _fix_file(project.root, path, target)
         except (files.FileReadError, ParseError, OSError) as error:
-            outcome.skipped.append(f"{path}: {_describe(error)}")
+            outcome.skipped.append(f"{project.shown(path)}: {_describe(error)}")
             continue
         if fixed is None:
-            outcome.skipped.append(f"{path}: the values could not be located exactly")
+            outcome.skipped.append(
+                f"{project.shown(path)}: the values could not be located exactly"
+            )
             continue
         outcome.fixed += fixed
         outcome.files += 1 if fixed else 0
@@ -91,7 +93,10 @@ def _describe(error: Exception) -> str:
     return f"cannot write the file: {getattr(error, 'strerror', None) or type(error).__name__}"
 
 
-def _targets(settings: config.Config, findings: Iterable[Finding]) -> dict[str, _Target]:
+def _targets(
+    settings: config.Config, project: Project, findings: Iterable[Finding]
+) -> dict[str, _Target]:
+    """The files to fix, by path relative to the project root, as their reader locates them."""
     surfaces = (
         {surface.name: surface for surface in settings.i18n.surfaces} if settings.i18n else {}
     )
@@ -102,8 +107,9 @@ def _targets(settings: config.Config, findings: Iterable[Finding]) -> dict[str, 
             continue
         format_ = FORMATS[surface.format]
         locale = None if format_.multi_locale else finding.locale
-        target = targets.setdefault(finding.location.path, _Target(format_, locale))
-        target.values.add((finding.locale, finding.location))
+        location = finding.location._replace(path=project.local(finding.location.path))
+        target = targets.setdefault(location.path, _Target(format_, locale))
+        target.values.add((finding.locale, location))
     return targets
 
 

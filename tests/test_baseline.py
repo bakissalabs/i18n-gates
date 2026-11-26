@@ -107,6 +107,18 @@ def test_compare_counts_known_new_and_fixed() -> None:
     assert unchecked.fixed == 0
 
 
+def test_unreadable_and_empty_catalogs_are_never_recorded_nor_hidden() -> None:
+    broken = [finding("G001", key="x"), finding("G002", key="y")]
+    assert baseline.entries([*broken, finding()]) == baseline.entries([finding()])
+    by_hand = [
+        baseline.Entry(baseline.fingerprint(f), 1, f.rule, f.location.path, f.message)
+        for f in broken
+    ]
+    assert baseline.merge([], by_hand, lambda rule: False) == []
+    result = baseline.compare(broken, by_hand, lambda rule: True)
+    assert (result.new, result.known, result.fixed) == (broken, 0, 0)
+
+
 def test_the_file_is_deterministic_and_round_trips(tmp_path: Path) -> None:
     found = [finding(key="é"), finding(key="b", line=2), finding(key="b", line=4)]
     path = tmp_path / "b.json"
@@ -204,6 +216,37 @@ def test_a_fixed_finding_is_noticed_on_stderr(
     write(tmp_path, {"fr.json": '{"a": "A", "b": "B", "c": "C"}'})
     assert check(path) == cli.OK
     assert "2 findings recorded in" in capsys.readouterr().err
+
+
+def test_a_broken_catalog_always_fails_the_check(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = project(tmp_path, *TWO_MISSING, extra=EMPTY_SURFACE)
+    write(tmp_path, {"de.json": '{"a": "A",}', "admin/en.json": "{}"})
+    assert record(path) == cli.OK
+    file = tmp_path / baseline.BASELINE_FILE
+    captured = capsys.readouterr()
+    assert captured.out == f"Recorded 2 findings in {file}.\n"
+    assert captured.err == (
+        "i18n-gates: 2 findings of unreadable or empty catalogs (G001, G002) not recorded: "
+        "check fails on them until they are fixed\n"
+    )
+    document = json.loads(file.read_text(encoding="utf-8"))
+    assert [entry["rule"] for entry in document["findings"]] == ["I001", "I001"]
+    assert check(path, "--format", "json") == cli.FINDINGS
+    reported = json.loads(capsys.readouterr().out)["findings"]
+    assert sorted((f["rule"], f["path"]) for f in reported) == [
+        ("G001", "de.json"),
+        ("G002", "admin/en.json"),
+    ]
+
+
+EMPTY_SURFACE = """
+[[i18n.surfaces]]
+name = "admin"
+format = "json"
+files = "admin/{locale}.json"
+"""
 
 
 def test_counts_are_a_multiset(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

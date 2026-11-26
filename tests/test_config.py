@@ -331,6 +331,17 @@ source-locale = "en"
     ]
 
 
+def test_only_a_gettext_template_goes_without_a_placeholder() -> None:
+    template = '["po/{locale}.po", "po/messages.pot"]'
+    assert parse(surface(files=template, fmt="po")).i18n is not None
+    assert issues(surface(files='["po/{locale}.po", "po/en.po"]', fmt="po")) == [
+        "i18n.surfaces[0].files[1]: add {locale} (or {android}) where the path names the locale"
+    ]
+    assert issues(surface(files='"web/messages.pot"')) == [
+        "i18n.surfaces[0].files[0]: add {locale} (or {android}) where the path names the locale"
+    ]
+
+
 def test_a_syntax_this_version_cannot_read_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     unread = dataclasses.replace(placeholders.SYNTAXES["python-brace"], module=None)
     monkeypatch.setitem(placeholders.SYNTAXES, "python-brace", unread)

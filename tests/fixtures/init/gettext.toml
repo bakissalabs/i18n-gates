@@ -9,7 +9,7 @@ version = 1
 # Read from locale/en/LC_MESSAGES/django.po, the only catalog that translates nothing.
 source-locale = "en"
 
-# gettext catalogs, one per locale; a .pot template is not read. Locales: en, fr.
+# gettext catalogs, one per locale. Locales: en, fr.
 [[i18n.surfaces]]
 name = "gettext"
 format = "po"

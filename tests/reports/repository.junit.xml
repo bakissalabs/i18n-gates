@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="i18n-gates" tests="6" failures="6" errors="0" time="0">
+  <testsuite name="G001 parse-error" tests="1" failures="1" errors="0" skipped="0" time="0">
+    <testcase name="apps/shop/web/legal/fr.json:2:24" classname="i18n-gates.G001" time="0">
+      <failure type="error" message="trailing comma before '}'">error G001 parse-error at apps/shop/web/legal/fr.json:2:24
+trailing comma before '}'
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="G002 empty-input" tests="1" failures="1" errors="0" skipped="0" time="0">
+    <testcase name="apps/shop/i18n-gates.toml" classname="i18n-gates.G002" time="0">
+      <failure type="error" message="surface &quot;admin&quot;: no catalog matches &quot;admin/{locale}.json&quot;">error G002 empty-input at apps/shop/i18n-gates.toml
+surface "admin": no catalog matches "admin/{locale}.json"
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G002.md</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="I001 missing-key" tests="2" failures="2" errors="0" skipped="0" time="0">
+    <testcase name="apps/shop/web/en.json:4:5" classname="i18n-gates.I001" time="0">
+      <failure type="error" message="&quot;cart.empty&quot; is missing from fr (apps/shop/web/fr.json)">error I001 missing-key at apps/shop/web/en.json:4:5
+"cart.empty" is missing from fr (apps/shop/web/fr.json)
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md</failure>
+    </testcase>
+    <testcase name="apps/shop/web/en.json:6:3" classname="i18n-gates.I001" time="0">
+      <failure type="error" message="&quot;terms&quot; is missing from fr (apps/shop/web/fr.json)">error I001 missing-key at apps/shop/web/en.json:6:3
+"terms" is missing from fr (apps/shop/web/fr.json)
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="I004 duplicate-key" tests="1" failures="1" errors="0" skipped="0" time="0">
+    <testcase name="apps/shop/web/legal/en.json:2:3" classname="i18n-gates.I004" time="0">
+      <failure type="error" message="&quot;terms&quot; is also defined in apps/shop/web/en.json on line 6">error I004 duplicate-key at apps/shop/web/legal/en.json:2:3
+"terms" is also defined in apps/shop/web/en.json on line 6
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="A004 swiftui-fixed-font-size" tests="1" failures="1" errors="0" skipped="0" time="0">
+    <testcase name="apps/shop/ios/Card.swift:5:29" classname="i18n-gates.A004" time="0">
+      <failure type="error" message=".system(size: 13) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size">error A004 swiftui-fixed-font-size at apps/shop/ios/Card.swift:5:29
+.system(size: 13) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A004.md</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

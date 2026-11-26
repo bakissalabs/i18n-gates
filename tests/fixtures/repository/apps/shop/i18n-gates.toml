@@ -1,0 +1,20 @@
+# A configuration in a subfolder of its repository: every output shows paths from the
+# repository root, apps/shop/web/fr.json, rather than from this folder.
+version = 1
+
+[i18n]
+source-locale = "en"
+
+[[i18n.surfaces]]
+name = "web"
+format = "json"
+files = ["web/{locale}.json", "web/legal/{locale}.json"]
+
+# No catalog yet: a G002 on this file.
+[[i18n.surfaces]]
+name = "admin"
+format = "json"
+files = "admin/{locale}.json"
+
+[a11y]
+swiftui = "ios"

@@ -161,9 +161,6 @@ def _suspend(
         if any(suppression.reason for suppression in matching):
             continue
         if matching:
-            note = (
-                f"; the suppression on line {matching[0].comment_line} gives no reason, so it "
-                'suspends nothing: write "-- <reason>"'
-            )
+            note = '; its suppression gives no reason, so it suspends nothing: write "-- <reason>"'
             finding = dataclasses.replace(finding, message=finding.message + note)  # noqa: PLW2901
         yield finding

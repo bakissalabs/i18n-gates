@@ -240,8 +240,8 @@ Row(modifier = Modifier.fillMaxWidth().height(56.dp)) {
 }
 """
     assert findings(code) == [
-        "2:40 A002 Row has a fixed height (height(56.dp)) and holds the Text on line 4: a large "
-        "font size cuts the text off; give it a minimum height instead (heightIn(min = 56.dp))"
+        "2:40 A002 Row has a fixed height (height(56.dp)) and holds a Text: a large font size "
+        "cuts the text off; give it a minimum height instead (heightIn(min = 56.dp))"
     ]
 
 
@@ -307,8 +307,8 @@ Card(modifier = Modifier.clearAndSetSemantics { contentDescription = summary }) 
 }
 """
     assert findings(code) == [
-        "2:26 A003 clearAndSetSemantics erases the action of Button on line 4 inside Card: screen "
-        "readers cannot reach it; re-declare it (onClick(…), customActions) in the block, or use "
+        "2:26 A003 clearAndSetSemantics erases the action of Button inside Card: screen readers "
+        "cannot reach it; re-declare it (onClick(…), customActions) in the block, or use "
         "semantics(mergeDescendants = true)"
     ]
 
@@ -326,7 +326,7 @@ Card(modifier = Modifier.clearAndSetSemantics { contentDescription = summary }) 
 )
 def test_interactive_children(child: str, described: str) -> None:
     [finding] = findings(f"Box(Modifier.clearAndSetSemantics {{ d = x }}) {{ {child} }}")
-    assert f"erases the action of {described} on line 1 inside Box" in finding
+    assert f"erases the action of {described} inside Box" in finding
 
 
 def test_an_action_in_another_argument_is_erased_too() -> None:

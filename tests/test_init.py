@@ -309,6 +309,64 @@ def test_gettext_source_needs_a_single_untranslated_catalog(tmp_path: Path) -> N
     assert lingui.name == "lingui"
 
 
+def test_a_gettext_template_stands_for_a_missing_source_catalog(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        {
+            "gnu/po/de.po": 'msgid "a"\nmsgstr "b"\n',
+            "gnu/po/nl.po": 'msgid "a"\nmsgstr "c"\n',
+            "gnu/po/hello.pot": 'msgid "a"\nmsgstr ""\n',
+            "two/po/de.po": 'msgid "a"\nmsgstr "b"\n',
+            "two/po/nl.po": 'msgid "a"\nmsgstr "c"\n',
+            "two/po/one.pot": "",
+            "two/po/other.pot": "",
+            "nested/locale/de/app.po": 'msgid "a"\nmsgstr "b"\n',
+            "nested/locale/nl/app.po": 'msgid "a"\nmsgstr "c"\n',
+            "nested/locale/app.pot": 'msgid "a"\nmsgstr ""\n',
+            "nested/locale/other.pot": "",
+            "owned/po/en.po": 'msgid "a"\nmsgstr ""\n',
+            "owned/po/de.po": 'msgid "a"\nmsgstr "b"\n',
+            "owned/po/owned.pot": "",
+            "both/po/en.po": 'msgid "a"\nmsgstr "A"\n',
+            "both/po/de.po": 'msgid "a"\nmsgstr "b"\n',
+            "both/po/both.pot": "",
+            "odd[1]/po/de.po": 'msgid "a"\nmsgstr "b"\n',
+            "odd[1]/po/nl.po": 'msgid "a"\nmsgstr "c"\n',
+            "odd[1]/po/x*.pot": "",
+        },
+    )
+    detection = detect(tmp_path)
+    assert {surface.pattern: surface.patterns[1:] for surface in detection.surfaces} == {
+        "both/po/{locale}.po": (),  # en.po is the source catalog, translated or not
+        "gnu/po/{locale}.po": ("gnu/po/hello.pot",),
+        "nested/locale/{locale}/app.po": ("nested/locale/app.pot",),
+        "odd[1]/po/{locale}.po": (),
+        "owned/po/{locale}.po": (),  # en.po holds the source text
+        "two/po/{locale}.po": (),
+    }
+    assert detection.source_locale == "en"
+    rendered = init.render(detection).replace("\n# ", " ")
+    assert "The template gnu/po/hello.pot holds the source text: no catalog holds en" in rendered
+
+
+def test_a_name_that_is_no_known_locale_is_left_out(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        {
+            "web/en.json": '{"a": "A"}',
+            "web/fr.json": '{"a": "B"}',
+            "web/app.json": '{"name": "shop"}',
+            "web/api.json": '{"url": "/"}',
+            "web/schema.json": "{}",
+        },
+    )
+    [surface] = detect(tmp_path).surfaces
+    assert (surface.locales, surface.left_out) == (("en", "fr"), ("web/api.json", "web/app.json"))
+    rendered = init.render(detect(tmp_path))
+    assert "web/api.json, web/app.json are not named after a locale CLDR knows" in rendered
+    assert 'locales = ["en", "fr"]\n' in rendered
+
+
 def test_flutter_without_l10n_yaml(tmp_path: Path) -> None:
     write(
         tmp_path,

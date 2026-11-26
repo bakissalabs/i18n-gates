@@ -20,7 +20,8 @@ SCHEMA_URI = (
     "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json"
 )
 INFORMATION_URI = "https://github.com/bakissalabs/i18n-gates"
-#: Paths are relative to the project root, the directory of the configuration file.
+#: Paths are relative to the repository root, the first folder above the configuration
+#: that holds ``.git`` (else the folder of the configuration): the root of a checkout.
 SRCROOT = "%SRCROOT%"
 #: The key of the line-independent identity in ``partialFingerprints``.
 FINGERPRINT_KEY = "i18nGates/v1"

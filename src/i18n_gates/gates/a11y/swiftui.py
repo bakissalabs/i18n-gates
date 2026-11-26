@@ -164,10 +164,9 @@ def _fixed_heights(
             or source.text(index - 1) in _NOT_A_VIEW
         ):
             continue
-        holds = _holds_text(source, index, scaled, constants)
-        if holds is None:
+        end = _holds_text(source, index, scaled, constants)
+        if end is None:
             continue
-        end, text_line = holds
         links = source.chain_after(end)
         if name in TEXT_VIEWS and not _text_grows(source, links, scaled, constants):
             continue
@@ -179,7 +178,7 @@ def _fixed_heights(
         if name in STACKS:
             if value > STACK_HEIGHT_LIMIT:
                 continue
-            what += f" and holds the text on line {text_line}"
+            what += " and holds text"
         yield source.finding(
             "A002",
             f"{what}: at large Dynamic Type sizes the text is truncated; use "
@@ -190,8 +189,8 @@ def _fixed_heights(
 
 def _holds_text(
     source: Source, index: int, scaled: frozenset[str], constants: dict[str, float]
-) -> tuple[int, int] | None:
-    """Where the view at ``index`` ends and the line of its text, if it shows text."""
+) -> int | None:
+    """Where the view at ``index`` ends, if it shows text."""
     name = source.text(index)
     paren = index + 1 if source.text(index + 1) == "(" else None
     end = _view_end(source, index)
@@ -201,7 +200,7 @@ def _holds_text(
     if name in TEXT_VIEWS or (name == "Button" and title is not None):
         if paren is None or (title is not None and source.is_glyph(title.start, title.end)):
             return None
-        return end, source.tokens[index].line
+        return end
     closed = source.partner[paren] if paren is not None else index
     content = _content_closure(name, arguments, source.closures_after(closed))
     if content is None:
@@ -212,7 +211,7 @@ def _holds_text(
             and source.text(call + 1) == "("
             and _text_grows(source, source.chain_after(_view_end(source, call)), scaled, constants)
         ):
-            return end, source.tokens[call].line
+            return end
     return None
 
 

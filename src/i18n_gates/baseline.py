@@ -27,6 +27,9 @@ A check matches on ``fingerprint`` and ``count``. ``rule`` tells whether a run c
 entry at all: a run limited to some gates, or without the preview rules, neither counts the
 entries of the other rules as fixed nor drops them when it records. ``path`` and ``message``
 (those of the first occurrence) help a reviewer read the file.
+
+A catalog that cannot be read (G001) or holds nothing (G002) is never recorded: nothing in it
+is checked, so a check always fails on it, whatever the baseline says.
 """
 
 from __future__ import annotations
@@ -49,6 +52,9 @@ SCHEMA_VERSION = 1
 
 _SEPARATOR = "\x1f"
 _FINGERPRINT = re.compile(r"[0-9a-f]{32}")
+
+#: The rules a baseline never records nor hides: what they report leaves the rest unchecked.
+NEVER_RECORDED = frozenset({"G001", "G002"})
 
 #: Whether a run checks a rule, by rule ID.
 Scope = Callable[[str], bool]
@@ -89,11 +95,16 @@ class Entry:
     message: str
 
 
+def recordable(findings: Sequence[Finding]) -> list[Finding]:
+    """The findings a baseline may record: all but those of :data:`NEVER_RECORDED`."""
+    return [finding for finding in findings if finding.rule not in NEVER_RECORDED]
+
+
 def entries(findings: Sequence[Finding]) -> list[Entry]:
-    """Group findings by fingerprint, sorted by file, rule, then fingerprint."""
+    """Group the recordable findings by fingerprint, sorted by file, rule, then fingerprint."""
     counts: Counter[str] = Counter()
     first: dict[str, Finding] = {}
-    for finding in sorted(findings, key=Finding.sort_key):
+    for finding in sorted(recordable(findings), key=Finding.sort_key):
         identity = fingerprint(finding)
         counts[identity] += 1
         first.setdefault(identity, finding)
@@ -151,12 +162,17 @@ def merge(findings: Sequence[Finding], previous: Sequence[Entry], checked: Scope
     """The entries of a new baseline: the findings, and the previous entries left unchecked.
 
     A previous entry whose rule this run did not check (another gate, a preview rule) is
-    kept as it was; the others give way to what the run found.
+    kept as it was; the others give way to what the run found. Neither the findings nor the
+    previous entries of :data:`NEVER_RECORDED` are recorded.
     """
     recorded = entries(findings)
     fresh = {entry.fingerprint for entry in recorded}
     kept = [
-        entry for entry in previous if not checked(entry.rule) and entry.fingerprint not in fresh
+        entry
+        for entry in previous
+        if not checked(entry.rule)
+        and entry.rule not in NEVER_RECORDED
+        and entry.fingerprint not in fresh
     ]
     return _sorted(recorded + kept)
 
@@ -244,14 +260,16 @@ def compare(findings: Sequence[Finding], recorded: Sequence[Entry], checked: Sco
 
     Findings of one fingerprint are taken in file order, so that the ones a baseline cannot
     cover are the last ones, whatever the order given. A recorded finding of a rule the run
-    did not check is not fixed: it was not looked for.
+    did not check is not fixed: it was not looked for. A finding of :data:`NEVER_RECORDED` is
+    always new, and an entry of one of them, written by hand, is ignored.
     """
+    recorded = [entry for entry in recorded if entry.rule not in NEVER_RECORDED]
     left = {entry.fingerprint: entry.count for entry in recorded}
     new: list[Finding] = []
     hidden = 0
     for finding in sorted(findings, key=Finding.sort_key):
         identity = fingerprint(finding)
-        if left.get(identity, 0) > 0:
+        if finding.rule not in NEVER_RECORDED and left.get(identity, 0) > 0:
             left[identity] -= 1
             hidden += 1
         else:

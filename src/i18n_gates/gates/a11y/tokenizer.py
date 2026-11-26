@@ -92,7 +92,6 @@ class Suppression:
     line: int
     rules: frozenset[str]
     reason: str | None
-    comment_line: int
 
 
 class LexError(Exception):
@@ -189,9 +188,7 @@ class _Scanner:
     def emit(self, kind: Kind, start: int, end: int) -> int:
         line, column = self.position(start)
         for suppression in self.pending:
-            self.suppressions.append(
-                Suppression(line, suppression.rules, suppression.reason, suppression.comment_line)
-            )
+            self.suppressions.append(Suppression(line, suppression.rules, suppression.reason))
         self.pending.clear()
         self.tokens.append(Token(kind, self.source[start:end], line, column, start, end))
         self.code_end = end
@@ -304,7 +301,7 @@ class _Scanner:
             return
         rules = frozenset(rule.strip().upper() for rule in body["rules"].split(","))
         line = self.position(start)[0]
-        suppression = Suppression(line, rules, body["reason"] or None, line)
+        suppression = Suppression(line, rules, body["reason"] or None)
         # A multi-line string token starts on an earlier line than the one it ends on.
         if self.tokens and self.position(self.code_end)[0] == line:
             self.suppressions.append(suppression)

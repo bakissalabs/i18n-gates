@@ -23,7 +23,11 @@ Path                                   Format            ``files``
 A layout that only a file name or a folder name gives (``fr.json``, ``fr/N.json``, ``fr.toml``,
 ``fr.po``, ``fr/N.po``) needs two locales CLDR knows, so that ``data/us.json`` alone is not
 taken for a catalog. The locales of a surface are then those the check itself will read: the
-pattern is expanded by :func:`files.expand`. Flutter's ``l10n.yaml`` names the template of its
+pattern is expanded by :func:`files.expand`. A file it matches whose name is not a locale CLDR
+knows (``app.json`` beside ``en.json``) is left out, and the configuration lists the locales so
+that the check leaves it out too. A gettext surface without a catalog of the source locale
+takes its template (``D/N.pot`` beside ``D/{locale}/…/N.po``, or the one ``.pot`` beside
+``D/{locale}.po``) as the source catalog. Flutter's ``l10n.yaml`` names the template of its
 ``arb-dir``. JSON values tell the syntax: ``{{.Name}}`` is a Go template, ``{{name}}`` or a
 ``_one`` key i18next, ``{name}`` ICU; without any, ``messages/`` is taken for next-intl (ICU)
 and ``D/{locale}/N.json`` for i18next, each said to be a guess.
@@ -153,9 +157,7 @@ _LAYOUTS: dict[str, _Layout] = {
         "go",
         "go-i18n message files, one per locale; translate.<locale>.toml files are left out.",
     ),
-    "po": _Layout(
-        "po", "gettext", "gettext catalogs, one per locale; a .pot template is not read."
-    ),
+    "po": _Layout("po", "gettext", "gettext catalogs, one per locale."),
     "json": _Layout("json", "web", "JSON message bundles, one file per locale."),
     "i18next": _Layout("i18next", "web", "i18next resources, one file per locale."),
 }
@@ -173,8 +175,10 @@ class Surface:
     """A catalog set found by :func:`detect`.
 
     ``locales`` are those the check will read, sorted; for Android, the ``values-<locale>``
-    folders only, ``has_default`` telling whether ``values/`` exists. ``source_locale`` is set
-    when the surface needs its own, with ``source_note`` saying why.
+    folders only, ``has_default`` telling whether ``values/`` exists. ``left_out`` are the files
+    the pattern matches whose name is not a locale CLDR knows. ``template`` is the gettext
+    template that holds the source text when no catalog does. ``source_locale`` is set when the
+    surface needs its own, with ``source_note`` saying why.
     """
 
     kind: str
@@ -189,31 +193,38 @@ class Surface:
     name: str = ""
     source_locale: str | None = None
     source_note: str | None = None
+    left_out: tuple[str, ...] = ()
+    template: str | None = None
 
     @property
     def layout(self) -> _Layout:
         """How the surface is configured."""
         return _LAYOUTS[self.kind]
 
+    @property
+    def patterns(self) -> tuple[str, ...]:
+        """The ``files`` patterns: the catalogs, then the template that stands for the source."""
+        return (self.pattern,) if self.template is None else (self.pattern, self.template)
+
     def serves(self, locale: str) -> bool:
         """Whether ``locale`` can be the source locale of this surface."""
-        if self.kind == "android" and self.has_default:
+        if (self.kind == "android" and self.has_default) or self.template is not None:
             return True
         if self.kind == "xcstrings" and self.fact is None:
             return True
         return locale in self.locales
 
     def tagged(self) -> list[tuple[str, files.MatchedFile]]:
-        """The files whose path names a valid locale, with that locale."""
+        """The files whose path names one of the locales, with that locale."""
         return [
             (tag, match)
             for match in self.matched
-            if (tag := _normalized(match.token or "")) is not None
+            if (tag := _normalized(match.token or "")) is not None and tag in self.locales
         ]
 
     def shown_locales(self, source: str) -> list[str]:
         """The locales to list in the configuration, the source one included."""
-        if self.kind == "android" and self.has_default:
+        if (self.kind == "android" and self.has_default) or self.template is not None:
             return sorted({*self.locales, source})
         return list(self.locales)
 
@@ -445,15 +456,25 @@ def _surface(project: _Project, kind: str, pattern: str) -> Surface:
     if kind == "xcstrings":
         return _xcstrings(project, pattern, matched)
     found: set[str] = set()
+    left_out: list[str] = []
     has_default = False
     for match in matched:
         token = match.token or ""
-        tag = _android_locale(token) if kind == "android" else _normalized(token)
+        tag = _android_locale(token) if kind == "android" else _known_locale(token)
         if tag == "":
             has_default = True
         elif tag is not None:
             found.add(tag)
-    surface = Surface(kind, pattern, matched, tuple(sorted(found)), has_default=has_default)
+        elif kind != "android" and _normalized(token) is not None:
+            left_out.append(match.path)  # a name the check would read as a locale
+    surface = Surface(
+        kind,
+        pattern,
+        matched,
+        tuple(sorted(found)),
+        has_default=has_default,
+        left_out=tuple(left_out),
+    )
     surface.discriminator = _discriminator(surface)
     if kind == "arb":
         surface.fact = _arb_fact(project, surface)
@@ -563,6 +584,28 @@ def _gettext(project: _Project, surface: Surface) -> None:
     if len(untranslated) == 1:
         tag, path = untranslated[0]
         surface.fact = Fact(tag, f"{path}, the only catalog that translates nothing")
+    else:
+        surface.template = _template(project, surface.pattern)
+
+
+def _template(project: _Project, pattern: str) -> str | None:
+    """The gettext template of a catalog set: ``D/N.pot``, else the one ``.pot`` in ``D/``.
+
+    ``D`` is the folder that holds the locales, and ``N`` the name of the catalogs.
+    """
+    head, _, tail = pattern.partition("{locale}")
+    directory = PurePosixPath(head) if head.endswith("/") else PurePosixPath(head).parent
+    named = _join(directory, f"{PurePosixPath(tail).stem}.pot")
+    if tail.startswith("/") and named in project.known:
+        return named if not _UNSAFE_PATH.search(named) else None
+    beside = [
+        path
+        for path in project.paths
+        if path.endswith(".pot") and PurePosixPath(path).parent == directory
+    ]
+    if len(beside) == 1 and not _UNSAFE_PATH.search(beside[0]):
+        return beside[0]
+    return None
 
 
 def _translates_nothing(project: _Project, path: str, tag: str) -> bool:
@@ -729,18 +772,21 @@ def _resolve_sources(surfaces: list[Surface]) -> tuple[str, str]:
             surface.source_note = (
                 f"A guess: this surface has no {source} catalog, the source locale of the others."
             )
+        if surface.template is not None and (surface.source_locale or source) in surface.locales:
+            surface.template = None  # the source locale has a catalog of its own
     return source, note
 
 
 def _guess(surfaces: list[Surface]) -> tuple[str, str]:
     """The locale most surfaces have, English first, then the smallest tag; else English.
 
-    The translations of an Android ``values/`` folder are left out: it holds the source.
+    The translations of an Android ``values/`` folder, or of a gettext template, are left out:
+    the folder or the template holds the source.
     """
     counts = Counter(
         tag
         for surface in surfaces
-        if surface.kind != "android" or not surface.has_default
+        if (surface.kind != "android" or not surface.has_default) and surface.template is None
         for tag in surface.locales
     )
     if not counts:
@@ -836,16 +882,34 @@ def render(detection: Detection) -> str:
         f"source-locale = {_toml(detection.source_locale)}",
     ]
     for surface in detection.surfaces:
-        shown = ", ".join(surface.shown_locales(surface.source_locale or detection.source_locale))
-        lines.extend(("", *_comment(f"{surface.layout.description} Locales: {shown}.")))
+        source = surface.source_locale or detection.source_locale
+        shown = surface.shown_locales(source)
+        lines.extend(("", *_comment(f"{surface.layout.description} Locales: {', '.join(shown)}.")))
+        if surface.template is not None:
+            lines.extend(
+                _comment(
+                    f"The template {surface.template} holds the source text: no catalog holds "
+                    f"{source}, so the check reads the template as {source}."
+                )
+            )
         lines.extend(
             (
                 "[[i18n.surfaces]]",
                 f"name = {_toml(surface.name)}",
                 f"format = {_toml(surface.layout.format)}",
-                f"files = {_toml(surface.pattern)}",
+                f"files = {_toml(surface.patterns)}",
             )
         )
+        if surface.left_out:
+            names = ", ".join(surface.left_out)
+            verb, pronoun = ("is", "it") if len(surface.left_out) == 1 else ("are", "them")
+            lines.extend(
+                _comment(
+                    f"{names} {verb} not named after a locale CLDR knows: listing the locales "
+                    f"leaves {pronoun} out."
+                )
+            )
+            lines.append(f"locales = [{', '.join(map(_toml, shown))}]")
         if surface.placeholders_note is not None:
             lines.extend(_comment(surface.placeholders_note))
         if surface.placeholders is not None:
@@ -939,7 +1003,7 @@ def _summary(detection: Detection, path: Path) -> str:
         (
             surface.name,
             surface.layout.format + (f" ({surface.placeholders})" if surface.placeholders else ""),
-            surface.pattern,
+            " + ".join(surface.patterns),
             ", ".join(surface.shown_locales(surface.source_locale or detection.source_locale)),
         )
         for surface in detection.surfaces

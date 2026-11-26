@@ -68,6 +68,8 @@ _CHARSET = re.compile(r"charset\s*=\s*([^\s;]+)", re.IGNORECASE)
 # The charset of a template (`.pot`) not yet filled in: gettext reads it as ASCII, and the
 # reader as UTF-8, which reads ASCII the same.
 _UNSET_CHARSET = "charset"
+# The plural rule of a template not yet filled in, as xgettext writes it: no rule at all.
+_UNSET_PLURAL_FORMS = re.compile(r"nplurals\s*=\s*INTEGER\s*;\s*plural\s*=\s*EXPRESSION\s*;?")
 _ASCII_PROBE = bytes(range(0x20, 0x7F)) + b"\t\n\r"
 _SYNTAX_OF_FLAG = {
     "c-format": "c-printf",
@@ -373,8 +375,13 @@ def _plural_rule(header: _Entry | None, locale: str) -> _Rule:
     rules = plurals.lookup(locale)
     written = _header_field(header, "Plural-Forms")
     forms = plural_forms.DEFAULT
-    # Lingui writes an empty `Plural-Forms:`, which gettext reads as no rule at all.
-    if written is not None and written.value:
+    # Lingui writes an empty `Plural-Forms:`, which gettext reads as no rule at all, and a
+    # template leaves xgettext's placeholders in it.
+    if (
+        written is not None
+        and written.value
+        and not _UNSET_PLURAL_FORMS.fullmatch(written.value.strip())
+    ):
         try:
             forms = plural_forms.parse(written.value)
             plural_forms.check(

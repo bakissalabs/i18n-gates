@@ -69,6 +69,14 @@ def test_reference_output(capsys: pytest.CaptureFixture[str]) -> None:
     assert captured.out == reference.read_text(encoding="utf-8")
 
 
+def test_no_message_names_a_line() -> None:
+    """The position carries the line: a message that names one goes stale with every edit."""
+    settings = config.load(CONFIG)
+    findings = runner.run(settings, Project(PROJECT, "i18n-gates.toml"), ["a11y"], preview=True)
+    assert findings
+    assert [f.message for f in findings if re.search(r"\bline \d", f.message)] == []
+
+
 def test_every_marked_line_is_reported_and_nothing_else() -> None:
     settings = config.load(CONFIG)
     findings = runner.run(settings, Project(PROJECT, "i18n-gates.toml"), ["a11y"], preview=True)
@@ -214,11 +222,11 @@ def test_a_suppression_without_a_reason_suspends_nothing_and_says_so(tmp_path: P
     [finding] = check(tmp_path, 'compose = "a"', {"a/Main.kt": source})
     assert finding.startswith(f"a/Main.kt:3:5 {CLIPPED_AT}")
     assert finding.endswith(
-        '; the suppression on line 2 gives no reason, so it suspends nothing: write "-- <reason>"'
+        '; its suppression gives no reason, so it suspends nothing: write "-- <reason>"'
     )
     trailing = CLIPPED.rstrip() + " // i18n-gates: ignore A001 --\n"
     [finding] = check(tmp_path, 'compose = "a"', {"a/Main.kt": trailing})
-    assert "the suppression on line 1 gives no reason" in finding
+    assert "its suppression gives no reason" in finding
 
 
 def test_a_suppression_of_another_rule_or_line_suspends_nothing(tmp_path: Path) -> None:

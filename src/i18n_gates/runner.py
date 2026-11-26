@@ -36,7 +36,8 @@ def run(
     """Run gates and return their findings, sorted, with severities applied.
 
     A rule set to ``off`` reports nothing. A preview rule reports only with ``preview``, or
-    when the ``[rules]`` table turns it on by name.
+    when the ``[rules]`` table turns it on by name. Paths start from the repository root
+    (:attr:`Project.prefix`).
     """
     findings: list[Finding] = []
     with _without_cycle_collection():
@@ -46,7 +47,12 @@ def run(
     for finding in findings:
         rule = rules.BY_ID[finding.rule]
         if enabled(config, rule, preview=preview):
-            settled.append(dataclasses.replace(finding, severity=config.severity_of(rule)))
+            location = finding.location
+            if project.prefix:
+                location = location._replace(path=project.shown(location.path))
+            settled.append(
+                dataclasses.replace(finding, location=location, severity=config.severity_of(rule))
+            )
     return sorted(set(settled), key=Finding.sort_key)
 
 

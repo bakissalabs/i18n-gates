@@ -1,0 +1,40 @@
+# i18n-gates configuration, written by `i18n-gates init` from the catalogs it found:
+# review it, then run `i18n-gates check`. Every key is described by the JSON schema,
+# https://github.com/bakissalabs/i18n-gates/blob/main/schema/i18n-gates.schema.json
+# and every rule by `i18n-gates explain <ID>`, or at
+# https://github.com/bakissalabs/i18n-gates/tree/main/docs/rules
+version = 1
+
+[i18n]
+# A guess: no catalog names its source locale, and en is the default, since the catalogs found do
+# not name it. Check it: every other locale is compared with it.
+source-locale = "en"
+
+# gettext catalogs, one per locale. Locales: de, en, nl.
+# The template translations/messages.pot holds the source text: no catalog holds en, so the check
+# reads the template as en.
+[[i18n.surfaces]]
+name = "gettext"
+format = "po"
+files = ["translations/{locale}/LC_MESSAGES/messages.po", "translations/messages.pot"]
+
+# The gates below are off until you uncomment them.
+#
+# constants: values that must be identical across the languages of the codebase,
+# such as error codes (Go, Swift, Kotlin, TypeScript, JavaScript, Dart).
+# [[constants.sets]]
+# name = "error-codes"
+# sources = [
+#   { name = "backend", files = "backend/errors/*.go" },
+#   { name = "ios", files = "ios/App/ServerError.swift" },
+# ]
+#
+# a11y: SwiftUI and Compose patterns that break large text or screen readers.
+# For example:
+# [a11y]
+# compose = "android/app/src/main/java"
+# swiftui = "ios/App"
+#
+# The severity of a rule, by ID: "error", "warn" or "off".
+# [rules]
+# I402 = "warn"

@@ -137,7 +137,7 @@ def test_a_stack_names_its_text() -> None:
         "HStack {\n    Image(systemName: icon)\n    Text(title)\n}\n.frame(height: 32)"
     )
     assert finding.startswith(
-        "5:2 A002 HStack has a fixed height (.frame(height: 32)) and holds the text on line 3:"
+        "5:2 A002 HStack has a fixed height (.frame(height: 32)) and holds text:"
     )
 
 

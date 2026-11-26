@@ -1,0 +1,74 @@
+[
+  {
+    "description": "G002: surface \"admin\": no catalog matches \"admin/{locale}.json\"",
+    "check_name": "G002",
+    "fingerprint": "ed8f563dcf40653243b516727bf34dc4",
+    "severity": "major",
+    "location": {
+      "path": "apps/shop/i18n-gates.toml",
+      "lines": {
+        "begin": 1
+      }
+    }
+  },
+  {
+    "description": "A004: .system(size: 13) is a fixed point size: the text ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a @ScaledMetric size",
+    "check_name": "A004",
+    "fingerprint": "72ab44e990edf0834e6a8e73cee037ca",
+    "severity": "major",
+    "location": {
+      "path": "apps/shop/ios/Card.swift",
+      "lines": {
+        "begin": 5
+      }
+    }
+  },
+  {
+    "description": "I001: \"cart.empty\" is missing from fr (apps/shop/web/fr.json)",
+    "check_name": "I001",
+    "fingerprint": "8a10e814e4a38074847810516e4f9810",
+    "severity": "major",
+    "location": {
+      "path": "apps/shop/web/en.json",
+      "lines": {
+        "begin": 4
+      }
+    }
+  },
+  {
+    "description": "I001: \"terms\" is missing from fr (apps/shop/web/fr.json)",
+    "check_name": "I001",
+    "fingerprint": "09825db9ad5d576fcdf3b576a863fc12",
+    "severity": "major",
+    "location": {
+      "path": "apps/shop/web/en.json",
+      "lines": {
+        "begin": 6
+      }
+    }
+  },
+  {
+    "description": "I004: \"terms\" is also defined in apps/shop/web/en.json on line 6",
+    "check_name": "I004",
+    "fingerprint": "0450bcb649c38efbe497d852994d6a4d",
+    "severity": "major",
+    "location": {
+      "path": "apps/shop/web/legal/en.json",
+      "lines": {
+        "begin": 2
+      }
+    }
+  },
+  {
+    "description": "G001: trailing comma before '}'",
+    "check_name": "G001",
+    "fingerprint": "5fe024fd7d02206d1cf71ba2527f572b",
+    "severity": "major",
+    "location": {
+      "path": "apps/shop/web/legal/fr.json",
+      "lines": {
+        "begin": 2
+      }
+    }
+  }
+]

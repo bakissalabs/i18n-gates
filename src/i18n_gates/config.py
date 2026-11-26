@@ -238,7 +238,8 @@ class Surface:
     format: str = option("Catalog format.", choices=_format_names)
     files: tuple[str, ...] = option(
         "Catalog files, relative to the configuration: '*', '**', and the placeholder "
-        "{locale} (or {android} for an Android resource folder qualifier).",
+        "{locale} (or {android} for an Android resource folder qualifier). A gettext template "
+        "(.pot) takes no placeholder: it is read as the source locale.",
         parse=_pattern,
         single=True,
         min_items=1,
@@ -252,7 +253,8 @@ class Surface:
         parse=_locale,
     )
     locales: tuple[str, ...] | LocalesFrom | None = option(
-        "Locales the surface serves: a list, or read from code; defaults to the catalogs found.",
+        "Locales the surface serves: a list, or read from code; defaults to the catalogs found. "
+        "A file whose name is neither one of them nor a locale CLDR knows is then not read.",
         default=None,
         parse=_locale,
     )
@@ -618,7 +620,12 @@ def _check_i18n(i18n: I18n, issues: list[Issue]) -> None:
                         f"a {surface.format} file holds every locale: remove {{{placeholder}}}",
                     )
                 )
-            elif not format_.multi_locale and placeholder is None:
+            elif (
+                not format_.multi_locale
+                and placeholder is None
+                # A template holds the source locale, which its path never names.
+                and not format_.is_template(pattern)
+            ):
                 issues.append(
                     Issue(
                         f"{path}.files[{position}]",

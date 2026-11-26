@@ -75,7 +75,8 @@ def _parser() -> argparse.ArgumentParser:
         "baseline",
         help="record the current findings, so that check fails only on new ones",
         description="Record the current findings, warnings included, in a baseline file; "
-        "check then hides them and fails only on new ones.",
+        "check then hides them and fails only on new ones. An unreadable or empty catalog "
+        "(G001, G002) is never recorded.",
     )
     _add_run_options(record)
     record.add_argument(
@@ -175,8 +176,7 @@ def _prepare(options: argparse.Namespace) -> _Run:
         gates = runner.select_gates(settings, _gate_names(options.gate))
     except runner.UsageError as error:
         raise _UsageExit(f"i18n-gates: error: {error}") from None
-    root = config_path.resolve().parent
-    return _Run(settings, Project(root, config_path.name), gates, options.preview)
+    return _Run(settings, Project.of(config_path), gates, options.preview)
 
 
 class _UsageExit(Exception):  # noqa: N818 - a control-flow signal, not an error
@@ -209,9 +209,16 @@ def _baseline(options: argparse.Namespace) -> int:
     except baseline.BaselineError as error:
         sys.stderr.write(f"i18n-gates: error: {error}\n")
         return USAGE
-    kept = sum(entry.count for entry in recorded) - len(findings)
+    recordable = len(baseline.recordable(findings))
+    kept = sum(entry.count for entry in recorded) - recordable
     note = f"; kept {_count(kept, 'finding')} of rules this run did not check" if kept else ""
-    sys.stdout.write(f"Recorded {_count(len(findings), 'finding')} in {path}{note}.\n")
+    sys.stdout.write(f"Recorded {_count(recordable, 'finding')} in {path}{note}.\n")
+    unrecorded = len(findings) - recordable
+    if unrecorded:
+        sys.stderr.write(
+            f"i18n-gates: {_count(unrecorded, 'finding')} of unreadable or empty catalogs "
+            "(G001, G002) not recorded: check fails on them until they are fixed\n"
+        )
     return OK
 
 
