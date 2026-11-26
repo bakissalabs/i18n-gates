@@ -424,21 +424,18 @@ def deepest(node: JsonValue, depth: int) -> Anchor:
     return jsonpos.value_at(node, 0)
 
 
-@pytest.mark.parametrize(("opening", "closing", "width"), [("[", "]", 1), ('{"k":', "}", 5)])
+@pytest.mark.parametrize(("opening", "width"), [("[", 1), ('{"k":', 5)])
 @pytest.mark.parametrize("levels", [MAX_DEPTH + 1, 100_000])
 def test_nesting_beyond_max_depth_is_an_error_at_the_bracket_too_many(
-    opening: str, closing: str, width: int, levels: int
+    opening: str, width: int, levels: int
 ) -> None:
-    # Unterminated, and deeper than the standard library can recurse: the strict parser says
-    # where. A valid text that deep is refused where a reader walks it (too_deep).
-    texts = [opening * levels]
-    if levels > MAX_DEPTH + 1:
-        texts.append(opening * levels + "0" + closing * levels)
-    for text in texts:
-        error = error_of(text)
+    # Unterminated, so that the strict parser says where. A valid text that deep may be
+    # decoded or not, as the standard library's stack allows: a reader refuses it where it
+    # walks that deep (too_deep).
+    error = error_of(opening * levels)
 
-        assert error.message == f"nesting deeper than {MAX_DEPTH} levels"
-        assert error.position == Position(1, MAX_DEPTH * width + 1)
+    assert error.message == f"nesting deeper than {MAX_DEPTH} levels"
+    assert error.position == Position(1, MAX_DEPTH * width + 1)
 
 
 @pytest.mark.parametrize(("opening", "closing", "width"), [("[", "]", 1), ('{"k":', "}", 5)])
@@ -455,7 +452,7 @@ def test_a_reader_refuses_a_valid_text_nested_too_deep_at_the_bracket_too_many(
 
 
 @pytest.mark.parametrize("deep", ["[" * 600 + "]" * 600, '{"k":' * 600 + "0" + "}" * 600])
-def test_positions_step_over_what_is_nested_too_deep_to_be_read(deep: str) -> None:
+def test_positions_are_found_past_nesting_deeper_than_a_reader_walks(deep: str) -> None:
     document = parse(f'{{"deep": {deep},\n "after": "x"}}')
 
     assert members(document)[1][1:] == (Position(2, 2), "x", Position(2, 11))
