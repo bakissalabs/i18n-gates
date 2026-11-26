@@ -88,17 +88,6 @@ jobs:
         env:
           I18N_GATES_PERFORMANCE: "1"
         run: python -m pytest tests/test_performance.py
-      - name: Probe (temporary)
-        env:
-          I18N_GATES_PERFORMANCE: "1"
-        run: |
-          git fetch --no-tags --depth=1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" main
-          git worktree add "$RUNNER_TEMP/main" FETCH_HEAD
-          for i in 1 2 3 4; do
-            GITHUB_STEP_SUMMARY="$RUNNER_TEMP/new" python -m pytest -q tests/test_performance.py -k fast || true
-            (cd "$RUNNER_TEMP/main" && GITHUB_STEP_SUMMARY="$RUNNER_TEMP/old" python -m pytest -q tests/test_performance.py -k fast || true)
-          done
-          echo "PROBE new"; cat "$RUNNER_TEMP/new"; echo "PROBE old"; cat "$RUNNER_TEMP/old"
 
   package:
     runs-on: ubuntu-latest
