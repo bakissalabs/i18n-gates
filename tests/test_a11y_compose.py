@@ -154,12 +154,13 @@ def test_explicit_textoverflow_clip_is_reported() -> None:
         "maxLines = 1, overflow = TextOverflow.Ellipsis",
         "maxLines = 1, overflow = TextOverflow.Visible",
         "maxLines = 1, overflow = overflow",
-        "maxLines = 1, autoSize = TextAutoSize.StepBased()",
+        "maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased()",
+        "autoSize = TextAutoSize.StepBased()",
         "softWrap = true",
         "softWrap = false, overflow = TextOverflow.MiddleEllipsis",
     ],
 )
-def test_text_that_wraps_scales_or_ellipsizes_is_not_clipped(arguments: str) -> None:
+def test_text_that_wraps_or_ellipsizes_is_not_clipped(arguments: str) -> None:
     separator = ", " if arguments else ""
     assert at(f'Text("%d".format(n){separator}{arguments})') == []
 
@@ -169,10 +170,21 @@ def test_a001_messages() -> None:
     assert default == (
         "1:1 A001 numeric text is clipped (softWrap = false with the default TextOverflow.Clip): "
         "at a large font size it shows a cut, wrong number without any sign; let it wrap, or "
-        "set autoSize"
+        "end it with overflow = TextOverflow.Ellipsis"
     )
     [explicit] = findings('Text("%d".format(n), maxLines = 2, overflow = TextOverflow.Clip)')
     assert "(maxLines = 2 with TextOverflow.Clip)" in explicit
+
+
+def test_auto_size_still_clips_below_its_smallest_size() -> None:
+    [finding] = findings("Text(formatMoney(x), maxLines = 1, autoSize = TextAutoSize.StepBased())")
+    assert finding.startswith(
+        "1:1 A001 numeric text is clipped (maxLines = 1 with the default TextOverflow.Clip, "
+        "which autoSize keeps below its smallest size): "
+    )
+    assert at(
+        "Text(formatMoney(x), softWrap = false, overflow = TextOverflow.Clip, autoSize = a)"
+    ) == ["1:1 A001"]
 
 
 def test_declarations_are_not_calls() -> None:

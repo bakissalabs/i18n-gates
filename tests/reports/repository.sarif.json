@@ -481,15 +481,15 @@
               "id": "A001",
               "name": "compose-clipped-number",
               "shortDescription": {
-                "text": "Numeric text is clipped in Compose instead of wrapping or scaling."
+                "text": "Numeric text is clipped in Compose instead of wrapping or ending with an ellipsis."
               },
               "fullDescription": {
-                "text": "Numeric text is clipped in Compose instead of wrapping or scaling."
+                "text": "Numeric text is clipped in Compose instead of wrapping or ending with an ellipsis."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A001.md",
               "help": {
-                "text": "Numeric text is clipped in Compose instead of wrapping or scaling. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A001.md",
-                "markdown": "Numeric text is clipped in Compose instead of wrapping or scaling. See [A001 compose-clipped-number](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A001.md)."
+                "text": "Numeric text is clipped in Compose instead of wrapping or ending with an ellipsis. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A001.md",
+                "markdown": "Numeric text is clipped in Compose instead of wrapping or ending with an ellipsis. See [A001 compose-clipped-number](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A001.md)."
               },
               "defaultConfiguration": {
                 "level": "error"

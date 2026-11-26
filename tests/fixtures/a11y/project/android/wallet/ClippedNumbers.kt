@@ -18,6 +18,8 @@ fun Balances(account: Account, amount: Double, count: Int, unread: Int, userName
     Text(formatPrice(amount), maxLines = 1, overflow = TextOverflow.Clip) // expect: A001
     Text(account.formattedBalance, maxLines = 2, overflow = TextOverflow.Clip) // expect: A001
     BasicText(text = balanceLabel(account), maxLines = 1) // expect: A001
+    // autoSize shrinks the text down to its smallest size, then clips it like any other.
+    Text(formatPrice(amount), maxLines = 1, autoSize = TextAutoSize.StepBased()) // expect: A001
 
     // Not a number, not clipped, or cut visibly: not reported.
     Text(userName, maxLines = 1)
@@ -25,7 +27,13 @@ fun Balances(account: Account, amount: Double, count: Int, unread: Int, userName
     Text("%s".format(userName), maxLines = 1)
     Text("Save 50%daily".format(userName), maxLines = 1)
     Text(formatPrice(amount), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    Text(formatPrice(amount), maxLines = 1, autoSize = TextAutoSize.StepBased())
+    Text(
+        formatPrice(amount),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(),
+    )
+    Text(formatPrice(amount), autoSize = TextAutoSize.StepBased())
     Text(formatPrice(amount))
     Text(formatPrice(amount), maxLines = 2)
     Text(formatPrice(amount), maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
