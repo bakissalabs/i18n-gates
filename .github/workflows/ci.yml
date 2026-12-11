@@ -111,7 +111,8 @@ jobs:
           "$RUNNER_TEMP/wheel/bin/pip" install --no-deps dist/*.whl
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel/bin/i18n-gates" --version
-          "$RUNNER_TEMP/wheel/bin/i18n-gates" explain I001 | grep -q "^## What it refuses"
+          explained=$("$RUNNER_TEMP/wheel/bin/i18n-gates" explain I001)
+          grep -q "^## What it refuses" <<<"$explained"
           status=0
           "$RUNNER_TEMP/wheel/bin/i18n-gates" check \
             --config "$GITHUB_WORKSPACE/tests/fixtures/four-surfaces/i18n-gates.toml" || status=$?
