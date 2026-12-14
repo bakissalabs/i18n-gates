@@ -6,7 +6,7 @@
       "tool": {
         "driver": {
           "name": "i18n-gates",
-          "version": "0.1.0.dev0",
+          "version": "<version>",
           "informationUri": "https://github.com/bakissalabs/i18n-gates",
           "rules": [
             {

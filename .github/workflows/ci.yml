@@ -15,12 +15,19 @@ name: ci
 on:
   pull_request:
     # Read by no test, by neither package, by no job of this workflow: the shared checks and
-    # their gitleaks settings, and the manual corpus measurement with its list of apps.
+    # their gitleaks settings, the manual corpus measurement with its list of apps, the
+    # Action's manifest (tested by the action workflow), the pre-commit manifest, and the
+    # release and Scorecard workflows.
     paths-ignore: &unread
       - .github/workflows/checks.yml
       - .gitleaks.toml
       - .github/workflows/corpus.yml
       - tools/corpus.toml
+      - action.yml
+      - .github/workflows/action.yml
+      - .pre-commit-hooks.yaml
+      - .github/workflows/release.yml
+      - .github/workflows/scorecard.yml
   push:
     branches: [main]
     paths-ignore: *unread

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from i18n_gates import baseline, cli, files
+from i18n_gates import __version__, baseline, cli, files
 from i18n_gates.gates import Project
 from test_report_formats import CHECKS
 
@@ -60,6 +60,8 @@ def test_reference_output(
     assert (code, err) == (cli.FINDINGS, "")
     if name in CHECKS:
         CHECKS[name](out)
+    # The version of the tool changes with every release, not the reference.
+    out = out.replace(f'"version": "{__version__}"', '"version": "<version>"')
     reference = REFERENCES / f"repository.{EXTENSIONS[name]}"
     if os.environ.get("I18N_GATES_UPDATE_REFERENCES"):
         reference.write_text(out, encoding="utf-8", newline="\n")
