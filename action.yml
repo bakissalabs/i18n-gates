@@ -1,7 +1,8 @@
 name: i18n-gates
+# The Marketplace refuses a description of 125 characters or more.
 description: >-
-  Catch broken translations before your users do: missing keys, placeholders, CLDR plurals and
-  accessibility across iOS, Android, Flutter, Go and web catalogs.
+  i18n and accessibility gates for iOS, Android, Flutter, Go and web: missing keys, placeholders,
+  exact CLDR plurals.
 author: bakissalabs
 branding:
   icon: globe

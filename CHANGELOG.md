@@ -8,6 +8,17 @@ a minor version, since it may require a plural category that passed before.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-14
+
+### Fixed
+
+- The GitHub Action's description fits the GitHub Marketplace limit, so the Action can be
+  listed there.
+
+### Known limitations
+
+- The I105 limitation of 1.0.0 remains.
+
 ## [1.0.0] - 2026-12-14
 
 The first release.
@@ -36,7 +47,8 @@ The first release.
 
 - I105 misses a percent sign followed by a space and a conversion letter, as in
   `Save 50% on %1$s`: Java reads `% o` as an octal conversion with the space flag and throws
-  at runtime. A fix is planned for 1.0.1.
+  at runtime. A fix is planned for the next patch release.
 
-[Unreleased]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/bakissalabs/i18n-gates/releases/tag/v1.0.0
