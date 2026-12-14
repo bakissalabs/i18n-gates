@@ -2,14 +2,10 @@
 # built wheel. Only actions of GitHub itself, pinned by commit; the development tools come from
 # requirements-dev.txt, exported from uv.lock with hashes.
 #
-# While the repository is private, its minutes come from a monthly quota in which every job is
-# rounded up to the minute, and a minute counts ten times on macOS and twice on Windows. So a
-# pull request and a push to main test every Python version on Ubuntu; a pull request also
-# tests the oldest and the newest on macOS and Windows, one after the other in a single job. A
-# push to main does not repeat those two: its pull request ran them, merged with main as it was
-# then. The full matrix, every version on every OS, runs on demand (workflow_dispatch) and
-# before a release (workflow_call). A change that touches only files this workflow has no use
-# for does not start it (paths-ignore).
+# A pull request tests every Python version on Ubuntu, macOS and Windows; its checks are
+# required to merge, so the workflow starts on every pull request, whatever files it touches.
+# A push to main tests every version on Ubuntu only: its pull request ran the full matrix. The
+# full matrix also runs on demand (workflow_dispatch) and before a release (workflow_call).
 #
 # macOS jobs run on macos-15-intel: GitHub's arm64 macOS runners are unavailable
 # (jobs are cancelled after waiting for a machine). Move back to macos-latest once
@@ -18,23 +14,8 @@ name: ci
 
 on:
   pull_request:
-    # Read by no test, by neither package, by no job of this workflow: the shared checks and
-    # their gitleaks settings, the manual corpus measurement with its list of apps, the
-    # Action's manifest (tested by the action workflow), the pre-commit manifest, and the
-    # release and Scorecard workflows.
-    paths-ignore: &unread
-      - .github/workflows/checks.yml
-      - .gitleaks.toml
-      - .github/workflows/corpus.yml
-      - tools/corpus.toml
-      - action.yml
-      - .github/workflows/action.yml
-      - .pre-commit-hooks.yaml
-      - .github/workflows/release.yml
-      - .github/workflows/scorecard.yml
   push:
     branches: [main]
-    paths-ignore: *unread
   workflow_dispatch:
     inputs:
       full: &full
@@ -93,7 +74,7 @@ jobs:
       matrix:
         # inputs.full is unset on a pull request or a push.
         os: >-
-          ${{ fromJSON(inputs.full
+          ${{ fromJSON((inputs.full || github.event_name == 'pull_request')
           && '["ubuntu-latest", "macos-15-intel", "windows-latest"]'
           || '["ubuntu-latest"]') }}
         python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
@@ -106,47 +87,14 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: requirements-dev.txt
-      - &install
-        name: Install the locked tools
+      - name: Install the locked tools
         run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
-      - &tests
-        name: Tests with branch coverage
+      - name: Tests with branch coverage
         # Not the default shell of Windows, pwsh, which reports only the last command's status.
         shell: bash
         run: |
           python -m coverage run -m pytest
           python -m coverage report
-
-  # One job per OS rather than two: each job is rounded up to the minute on its own.
-  test-oldest-and-newest:
-    name: test (${{ matrix.os }}, 3.11 and 3.15)
-    if: ${{ !inputs.full && github.event_name == 'pull_request' }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15-intel, windows-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Python 3.11
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: requirements-dev.txt
-      - *install
-      - *tests
-      - name: Python 3.15
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.15"
-          cache: pip
-          cache-dependency-path: requirements-dev.txt
-      - *install
-      - *tests
 
   performance:
     runs-on: ubuntu-latest

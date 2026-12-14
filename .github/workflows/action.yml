@@ -1,7 +1,8 @@
 # The GitHub Action of the repository root, run as a user's workflow runs it: with the runner's
-# own Python, on fixtures with and without findings and with a broken configuration. A pull
-# request that touches the Action or what it runs tests it on Ubuntu; every OS runs on demand
-# (workflow_dispatch) and before a release (workflow_call), for the quota reasons given in ci.yml.
+# own Python, on fixtures with and without findings and with a broken configuration, on Ubuntu,
+# macOS and Windows: on a pull request that touches the Action or what it runs, on demand
+# (workflow_dispatch) and before a release (workflow_call). Its checks are not required to merge,
+# so a pull request that touches none of these paths does not start it.
 name: action
 
 on:
@@ -32,10 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: >-
-          ${{ github.event_name == 'pull_request'
-          && fromJSON('["ubuntu-latest"]')
-          || fromJSON('["ubuntu-latest", "macos-15-intel", "windows-latest"]') }}
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
     defaults:
       run:
         shell: bash

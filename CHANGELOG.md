@@ -8,6 +8,10 @@ a minor version, since it may require a plural category that passed before.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-14
+
+The first release.
+
 ### Added
 
 - `check`, `init`, `baseline`, `explain` and `plurals` commands; reports as text, JSON, SARIF,
@@ -24,5 +28,15 @@ a minor version, since it may require a plural category that passed before.
 - A baseline, so that an existing project fails on new findings only.
 - A JSON Schema of the configuration, `schema/i18n-gates.schema.json`.
 - The example app in `examples/`.
+- A GitHub Action that runs with the runner's own Python and lists every finding in the job
+  summary, with an optional SARIF file for code scanning; a pre-commit hook; a Homebrew
+  formula in `bakissalabs/tap`.
 
-[Unreleased]: https://github.com/bakissalabs/i18n-gates/commits/main
+### Known limitations
+
+- I105 misses a percent sign followed by a space and a conversion letter, as in
+  `Save 50% on %1$s`: Java reads `% o` as an octal conversion with the space flag and throws
+  at runtime. A fix is planned for 1.0.1.
+
+[Unreleased]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/bakissalabs/i18n-gates/releases/tag/v1.0.0

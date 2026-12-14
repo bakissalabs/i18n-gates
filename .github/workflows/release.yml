@@ -7,7 +7,9 @@ name: release
 
 on:
   push:
-    tags: ["v*"]
+    # Version tags only: the moving major tag (v1) points users of the Action at the latest
+    # release and publishes nothing.
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
 
 permissions: {}
 
