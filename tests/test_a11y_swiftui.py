@@ -132,6 +132,58 @@ def test_text_that_a_fixed_frame_does_not_truncate(code: str) -> None:
     assert [line for line in at(code) if "A002" in line] == []
 
 
+@pytest.mark.parametrize(
+    "chain",
+    [
+        ".labelStyle(.iconOnly).frame(height: 25)",
+        ".frame(height: 25).labelStyle(.iconOnly)",
+        ".padding(4).frame(height: 25).background(Color.red).labelStyle(.iconOnly)",
+        ".labelStyle(IconOnlyLabelStyle()).frame(height: 25)",
+    ],
+)
+def test_an_icon_only_label_is_exempt_wherever_its_style_lies(chain: str) -> None:
+    assert at(f'Label("Edit", systemImage: "pencil"){chain}') == []
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        'Button { add() } label: { Label("Add", systemImage: "plus").labelStyle(.iconOnly) }'
+        ".frame(height: 44)",
+        'Button { add() } label: { Label("Add", systemImage: "plus") }'
+        ".frame(height: 44).labelStyle(.iconOnly)",
+        'HStack { Label("Add", systemImage: "plus") }.labelStyle(.iconOnly).frame(height: 32)',
+    ],
+)
+def test_a_view_that_holds_only_an_icon_only_label_is_exempt(code: str) -> None:
+    assert at(code) == []
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        'HStack { Label("Add", systemImage: "plus").labelStyle(.titleOnly) }'
+        ".labelStyle(.iconOnly).frame(height: 32)",
+        'HStack { Label("Add", systemImage: "plus").labelStyle(.iconOnly); Text(title) }'
+        ".frame(height: 32)",
+    ],
+)
+def test_a_view_with_a_label_that_shows_its_title_is_reported(code: str) -> None:
+    assert [line.split()[1] for line in at(code)] == ["A002"]
+
+
+@pytest.mark.parametrize(
+    "chain",
+    [
+        ".labelStyle(.titleAndIcon).frame(height: 25).labelStyle(.iconOnly)",
+        ".frame(height: 25).labelStyle(.titleOnly).labelStyle(.iconOnly)",
+    ],
+)
+def test_the_innermost_label_style_wins(chain: str) -> None:
+    found = at(f'Label("Edit", systemImage: "pencil"){chain}')
+    assert [line.split()[1] for line in found] == ["A002"]
+
+
 def test_a_stack_names_its_text() -> None:
     [finding] = findings(
         "HStack {\n    Image(systemName: icon)\n    Text(title)\n}\n.frame(height: 32)"

@@ -798,7 +798,8 @@ class _Set:
             self.report("G002", message, self.config_location, None, source.name)
             source.complete = False
         elif source.complete and not source.values:
-            message = f"{where}: no value declared in {', '.join(paths)}"
+            shown = ", ".join(map(self.project.shown, paths))
+            message = f"{where}: no value declared in {shown}"
             self.report("G002", message, self.config_location, None, source.name)
             source.complete = False
         return source

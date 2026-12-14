@@ -601,6 +601,52 @@
           }
         },
         {
+          "ruleId": "I005",
+          "ruleIndex": 6,
+          "level": "error",
+          "message": {
+            "text": "de-DE is declared but has no catalog (expected apps/shop/mobile/de-DE.json)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/shop/mobile/Locales.swift",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 16
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "i18nGates/v1": "f1d5864284c5ae71a99924ff6642f6c0"
+          }
+        },
+        {
+          "ruleId": "I005",
+          "ruleIndex": 6,
+          "level": "error",
+          "message": {
+            "text": "the fr catalog serves no locale declared in apps/shop/mobile/Locales.swift"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "apps/shop/mobile/fr.json",
+                  "uriBaseId": "%SRCROOT%"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "i18nGates/v1": "8ffc39b967c7cce90e90ef215379707b"
+          }
+        },
+        {
           "ruleId": "I001",
           "ruleIndex": 2,
           "level": "error",

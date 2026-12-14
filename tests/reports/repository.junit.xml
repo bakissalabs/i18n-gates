@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="i18n-gates" tests="6" failures="6" errors="0" time="0">
+<testsuites name="i18n-gates" tests="8" failures="8" errors="0" time="0">
   <testsuite name="G001 parse-error" tests="1" failures="1" errors="0" skipped="0" time="0">
     <testcase name="apps/shop/web/legal/fr.json:2:24" classname="i18n-gates.G001" time="0">
       <failure type="error" message="trailing comma before '}'">error G001 parse-error at apps/shop/web/legal/fr.json:2:24
@@ -31,6 +31,18 @@ See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I001.md</fail
       <failure type="error" message="&quot;terms&quot; is also defined in apps/shop/web/en.json on line 6">error I004 duplicate-key at apps/shop/web/legal/en.json:2:3
 "terms" is also defined in apps/shop/web/en.json on line 6
 See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="I005 locale-mismatch" tests="2" failures="2" errors="0" skipped="0" time="0">
+    <testcase name="apps/shop/mobile/Locales.swift:3:16" classname="i18n-gates.I005" time="0">
+      <failure type="error" message="de-DE is declared but has no catalog (expected apps/shop/mobile/de-DE.json)">error I005 locale-mismatch at apps/shop/mobile/Locales.swift:3:16
+de-DE is declared but has no catalog (expected apps/shop/mobile/de-DE.json)
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md</failure>
+    </testcase>
+    <testcase name="apps/shop/mobile/fr.json" classname="i18n-gates.I005" time="0">
+      <failure type="error" message="the fr catalog serves no locale declared in apps/shop/mobile/Locales.swift">error I005 locale-mismatch at apps/shop/mobile/fr.json
+the fr catalog serves no locale declared in apps/shop/mobile/Locales.swift
+See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md</failure>
     </testcase>
   </testsuite>
   <testsuite name="A004 swiftui-fixed-font-size" tests="1" failures="1" errors="0" skipped="0" time="0">

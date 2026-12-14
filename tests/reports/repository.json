@@ -5,7 +5,7 @@
     "version": "0.1.0.dev0"
   },
   "summary": {
-    "errors": 6,
+    "errors": 8,
     "warnings": 0
   },
   "findings": [
@@ -34,6 +34,32 @@
       "locale": null,
       "key": null,
       "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A004.md"
+    },
+    {
+      "rule": "I005",
+      "slug": "locale-mismatch",
+      "severity": "error",
+      "path": "apps/shop/mobile/Locales.swift",
+      "line": 3,
+      "column": 16,
+      "message": "de-DE is declared but has no catalog (expected apps/shop/mobile/de-DE.json)",
+      "surface": "mobile",
+      "locale": "de-DE",
+      "key": null,
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md"
+    },
+    {
+      "rule": "I005",
+      "slug": "locale-mismatch",
+      "severity": "error",
+      "path": "apps/shop/mobile/fr.json",
+      "line": null,
+      "column": null,
+      "message": "the fr catalog serves no locale declared in apps/shop/mobile/Locales.swift",
+      "surface": "mobile",
+      "locale": "fr",
+      "key": null,
+      "docs": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md"
     },
     {
       "rule": "I001",

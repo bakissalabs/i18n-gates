@@ -25,8 +25,13 @@ def positions(text: str, language: Language) -> list[tuple[str, int, int]]:
     return [(item.value, item.line, item.column) for item in declared_values(text, language)]
 
 
-def check(tmp_path: Path, sets: str, files: Mapping[str, str | bytes]) -> list[str]:
-    """Run the constants gate and render each finding as ``location rule message``."""
+def check(
+    tmp_path: Path, sets: str, files: Mapping[str, str | bytes], prefix: str = ""
+) -> list[str]:
+    """Run the constants gate and render each finding as ``location rule message``.
+
+    ``prefix`` places the configuration in that folder of its repository.
+    """
     for name, content in files.items():
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -35,7 +40,7 @@ def check(tmp_path: Path, sets: str, files: Mapping[str, str | bytes]) -> list[s
         else:
             path.write_text(content, encoding="utf-8")
     settings = config.parse(f"version = 1\n{sets}")
-    found = runner.run(settings, Project(tmp_path, "i18n-gates.toml"), ["constants"])
+    found = runner.run(settings, Project(tmp_path, "i18n-gates.toml", prefix), ["constants"])
     return [f"{finding.location} {finding.rule} {finding.message}" for finding in found]
 
 
@@ -452,6 +457,14 @@ def test_a_source_without_a_file_or_a_value_fails(tmp_path: Path) -> None:
     assert check(tmp_path, TWO_SOURCES, files) == [
         'i18n-gates.toml G002 set "codes": source "go": no file matches "a.go"',
         'i18n-gates.toml G002 set "codes": source "kotlin": no value declared in a.kt',
+    ]
+
+
+def test_a_source_without_a_value_is_named_from_the_repository_root(tmp_path: Path) -> None:
+    files = {"a.go": 'const A = "a"\n', "a.kt": "object Empty\n"}
+    assert check(tmp_path, TWO_SOURCES, files, prefix="apps/shop/") == [
+        'apps/shop/i18n-gates.toml G002 set "codes": source "kotlin": no value declared in '
+        "apps/shop/a.kt",
     ]
 
 

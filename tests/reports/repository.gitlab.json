@@ -24,6 +24,30 @@
     }
   },
   {
+    "description": "I005: de-DE is declared but has no catalog (expected apps/shop/mobile/de-DE.json)",
+    "check_name": "I005",
+    "fingerprint": "f1d5864284c5ae71a99924ff6642f6c0",
+    "severity": "major",
+    "location": {
+      "path": "apps/shop/mobile/Locales.swift",
+      "lines": {
+        "begin": 3
+      }
+    }
+  },
+  {
+    "description": "I005: the fr catalog serves no locale declared in apps/shop/mobile/Locales.swift",
+    "check_name": "I005",
+    "fingerprint": "8ffc39b967c7cce90e90ef215379707b",
+    "severity": "major",
+    "location": {
+      "path": "apps/shop/mobile/fr.json",
+      "lines": {
+        "begin": 1
+      }
+    }
+  },
+  {
     "description": "I001: \"cart.empty\" is missing from fr (apps/shop/web/fr.json)",
     "check_name": "I001",
     "fingerprint": "8a10e814e4a38074847810516e4f9810",

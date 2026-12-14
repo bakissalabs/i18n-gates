@@ -73,10 +73,14 @@ def test_every_path_starts_from_the_root(
     findings = json.loads(out)["findings"]
     assert findings
     assert {finding["path"].partition("shop/")[0] for finding in findings} == {"apps/"}
-    # The messages that name a catalog name it from the root too; G002 quotes a pattern.
+    # The messages that name a file name it from the root too; G002 quotes a pattern.
     messages = [f["message"] for f in findings if f["rule"] in {"I001", "I004"}]
     assert len(messages) == 3
     assert all("apps/shop/web/" in message for message in messages)
+    assert sorted(f["message"] for f in findings if f["rule"] == "I005") == [
+        "de-DE is declared but has no catalog (expected apps/shop/mobile/de-DE.json)",
+        "the fr catalog serves no locale declared in apps/shop/mobile/Locales.swift",
+    ]
 
 
 def test_a_worktree_marks_its_root_with_a_git_file(

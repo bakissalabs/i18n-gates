@@ -158,12 +158,12 @@ def _declared_locales(surface: Surface) -> Iterator[Finding]:
         yield Finding(
             "I005",
             f"{declared.tag} is declared but has no catalog "
-            f"(expected {_expected_path(surface.settings, declared.tag)})",
+            f"(expected {surface.shown(_expected_path(surface.settings, declared.tag))})",
             declared.location,
             surface=surface.name,
             locale=declared.tag,
         )
-    origin = _declaration_origin(surface.settings)
+    origin = _declaration_origin(surface)
     for locale in sorted(found - served):
         catalog = surface.catalogs[locale]
         yield Finding(
@@ -182,7 +182,8 @@ def _expected_path(settings: config.Surface, tag: str) -> str:
     return pattern.replace("{locale}", tag)
 
 
-def _declaration_origin(settings: config.Surface) -> str:
-    if isinstance(settings.locales, config.LocalesFrom):
-        return settings.locales.from_
+def _declaration_origin(surface: Surface) -> str:
+    declared = surface.settings.locales
+    if isinstance(declared, config.LocalesFrom):
+        return surface.shown(declared.from_)
     return "the configuration"

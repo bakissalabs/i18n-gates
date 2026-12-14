@@ -205,12 +205,15 @@ def _holds_text(
     content = _content_closure(name, arguments, source.closures_after(closed))
     if content is None:
         return None
+    outer = source.chain_after(end)
     for call in source.direct_calls(content, control=False):
-        if (
-            source.text(call) in ("Text", "Label")
-            and source.text(call + 1) == "("
-            and _text_grows(source, source.chain_after(_view_end(source, call)), scaled, constants)
-        ):
+        child = source.text(call)
+        if child not in ("Text", "Label") or source.text(call + 1) != "(":
+            continue
+        links = source.chain_after(_view_end(source, call))
+        if child == "Label" and _icon_only(source, [*links, *outer]):
+            continue  # its style, or the one the view passes down, shows the icon alone
+        if _text_grows(source, links, scaled, constants):
             return end
     return None
 
@@ -264,14 +267,15 @@ def _frame_height(
     """The first ``.frame(height:)`` of a chain that fixes the height of the text, if any.
 
     With ``icon``, a ``Label`` framed in a fixed width as well, or styled ``.iconOnly``, shows
-    its icon alone: it holds no text to truncate.
+    its icon alone: it holds no text to truncate. The style reaches the label through the
+    environment, wherever it lies in the chain; the innermost ``labelStyle`` wins.
     """
+    if icon and _icon_only(source, links):
+        return None
     for link in links:
         name = source.text(link.name)
         if name == "fixedSize":
             # The text takes its full height and overflows the frame instead of truncating.
-            return None
-        if icon and name == "labelStyle" and "iconOnly" in _link_texts(source, link):
             return None
         if name != "frame" or link.paren is None:
             continue
@@ -283,6 +287,15 @@ def _frame_height(
         if value is not None:
             return link.name, source.excerpt(height.start, height.end), value
     return None
+
+
+def _icon_only(source: Source, links: list[Link]) -> bool:
+    """Whether the innermost ``labelStyle`` of a chain is ``.iconOnly``."""
+    style = next((link for link in links if source.text(link.name) == "labelStyle"), None)
+    if style is None:
+        return False
+    texts = _link_texts(source, style)
+    return "iconOnly" in texts or "IconOnlyLabelStyle" in texts
 
 
 def _link_texts(source: Source, link: Link) -> tuple[str, ...]:

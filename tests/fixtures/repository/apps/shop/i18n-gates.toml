@@ -16,5 +16,12 @@ name = "admin"
 format = "json"
 files = "admin/{locale}.json"
 
+# The locales come from code: the I005 messages name files from the repository root too.
+[[i18n.surfaces]]
+name = "mobile"
+format = "json"
+files = "mobile/{locale}.json"
+locales = { from = "mobile/Locales.swift", pattern = 'case \w+ = "([\w-]+)"' }
+
 [a11y]
 swiftui = "ios"
