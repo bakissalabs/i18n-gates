@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="956" height="597" viewBox="0 0 956 597" role="img" aria-labelledby="title">
+<title id="title">i18n-gates check on the example app reports a Polish plural that lacks few and many, then i18n-gates plurals pl lists the Polish categories</title>
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;fill:#e6edf3;white-space:pre}.a{opacity:0;animation-duration:20s;animation-iteration-count:infinite;animation-timing-function:step-end}@keyframes k0{0%,0.00%{opacity:0}0.00%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k1{0%,2.50%{opacity:0}2.50%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k2{0%,2.87%{opacity:0}2.87%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k3{0%,3.25%{opacity:0}3.25%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k4{0%,3.62%{opacity:0}3.62%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k5{0%,4.00%{opacity:0}4.00%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k6{0%,4.38%{opacity:0}4.38%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k7{0%,4.75%{opacity:0}4.75%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k8{0%,5.12%{opacity:0}5.12%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k9{0%,5.50%{opacity:0}5.50%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k10{0%,5.88%{opacity:0}5.88%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k11{0%,6.25%{opacity:0}6.25%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k12{0%,6.62%{opacity:0}6.62%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k13{0%,7.00%{opacity:0}7.00%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k14{0%,7.38%{opacity:0}7.38%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k15{0%,7.75%{opacity:0}7.75%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k16{0%,8.12%{opacity:0}8.12%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k17{0%,13.50%{opacity:0}13.50%,62.50%{opacity:1}62.50%,100%{opacity:0}}@keyframes k18{0%,62.50%{opacity:0}62.50%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k19{0%,65.00%{opacity:0}65.00%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k20{0%,65.38%{opacity:0}65.38%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k21{0%,65.75%{opacity:0}65.75%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k22{0%,66.12%{opacity:0}66.12%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k23{0%,66.50%{opacity:0}66.50%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k24{0%,66.88%{opacity:0}66.88%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k25{0%,67.25%{opacity:0}67.25%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k26{0%,67.62%{opacity:0}67.62%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k27{0%,68.00%{opacity:0}68.00%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k28{0%,68.38%{opacity:0}68.38%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k29{0%,68.75%{opacity:0}68.75%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k30{0%,69.12%{opacity:0}69.12%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k31{0%,69.50%{opacity:0}69.50%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k32{0%,69.88%{opacity:0}69.88%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k33{0%,70.25%{opacity:0}70.25%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k34{0%,70.62%{opacity:0}70.62%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k35{0%,71.00%{opacity:0}71.00%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k36{0%,71.38%{opacity:0}71.38%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k37{0%,71.75%{opacity:0}71.75%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k38{0%,72.12%{opacity:0}72.12%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k39{0%,72.50%{opacity:0}72.50%,100.00%{opacity:1}100.00%,100%{opacity:0}}@keyframes k40{0%,77.88%{opacity:0}77.88%,100.00%{opacity:1}100.00%,100%{opacity:0}}@media (prefers-reduced-motion:reduce){.a{animation:none}.s1{opacity:1}}</style>
+<rect width="956" height="597" rx="8" fill="#0d1117"/>
+<circle cx="20" cy="16" r="6" fill="#ff5f57"/><circle cx="40" cy="16" r="6" fill="#febc2e"/><circle cx="60" cy="16" r="6" fill="#28c840"/>
+<g xml:space="preserve">
+<text class="a s1" style="animation-name:k0" x="16.00" y="53"><tspan fill="#79c0ff" font-weight="bold">examples</tspan><tspan fill="#7ee787" font-weight="bold"> $ </tspan></text>
+<text class="a s1" style="animation-name:k1" x="102.13" y="53">i</text>
+<text class="a s1" style="animation-name:k2" x="109.96" y="53">1</text>
+<text class="a s1" style="animation-name:k3" x="117.79" y="53">8</text>
+<text class="a s1" style="animation-name:k4" x="125.62" y="53">n</text>
+<text class="a s1" style="animation-name:k5" x="133.45" y="53">-</text>
+<text class="a s1" style="animation-name:k6" x="141.28" y="53">g</text>
+<text class="a s1" style="animation-name:k7" x="149.11" y="53">a</text>
+<text class="a s1" style="animation-name:k8" x="156.94" y="53">t</text>
+<text class="a s1" style="animation-name:k9" x="164.77" y="53">e</text>
+<text class="a s1" style="animation-name:k10" x="172.60" y="53">s</text>
+<text class="a s1" style="animation-name:k11" x="180.43" y="53"> </text>
+<text class="a s1" style="animation-name:k12" x="188.26" y="53">c</text>
+<text class="a s1" style="animation-name:k13" x="196.09" y="53">h</text>
+<text class="a s1" style="animation-name:k14" x="203.92" y="53">e</text>
+<text class="a s1" style="animation-name:k15" x="211.75" y="53">c</text>
+<text class="a s1" style="animation-name:k16" x="219.58" y="53">k</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="76"><tspan fill="#ffffff" font-weight="bold">examples/android/app/src/main/java/com/acme/wallet/BalanceText.kt:10:5</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">A001</tspan>  numeric text is clipped (maxLines </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="94">      = 1 with TextOverflow.Clip): at a large font size it shows a cut, wrong number without any sign; let it wrap, or </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="112">      end it with overflow = TextOverflow.Ellipsis</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="135"><tspan fill="#ffffff" font-weight="bold">examples/android/app/src/main/res/values-fr/strings.xml:5:29</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">I105</tspan>  <tspan fill="#79c0ff">"discount"</tspan>: bare % in a formatted string: </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="153">      write %% for a literal percent sign (the value ends with '%')</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="176"><tspan fill="#ffffff" font-weight="bold">examples/android/app/src/main/res/values/strings.xml:7:5</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">I001</tspan>  <tspan fill="#79c0ff">"card_frozen"</tspan> is missing from pl </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="194">      (examples/android/app/src/main/res/values-pl/strings.xml)</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="217"><tspan fill="#ffffff" font-weight="bold">examples/backend/apperr/codes.go:11:27</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">C001</tspan>  <tspan fill="#79c0ff">"session_expired"</tspan> is missing from source <tspan fill="#79c0ff">"kotlin"</tspan> (set </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="235">      <tspan fill="#79c0ff">"error-codes"</tspan>); declared here by <tspan fill="#79c0ff">"go"</tspan></text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="258"><tspan fill="#ffffff" font-weight="bold">examples/backend/i18n/active.fr.toml:8:10</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">I102</tspan>  <tspan fill="#79c0ff">"email_payment_reminder"</tspan> lost {{end}} of its source</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="281"><tspan fill="#ffffff" font-weight="bold">examples/backend/i18n/active.fr.toml:8:10</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">I104</tspan>  <tspan fill="#79c0ff">"email_payment_reminder"</tspan>: Go template: {{if .Overdue}} has no </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="299">      {{end}}</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="322"><tspan fill="#ffffff" font-weight="bold">examples/ios/AcmeWallet/BalanceHeaderView.swift:13:24</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">A004</tspan>  .system(size: 34) is a fixed point size: the text </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="340">      ignores Dynamic Type and stays small for people who enlarge it; use a text style (.body, .headline), or a </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="358">      @ScaledMetric size</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="381"><tspan fill="#ffffff" font-weight="bold">examples/ios/AcmeWallet/Localizable.xcstrings:65:24</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">I101</tspan>  <tspan fill="#79c0ff">"transfer.received"</tspan> has %3$@, which its source does </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="399">      not have</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="422"><tspan fill="#ffffff" font-weight="bold">examples/ios/AcmeWallet/Localizable.xcstrings:65:24</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">I102</tspan>  <tspan fill="#79c0ff">"transfer.received"</tspan> lost %2$@ of its source</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="445"><tspan fill="#ffffff" font-weight="bold">examples/web/messages/fr.json:4:15</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">I102</tspan>  <tspan fill="#79c0ff">"account.owner"</tspan> lost {name} of its source</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="468"><tspan fill="#ffffff" font-weight="bold">examples/web/messages/fr.json:4:15</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">I106</tspan>  <tspan fill="#79c0ff">"account.owner"</tspan>: ICU: the apostrophe before {name} quotes it out of </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="486">      the message; write ’ (U+2019) or ''</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="509"><tspan fill="#ffffff" font-weight="bold">examples/web/messages/pl.json:8:15</tspan>  <tspan fill="#ff7b72">error</tspan>  <tspan fill="#d2a8ff">I201</tspan>  <tspan fill="#79c0ff">"transactions.count"</tspan>: plural {count} has <tspan fill="#a5d6ff">[one, other]</tspan>; pl needs </text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="527">      <tspan fill="#a5d6ff">[one, few, many]</tspan> (CLDR 49): add few, many</text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="550"></text>
+<text class="a s1" style="animation-name:k17" x="16.00" y="573"><tspan fill="#ffffff" font-weight="bold">Found 12 errors and 0 warnings.</tspan></text>
+<text class="a s2" style="animation-name:k18" x="16.00" y="53"><tspan fill="#79c0ff" font-weight="bold">examples</tspan><tspan fill="#7ee787" font-weight="bold"> $ </tspan></text>
+<text class="a s2" style="animation-name:k19" x="102.13" y="53">i</text>
+<text class="a s2" style="animation-name:k20" x="109.96" y="53">1</text>
+<text class="a s2" style="animation-name:k21" x="117.79" y="53">8</text>
+<text class="a s2" style="animation-name:k22" x="125.62" y="53">n</text>
+<text class="a s2" style="animation-name:k23" x="133.45" y="53">-</text>
+<text class="a s2" style="animation-name:k24" x="141.28" y="53">g</text>
+<text class="a s2" style="animation-name:k25" x="149.11" y="53">a</text>
+<text class="a s2" style="animation-name:k26" x="156.94" y="53">t</text>
+<text class="a s2" style="animation-name:k27" x="164.77" y="53">e</text>
+<text class="a s2" style="animation-name:k28" x="172.60" y="53">s</text>
+<text class="a s2" style="animation-name:k29" x="180.43" y="53"> </text>
+<text class="a s2" style="animation-name:k30" x="188.26" y="53">p</text>
+<text class="a s2" style="animation-name:k31" x="196.09" y="53">l</text>
+<text class="a s2" style="animation-name:k32" x="203.92" y="53">u</text>
+<text class="a s2" style="animation-name:k33" x="211.75" y="53">r</text>
+<text class="a s2" style="animation-name:k34" x="219.58" y="53">a</text>
+<text class="a s2" style="animation-name:k35" x="227.41" y="53">l</text>
+<text class="a s2" style="animation-name:k36" x="235.24" y="53">s</text>
+<text class="a s2" style="animation-name:k37" x="243.07" y="53"> </text>
+<text class="a s2" style="animation-name:k38" x="250.90" y="53">p</text>
+<text class="a s2" style="animation-name:k39" x="258.73" y="53">l</text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="76"><tspan fill="#ffffff" font-weight="bold">pl (CLDR 49)</tspan></text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="99"></text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="122"><tspan fill="#ffffff" font-weight="bold">Cardinal: the form of a count (I201)</tspan></text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="145">  <tspan fill="#7ee787" font-weight="bold">one</tspan>    <tspan fill="#ffa657">required</tspan>  integers 1</text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="168">  <tspan fill="#7ee787" font-weight="bold">few</tspan>    <tspan fill="#ffa657">required</tspan>  integers 2~4, 22~24, 32~34, 42~44, 52~54, 62, 102, 1002, …</text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="191">  <tspan fill="#7ee787" font-weight="bold">many</tspan>   <tspan fill="#ffa657">required</tspan>  integers 0, 5~19, 100, 1000, 10000, 100000, 1000000, …</text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="214">  <tspan fill="#7ee787" font-weight="bold">other</tspan>  <tspan fill="#8b949e">optional</tspan>  decimals 0.0~1.5, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, …</text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="237"></text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="260"><tspan fill="#ffffff" font-weight="bold">Ordinal: the form of a rank, ICU selectordinal (I204)</tspan></text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="283">  <tspan fill="#7ee787" font-weight="bold">other</tspan>  <tspan fill="#ffa657">required</tspan>  integers 0~15, 100, 1000, 10000, 100000, 1000000, …</text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="306"></text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="329">A category is <tspan fill="#ffa657">required</tspan> when some integer selects it. In the samples, 2~4 is a range,</text>
+<text class="a s2" style="animation-name:k40" x="16.00" y="352">1c6 is 1000000 in compact notation, and … means the list goes on.</text>
+</g>
+</svg>

@@ -1,0 +1,14 @@
+{
+  "account": {
+    "title": "Twoje konto",
+    "owner": "Konto użytkownika {name}"
+  },
+  "transactions": {
+    "title": "Ostatnie transakcje",
+    "count": "{count, plural, one {# transakcja} other {# transakcji}}",
+    "empty": "Brak transakcji"
+  },
+  "cards": {
+    "add": "Dodaj kartę"
+  }
+}

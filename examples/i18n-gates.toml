@@ -1,0 +1,47 @@
+version = 1
+
+# Acme Wallet: an iOS app, an Android app, a Go backend that sends e-mails and a web app,
+# translated into English, French and Polish. Every surface hides a few deliberate defects;
+# README.md lists them.
+
+[i18n]
+source-locale = "en"
+brand-names = ["Acme"]
+
+[[i18n.surfaces]]
+name = "ios"
+format = "xcstrings"
+files = "ios/AcmeWallet/Localizable.xcstrings"
+
+[[i18n.surfaces]]
+name = "android"
+format = "android-strings"
+files = "android/app/src/main/res/values{android}/strings.xml"
+
+[[i18n.surfaces]]
+name = "backend"
+format = "go-i18n-toml"
+files = "backend/i18n/active.{locale}.toml"
+
+# The locales the web app serves are read from its routing code, never copied here.
+[[i18n.surfaces]]
+name = "web"
+format = "json"
+placeholders = "icu"
+files = "web/messages/{locale}.json"
+locales = { from = "web/src/i18n/routing.ts", pattern = '"([a-z]{2})"' }
+
+# The error codes the server returns, as each client spells them.
+[[constants.sets]]
+name = "error-codes"
+sources = [
+  { name = "go", files = "backend/apperr/codes.go" },
+  { name = "swift", files = "ios/AcmeWallet/ServerError.swift" },
+  { name = "kotlin", files = "android/app/src/main/java/com/acme/wallet/ServerError.kt" },
+  { name = "typescript", files = "web/src/errors.ts" },
+]
+
+[a11y]
+compose = "android/app/src/main/java"
+swiftui = "ios/AcmeWallet"
+numeric-text = ['\bformatMoney\(']

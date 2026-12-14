@@ -1,0 +1,47 @@
+name: Bug
+description: A wrong finding, a missed defect, a crash or a wrong message.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. The smallest files that show the problem make it fixable: a few keys in two
+        locales are usually enough. Remove anything private from them.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `i18n-gates --version`, and how you run it (Action, uvx, pipx, pre-commit, Homebrew).
+      placeholder: i18n-gates 1.0.0, GitHub Action on ubuntu-latest
+    validations:
+      required: true
+  - type: textarea
+    id: configuration
+    attributes:
+      label: Configuration
+      description: The relevant part of `i18n-gates.toml`.
+      render: toml
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files
+      description: The smallest catalogs or source files that show the problem, each with its path.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command and output
+      description: The command you ran and what it printed.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What it should have printed, and why (a link to the format's documentation helps).
+    validations:
+      required: true

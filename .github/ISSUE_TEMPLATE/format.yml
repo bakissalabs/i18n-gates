@@ -1,0 +1,38 @@
+name: Format request
+description: Support a catalog format, a placeholder syntax or a constants language.
+labels: [format]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A format enters when a real project needs it, with real files to test it on. Before
+        opening this, check the formats the README lists: many tools write one of them.
+  - type: input
+    id: format
+    attributes:
+      label: Format
+      description: Its name and the tools that read or write it.
+      placeholder: Fluent (.ftl), read by @fluent/bundle
+    validations:
+      required: true
+  - type: input
+    id: specification
+    attributes:
+      label: Specification
+      description: A link to the format's specification or reference documentation.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Real files
+      description: Files from your project in two locales or more, or a public repository that uses the format.
+    validations:
+      required: true
+  - type: textarea
+    id: defects
+    attributes:
+      label: Defects to catch
+      description: The bugs this format lets through today, ideally ones you met in production.
+    validations:
+      required: true

@@ -13,15 +13,15 @@
               "id": "G001",
               "name": "parse-error",
               "shortDescription": {
-                "text": "A file that cannot be read, reported at its position instead of a traceback."
+                "text": "A file or an entry that cannot be read is reported at its position instead of stopping the run."
               },
               "fullDescription": {
-                "text": "A file that cannot be read, reported at its position instead of a traceback."
+                "text": "A file or an entry that cannot be read is reported at its position instead of stopping the run."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md",
               "help": {
-                "text": "A file that cannot be read, reported at its position instead of a traceback. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md",
-                "markdown": "A file that cannot be read, reported at its position instead of a traceback. See [G001 parse-error](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md)."
+                "text": "A file or an entry that cannot be read is reported at its position instead of stopping the run. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md",
+                "markdown": "A file or an entry that cannot be read is reported at its position instead of stopping the run. See [G001 parse-error](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G001.md)."
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -31,15 +31,15 @@
               "id": "G002",
               "name": "empty-input",
               "shortDescription": {
-                "text": "A surface that matches no file, or a catalog without a single key."
+                "text": "A surface, a source or an a11y entry that matches no file, or a catalog without a single key, fails instead of passing."
               },
               "fullDescription": {
-                "text": "A surface that matches no file, or a catalog without a single key."
+                "text": "A surface, a source or an a11y entry that matches no file, or a catalog without a single key, fails instead of passing."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G002.md",
               "help": {
-                "text": "A surface that matches no file, or a catalog without a single key. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G002.md",
-                "markdown": "A surface that matches no file, or a catalog without a single key. See [G002 empty-input](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G002.md)."
+                "text": "A surface, a source or an a11y entry that matches no file, or a catalog without a single key, fails instead of passing. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G002.md",
+                "markdown": "A surface, a source or an a11y entry that matches no file, or a catalog without a single key, fails instead of passing. See [G002 empty-input](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/G002.md)."
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -67,15 +67,15 @@
               "id": "I002",
               "name": "orphan-key",
               "shortDescription": {
-                "text": "A key is absent from the source locale."
+                "text": "A key of a locale is absent from the source locale."
               },
               "fullDescription": {
-                "text": "A key is absent from the source locale."
+                "text": "A key of a locale is absent from the source locale."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I002.md",
               "help": {
-                "text": "A key is absent from the source locale. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I002.md",
-                "markdown": "A key is absent from the source locale. See [I002 orphan-key](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I002.md)."
+                "text": "A key of a locale is absent from the source locale. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I002.md",
+                "markdown": "A key of a locale is absent from the source locale. See [I002 orphan-key](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I002.md)."
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -103,15 +103,15 @@
               "id": "I004",
               "name": "duplicate-key",
               "shortDescription": {
-                "text": "A key is defined twice in a file."
+                "text": "A key is defined twice in a file, or in two files of one locale."
               },
               "fullDescription": {
-                "text": "A key is defined twice in a file."
+                "text": "A key is defined twice in a file, or in two files of one locale."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md",
               "help": {
-                "text": "A key is defined twice in a file. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md",
-                "markdown": "A key is defined twice in a file. See [I004 duplicate-key](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md)."
+                "text": "A key is defined twice in a file, or in two files of one locale. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md",
+                "markdown": "A key is defined twice in a file, or in two files of one locale. See [I004 duplicate-key](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I004.md)."
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -121,15 +121,15 @@
               "id": "I005",
               "name": "locale-mismatch",
               "shortDescription": {
-                "text": "The locales declared for a surface differ from its catalogs; optionally, surfaces serve different locales."
+                "text": "The locales declared for a surface differ from its catalogs; with same-locales, surfaces serve different locales."
               },
               "fullDescription": {
-                "text": "The locales declared for a surface differ from its catalogs; optionally, surfaces serve different locales."
+                "text": "The locales declared for a surface differ from its catalogs; with same-locales, surfaces serve different locales."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md",
               "help": {
-                "text": "The locales declared for a surface differ from its catalogs; optionally, surfaces serve different locales. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md",
-                "markdown": "The locales declared for a surface differ from its catalogs; optionally, surfaces serve different locales. See [I005 locale-mismatch](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md)."
+                "text": "The locales declared for a surface differ from its catalogs; with same-locales, surfaces serve different locales. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md",
+                "markdown": "The locales declared for a surface differ from its catalogs; with same-locales, surfaces serve different locales. See [I005 locale-mismatch](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I005.md)."
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -229,15 +229,15 @@
               "id": "I105",
               "name": "printf-invalid",
               "shortDescription": {
-                "text": "A format string its runtime refuses, such as a bare % in a formatted Android string."
+                "text": "A format string its runtime refuses: Java or C printf, Python % or str.format."
               },
               "fullDescription": {
-                "text": "A format string its runtime refuses, such as a bare % in a formatted Android string."
+                "text": "A format string its runtime refuses: Java or C printf, Python % or str.format."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I105.md",
               "help": {
-                "text": "A format string its runtime refuses, such as a bare % in a formatted Android string. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I105.md",
-                "markdown": "A format string its runtime refuses, such as a bare % in a formatted Android string. See [I105 printf-invalid](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I105.md)."
+                "text": "A format string its runtime refuses: Java or C printf, Python % or str.format. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I105.md",
+                "markdown": "A format string its runtime refuses: Java or C printf, Python % or str.format. See [I105 printf-invalid](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/I105.md)."
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -445,15 +445,15 @@
               "id": "C001",
               "name": "constant-missing",
               "shortDescription": {
-                "text": "An expected value is missing from a source."
+                "text": "A source of a constants set lacks a value that the others declare or that is expected."
               },
               "fullDescription": {
-                "text": "An expected value is missing from a source."
+                "text": "A source of a constants set lacks a value that the others declare or that is expected."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C001.md",
               "help": {
-                "text": "An expected value is missing from a source. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C001.md",
-                "markdown": "An expected value is missing from a source. See [C001 constant-missing](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C001.md)."
+                "text": "A source of a constants set lacks a value that the others declare or that is expected. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C001.md",
+                "markdown": "A source of a constants set lacks a value that the others declare or that is expected. See [C001 constant-missing](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C001.md)."
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -463,15 +463,15 @@
               "id": "C002",
               "name": "constant-extra",
               "shortDescription": {
-                "text": "A source has a value that the others do not have."
+                "text": "A source of a constants set declares a value that the others lack or that is not expected."
               },
               "fullDescription": {
-                "text": "A source has a value that the others do not have."
+                "text": "A source of a constants set declares a value that the others lack or that is not expected."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C002.md",
               "help": {
-                "text": "A source has a value that the others do not have. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C002.md",
-                "markdown": "A source has a value that the others do not have. See [C002 constant-extra](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C002.md)."
+                "text": "A source of a constants set declares a value that the others lack or that is not expected. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C002.md",
+                "markdown": "A source of a constants set declares a value that the others lack or that is not expected. See [C002 constant-extra](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/C002.md)."
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -517,15 +517,15 @@
               "id": "A003",
               "name": "compose-semantics-erased",
               "shortDescription": {
-                "text": "clearAndSetSemantics erases the actions of its children."
+                "text": "clearAndSetSemantics erases an action that screen readers need."
               },
               "fullDescription": {
-                "text": "clearAndSetSemantics erases the actions of its children."
+                "text": "clearAndSetSemantics erases an action that screen readers need."
               },
               "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A003.md",
               "help": {
-                "text": "clearAndSetSemantics erases the actions of its children. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A003.md",
-                "markdown": "clearAndSetSemantics erases the actions of its children. See [A003 compose-semantics-erased](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A003.md)."
+                "text": "clearAndSetSemantics erases an action that screen readers need. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A003.md",
+                "markdown": "clearAndSetSemantics erases an action that screen readers need. See [A003 compose-semantics-erased](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A003.md)."
               },
               "defaultConfiguration": {
                 "level": "error"
