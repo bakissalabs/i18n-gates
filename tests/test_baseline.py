@@ -203,7 +203,7 @@ def test_a_new_finding_fails_while_known_ones_stay_hidden(
 def test_the_suggested_command_is_quoted_for_its_shell(
     monkeypatch: pytest.MonkeyPatch, platform: str, quote: str
 ) -> None:
-    spaced, plain = Path("my app") / "i18n-gates.toml", Path("ci") / "known.json"
+    spaced, plain = Path("my app") / "i18n-gates.toml", Path("known.json")
     options = argparse.Namespace(config=spaced, gate=None, preview=False, baseline=plain)
     monkeypatch.setattr(sys, "platform", platform)
     assert cli._record_command(options) == (
