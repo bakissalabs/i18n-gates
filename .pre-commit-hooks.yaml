@@ -1,0 +1,12 @@
+# The pre-commit hook: checks the whole project, as configured in i18n-gates.toml, whenever a
+# catalog, the configuration or its baseline, or a source file that the constants or a11y gate
+# reads (Go, Swift, Kotlin, TypeScript, JavaScript, Dart) changes.
+- id: i18n-gates
+  name: i18n-gates
+  description: Catch broken translations before your users do.
+  entry: i18n-gates check
+  language: python
+  pass_filenames: false
+  require_serial: true
+  files: \.(json|xml|xcstrings|strings|stringsdict|arb|toml|po|pot|swift|kt|go|ts|tsx|js|jsx|dart)$
+  minimum_pre_commit_version: "3.0.0"

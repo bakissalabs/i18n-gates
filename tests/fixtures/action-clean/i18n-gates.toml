@@ -1,0 +1,10 @@
+# A project without a single finding: the GitHub Action must pass on it.
+version = 1
+
+[i18n]
+source-locale = "en-US"
+
+[[i18n.surfaces]]
+name = "web"
+format = "json"
+files = "messages/{locale}.json"
