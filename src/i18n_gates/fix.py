@@ -21,6 +21,7 @@ import contextlib
 import os
 import re
 import shutil
+import stat
 import tempfile
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
@@ -292,5 +293,7 @@ def _write(root: Path, path: str, data: bytes) -> None:
         Path(temporary).replace(real_path)
     except BaseException:
         with contextlib.suppress(OSError):
+            # Windows does not delete a read-only file, and copymode may have made it one.
+            Path(temporary).chmod(stat.S_IWRITE)
             Path(temporary).unlink()
         raise

@@ -97,7 +97,7 @@ def test_mixed_summary(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     shutil.copytree(FIXTURES / "mixed", project)
     code, out, err = initialize(capsys, str(project))
     assert (code, err) == (0, "")
-    compare("mixed.txt", out.replace(str(project), "<root>"))
+    compare("mixed.txt", out.replace(f"{project}{os.sep}", "<root>/"))
 
 
 def test_the_examples_load_once_uncommented(tmp_path: Path) -> None:
@@ -332,7 +332,8 @@ def test_a_gettext_template_stands_for_a_missing_source_catalog(tmp_path: Path) 
             "both/po/both.pot": "",
             "odd[1]/po/de.po": 'msgid "a"\nmsgstr "b"\n',
             "odd[1]/po/nl.po": 'msgid "a"\nmsgstr "c"\n',
-            "odd[1]/po/x*.pot": "",
+            # A template whose name is a pattern; Windows has no such file name.
+            **({} if sys.platform == "win32" else {"odd[1]/po/x*.pot": ""}),
         },
     )
     detection = detect(tmp_path)

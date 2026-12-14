@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import argparse
 import dataclasses
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -195,6 +197,18 @@ def test_a_new_finding_fails_while_known_ones_stay_hidden(
     assert '"b"' not in out
     assert '"c"' not in out
     assert out.endswith("Found 1 error and 0 warnings.\n")
+
+
+@pytest.mark.parametrize(("platform", "quote"), [("linux", "'"), ("win32", '"')])
+def test_the_suggested_command_is_quoted_for_its_shell(
+    monkeypatch: pytest.MonkeyPatch, platform: str, quote: str
+) -> None:
+    spaced, plain = Path("my app") / "i18n-gates.toml", Path("known.json")
+    options = argparse.Namespace(config=spaced, gate=None, preview=False, baseline=plain)
+    monkeypatch.setattr(sys, "platform", platform)
+    assert cli._record_command(options) == (
+        f"i18n-gates baseline --config {quote}{spaced}{quote} --baseline {plain}"
+    )
 
 
 def test_a_fixed_finding_is_noticed_on_stderr(
