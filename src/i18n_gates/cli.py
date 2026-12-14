@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import os
+import re
 import shlex
 import sys
 import traceback
@@ -26,6 +27,8 @@ from i18n_gates.rules import Severity
 OK, FINDINGS, USAGE, INTERNAL = 0, 1, 2, 3
 ISSUES_URL = "https://github.com/bakissalabs/i18n-gates/issues"
 COMMANDS = ("check", "init", "baseline", "explain", "plurals")
+#: A word that both shells of Windows take as it is.
+PLAIN_ON_WINDOWS = re.compile(r"[\w.:~\\/-]+")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -306,7 +309,20 @@ def _record_command(options: argparse.Namespace) -> str:
         words.append("--preview")
     if options.baseline is not None:
         words.extend(("--baseline", str(options.baseline)))
-    return shlex.join(words)
+    return _command_line(words)
+
+
+def _command_line(words: list[str]) -> str:
+    """``words`` as one line to paste in a shell of this platform.
+
+    cmd.exe keeps the single quotes of POSIX as part of the word; no Windows file name holds a
+    double quote.
+    """
+    return (
+        shlex.join(words)
+        if sys.platform != "win32"
+        else " ".join(word if PLAIN_ON_WINDOWS.fullmatch(word) else f'"{word}"' for word in words)
+    )
 
 
 def _count(count: int, noun: str) -> str:

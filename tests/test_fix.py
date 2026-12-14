@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import codecs
 import dataclasses
+import sys
 from pathlib import Path
 
 import pytest
@@ -296,6 +297,7 @@ def test_a_file_is_never_written_outside_the_root(
     assert outside.read_text(encoding="utf-8") == '{"a": "ş"}'
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
 def test_the_mode_of_a_fixed_file_is_kept(tmp_path: Path) -> None:
     path = project(tmp_path, {"en.json": '{"a": "s"}', "ro.json": '{"a": "ş"}'})
     (tmp_path / "ro.json").chmod(0o640)
@@ -304,6 +306,18 @@ def test_the_mode_of_a_fixed_file_is_kept(tmp_path: Path) -> None:
     )
     assert (outcome.fixed, outcome.files) == (1, 1)
     assert (tmp_path / "ro.json").stat().st_mode & 0o777 == 0o640
+    assert sorted(item.name for item in tmp_path.iterdir()) == [
+        "en.json",
+        "i18n-gates.toml",
+        "ro.json",
+    ]
+
+
+def test_a_read_only_file_leaves_no_temporary(tmp_path: Path) -> None:
+    # Windows refuses to replace it, and the file is skipped; POSIX replaces it.
+    path = project(tmp_path, {"en.json": '{"a": "s"}', "ro.json": '{"a": "ş"}'})
+    (tmp_path / "ro.json").chmod(0o440)
+    fix.apply(config.load(path), Project(tmp_path, path.name), [finding(Location("ro.json", 1, 8))])
     assert sorted(item.name for item in tmp_path.iterdir()) == [
         "en.json",
         "i18n-gates.toml",
