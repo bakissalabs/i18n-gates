@@ -78,7 +78,7 @@ def fetch(index: str, version: str) -> dict[str, Any]:
         try:
             with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310 - fixed https
                 release: dict[str, Any] = json.load(response)
-        except OSError as error:
+        except (OSError, ValueError) as error:
             if attempt == ATTEMPTS:
                 raise ReleaseError(f"{url} is not served: {error}") from error
             print(f"{url}: {error}; retrying in {DELAY} s", file=sys.stderr)
@@ -98,6 +98,9 @@ def main() -> int:
     options = parser.parse_args()
     try:
         url = sdist(fetch(options.index, options.version), options.sha256)
+    except (KeyError, TypeError) as error:
+        print(f"homebrew_formula: unexpected answer from the index: {error!r}", file=sys.stderr)
+        return 1
     except ReleaseError as error:
         print(f"homebrew_formula: {error}", file=sys.stderr)
         return 1

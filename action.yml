@@ -78,7 +78,7 @@ runs:
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
         INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
       run: |
-        for python in python3 python py; do
+        for python in python python3 py; do
           if command -v "$python" >/dev/null 2>&1 &&
             "$python" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
             exec "$python" -I "$GITHUB_ACTION_PATH/action/run.py"

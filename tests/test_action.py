@@ -209,3 +209,12 @@ def test_the_summary_lists_a_bounded_number_of_findings() -> None:
 def test_one_finding_is_singular() -> None:
     summary = action.summary(_document(_finding()), {})
     assert summary.startswith("### i18n-gates: 1 error and 0 warnings\n")
+
+
+def test_a_missing_working_directory_is_a_usage_error(
+    runner: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    runner["INPUT_WORKING_DIRECTORY"] = str(tmp_path / "nowhere")
+    assert action.run(runner) == 2
+    assert capsys.readouterr().out.startswith("::error title=i18n-gates::working-directory ")
+    assert _outputs(runner) == {"exit-code": "2"}

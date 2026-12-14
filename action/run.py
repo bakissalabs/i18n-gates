@@ -183,15 +183,28 @@ def _append(variable: str, text: str, environ: Mapping[str, str]) -> None:
             stream.write(text)
 
 
+def _enter(folder: Path) -> None:
+    """Make the working directory the current one."""
+    try:
+        os.chdir(folder)
+    except OSError as error:
+        raise InputError(f"working-directory {folder}: {error.strerror}") from error
+
+
 def run(environ: Mapping[str, str], main: Main = cli.main) -> int:
     """Run the action and return the exit code of the check."""
+    # The runner reads the log as UTF-8, whatever the console code page of Windows.
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8")
     try:
         inputs = Inputs.from_environment(environ)
+        _enter(inputs.working_directory)
     except InputError as error:
         sys.stdout.write(f"::error title=i18n-gates::{error}\n")
         _append("GITHUB_OUTPUT", f"exit-code={USAGE}\n", environ)
         return USAGE
-    os.chdir(inputs.working_directory)
     sys.stdout.flush()
     code = main(inputs.arguments(inputs.format))
     sys.stdout.flush()
