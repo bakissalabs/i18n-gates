@@ -1,0 +1,89 @@
+name: i18n-gates
+description: >-
+  Catch broken translations before your users do: missing keys, placeholders, CLDR plurals and
+  accessibility across iOS, Android, Flutter, Go and web catalogs.
+author: bakissalabs
+branding:
+  icon: globe
+  color: green
+
+inputs:
+  config:
+    description: Configuration file, relative to working-directory.
+    required: false
+    default: i18n-gates.toml
+  gates:
+    description: Comma-separated gates to run (i18n, constants, a11y); empty runs every configured one.
+    required: false
+    default: ""
+  baseline:
+    description: >-
+      Baseline file, relative to working-directory; empty uses i18n-gates.baseline.json next to the
+      configuration file when it exists.
+    required: false
+    default: ""
+  format:
+    description: >-
+      Format of the report written to the log: github (annotations on the pull request), text,
+      json, sarif, gitlab or junit.
+    required: false
+    default: github
+  strict:
+    description: Fail on warnings too (true or false).
+    required: false
+    default: "false"
+  preview:
+    description: Enable the preview rules (true or false).
+    required: false
+    default: "false"
+  sarif-file:
+    description: >-
+      Also write a SARIF report to this path, relative to working-directory, for
+      github/codeql-action/upload-sarif; empty writes none.
+    required: false
+    default: ""
+  working-directory:
+    description: Folder the check runs from.
+    required: false
+    default: "."
+
+outputs:
+  exit-code:
+    description: 0 without findings, 1 with findings, 2 on a configuration or usage error, 3 on an internal error.
+    value: ${{ steps.check.outputs.exit-code }}
+  errors:
+    description: Number of errors found; empty when the check could not run.
+    value: ${{ steps.check.outputs.errors }}
+  warnings:
+    description: Number of warnings found; empty when the check could not run.
+    value: ${{ steps.check.outputs.warnings }}
+  sarif-file:
+    description: Absolute path of the SARIF report, when sarif-file is set.
+    value: ${{ steps.check.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    # The runner's own Python, or the one actions/setup-python put first on the PATH: the
+    # package has no dependency, so nothing is installed or downloaded.
+    - id: check
+      shell: bash
+      env:
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_GATES: ${{ inputs.gates }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_PREVIEW: ${{ inputs.preview }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+      run: |
+        for python in python python3 py; do
+          if command -v "$python" >/dev/null 2>&1 &&
+            "$python" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
+            exec "$python" -I "$GITHUB_ACTION_PATH/action/run.py"
+          fi
+        done
+        echo "::error title=i18n-gates::i18n-gates needs Python 3.11 or later; run actions/setup-python before this step."
+        echo "exit-code=2" >>"$GITHUB_OUTPUT"
+        exit 2

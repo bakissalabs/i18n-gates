@@ -210,4 +210,7 @@ def test_the_nested_fields_of_a_too_deep_spec_are_not_read() -> None:
 def test_parsing_stays_linear(text: str) -> None:
     start = time.perf_counter()
     parse(text)
-    assert time.perf_counter() - start < 1.0
+    # Tens of thousands of characters: a linear parse takes a fraction of a second, but up to
+    # several times more under branch coverage on a shared Windows runner; a quadratic one would
+    # take minutes. The bound absorbs the runner, not the algorithm.
+    assert time.perf_counter() - start < 5.0

@@ -41,8 +41,9 @@ def test_text_output(capsys: pytest.CaptureFixture[str]) -> None:
 def test_json_output(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, err = run(capsys, FIXTURE / "i18n-gates.toml", "--format", "json")
     assert (code, err) == (1, "")
-    json.loads(out)
-    compare("json", out)
+    document = json.loads(out)
+    document["tool"]["version"] = "<version>"
+    compare("json", json.dumps(document, indent=2) + "\n")
 
 
 def test_fix_corrects_the_romanian_cedillas_only(

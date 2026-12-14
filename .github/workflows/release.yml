@@ -1,0 +1,176 @@
+# Publishes a version tag (v1.2.3, or a pre-release such as v1.2.3rc1). First the full test
+# matrix of ci and the Action on every OS; then one build, uploaded to TestPyPI and, for a final
+# version only, to PyPI, by trusted publishing (no token) with PEP 740 attestations; then the
+# Homebrew formula: pushed to bakissalabs/homebrew-tap for a final version, kept as an artifact
+# of the run for a pre-release, which only TestPyPI serves.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+    with:
+      full: true
+
+  action:
+    uses: ./.github/workflows/action.yml
+    permissions:
+      contents: read
+
+  build:
+    needs: [ci, action]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      sdist-sha256: ${{ steps.build.outputs.sdist-sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the locked tools
+        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
+      - name: The tag is a version
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=${TAG#v}
+          if [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            prerelease=false
+          elif [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(a|b|rc)[0-9]+$ ]]; then
+            prerelease=true
+          else
+            echo "::error::$TAG is not a version tag such as v1.2.3 or v1.2.3rc1"
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >>"$GITHUB_OUTPUT"
+      - name: Build the sdist and the wheel of the tagged version
+        id: build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) python -m hatchling build -d dist
+          # The names carry the version of the package: it must be the one of the tag.
+          test -f "dist/i18n_gates-$VERSION.tar.gz"
+          test -f "dist/i18n_gates-$VERSION-py3-none-any.whl"
+          test "$(find dist -type f | wc -l)" -eq 2
+          sha256sum dist/*
+          echo "sdist-sha256=$(sha256sum "dist/i18n_gates-$VERSION.tar.gz" | cut -d' ' -f1)" >>"$GITHUB_OUTPUT"
+      - name: The wheel runs on its own
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel"
+          "$RUNNER_TEMP/wheel/bin/pip" install --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel/bin/i18n-gates" --version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  testpypi:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/i18n-gates/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          # A re-run of a release whose PyPI upload failed finds its files there already.
+          skip-existing: true
+
+  pypi:
+    needs: [build, testpypi]
+    if: needs.build.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/i18n-gates/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  homebrew:
+    needs: [build, testpypi, pypi]
+    # After PyPI for a final version; after TestPyPI alone for a pre-release.
+    if: >-
+      !cancelled() && needs.testpypi.result == 'success'
+      && (needs.pypi.result == 'success'
+      || needs.pypi.result == 'skipped' && needs.build.outputs.prerelease == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      INDEX: ${{ needs.build.outputs.prerelease == 'true' && 'testpypi' || 'pypi' }}
+      SDIST_SHA256: ${{ needs.build.outputs.sdist-sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write the formula of the version the index serves
+        run: python3 tools/homebrew_formula.py "$INDEX" "$VERSION" "$SDIST_SHA256" formula/i18n-gates.rb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: homebrew-formula
+          path: formula/i18n-gates.rb
+          if-no-files-found: error
+      - if: needs.build.outputs.prerelease == 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: bakissalabs/homebrew-tap
+          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          path: tap
+      - name: Push the formula to the tap
+        if: needs.build.outputs.prerelease == 'false'
+        working-directory: tap
+        run: |
+          mkdir -p Formula
+          cp ../formula/i18n-gates.rb Formula/i18n-gates.rb
+          git add Formula/i18n-gates.rb
+          if git diff --cached --quiet; then
+            echo "The tap already holds this formula."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "i18n-gates $VERSION"
+          git push origin HEAD:main

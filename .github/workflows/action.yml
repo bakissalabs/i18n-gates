@@ -1,0 +1,92 @@
+# The GitHub Action of the repository root, run as a user's workflow runs it: with the runner's
+# own Python, on fixtures with and without findings and with a broken configuration. A pull
+# request that touches the Action or what it runs tests it on Ubuntu; every OS runs on demand
+# (workflow_dispatch) and before a release (workflow_call), for the quota reasons given in ci.yml.
+name: action
+
+on:
+  pull_request:
+    paths:
+      - action.yml
+      - action/**
+      - src/**
+      - tests/fixtures/four-surfaces/**
+      - tests/fixtures/action-clean/**
+      - .github/workflows/action.yml
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A literal prefix rather than github.workflow, which names the caller under workflow_call.
+concurrency:
+  group: action-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: action (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: >-
+          ${{ github.event_name == 'pull_request'
+          && fromJSON('["ubuntu-latest"]')
+          || fromJSON('["ubuntu-latest", "macos-15-intel", "windows-latest"]') }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Findings fail the step, with their outputs and a SARIF report
+        id: findings
+        uses: ./
+        continue-on-error: true
+        with:
+          working-directory: tests/fixtures/four-surfaces
+          format: text
+          sarif-file: ${{ runner.temp }}/four-surfaces.sarif
+      - name: The step failed with 8 errors, 2 warnings and 10 SARIF results
+        env:
+          OUTCOME: ${{ steps.findings.outcome }}
+          EXIT_CODE: ${{ steps.findings.outputs.exit-code }}
+          ERRORS: ${{ steps.findings.outputs.errors }}
+          WARNINGS: ${{ steps.findings.outputs.warnings }}
+          SARIF: ${{ steps.findings.outputs.sarif-file }}
+        run: |
+          test "$OUTCOME" = failure
+          test "$EXIT_CODE" = 1
+          test "$ERRORS" = 8
+          test "$WARNINGS" = 2
+          test "$(grep -c '"ruleId"' "$SARIF")" = 10
+
+      - name: A clean project passes with the default github format
+        id: clean
+        uses: ./
+        with:
+          working-directory: tests/fixtures/action-clean
+      - name: No finding
+        env:
+          EXIT_CODE: ${{ steps.clean.outputs.exit-code }}
+          ERRORS: ${{ steps.clean.outputs.errors }}
+          WARNINGS: ${{ steps.clean.outputs.warnings }}
+        run: test "$EXIT_CODE/$ERRORS/$WARNINGS" = 0/0/0
+
+      - name: A missing configuration is a usage error
+        id: broken
+        uses: ./
+        continue-on-error: true
+        with:
+          working-directory: tests/fixtures/action-clean
+          config: missing.toml
+      - name: The step failed with exit code 2
+        env:
+          OUTCOME: ${{ steps.broken.outcome }}
+          EXIT_CODE: ${{ steps.broken.outputs.exit-code }}
+        run: test "$OUTCOME/$EXIT_CODE" = failure/2

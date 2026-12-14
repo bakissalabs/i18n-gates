@@ -175,4 +175,7 @@ def test_issues_and_placeholders_are_all_reported() -> None:
 def test_parsing_stays_linear(text: str) -> None:
     start = time.perf_counter()
     parse(text)
-    assert time.perf_counter() - start < 1.0
+    # Tens of thousands of characters: a linear parse takes a fraction of a second, but up to
+    # several times more under branch coverage on a shared Windows runner; a quadratic one would
+    # take minutes. The bound absorbs the runner, not the algorithm.
+    assert time.perf_counter() - start < 5.0

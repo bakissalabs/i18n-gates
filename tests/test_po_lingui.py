@@ -48,6 +48,8 @@ def test_text_output(capsys: pytest.CaptureFixture[str]) -> None:
 def test_json_output(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, err = run(capsys, "--format", "json")
     assert (code, err) == (1, "")
-    compare("json", out)
+    document = json.loads(out)
+    document["tool"]["version"] = "<version>"
+    compare("json", json.dumps(document, indent=2) + "\n")
     rules = sorted({finding["rule"] for finding in json.loads(out)["findings"]})
     assert rules == ["I201", "I401"]

@@ -1,0 +1,7 @@
+{
+  "cart": {
+    "title": "Votre panier",
+    "items": "{count, plural, one {# article} many {# d’articles} other {# articles}}"
+  },
+  "greeting": "Bonjour, {name} !"
+}

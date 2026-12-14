@@ -98,7 +98,7 @@ exclude_also = [
 strict = true
 python_version = "3.11"
 mypy_path = "src"
-files = ["src", "tests", "tools"]
+files = ["src", "tests", "tools", "action"]
 warn_unreachable = true
 enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code", "possibly-undefined"]
 
