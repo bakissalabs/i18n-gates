@@ -54,20 +54,22 @@ _STABLE, _PREVIEW = Maturity.STABLE, Maturity.PREVIEW
 
 RULES: tuple[Rule, ...] = (
     Rule("G001", "parse-error", _E, _STABLE, None,
-         "A file that cannot be read, reported at its position instead of a traceback."),
+         "A file or an entry that cannot be read is reported at its position instead of "
+         "stopping the run."),
     Rule("G002", "empty-input", _E, _STABLE, None,
-         "A surface that matches no file, or a catalog without a single key."),
+         "A surface, a source or an a11y entry that matches no file, or a catalog without a "
+         "single key, fails instead of passing."),
     Rule("I001", "missing-key", _E, _STABLE, "i18n",
          "A key of the source locale is missing from a locale."),
     Rule("I002", "orphan-key", _E, _STABLE, "i18n",
-         "A key is absent from the source locale."),
+         "A key of a locale is absent from the source locale."),
     Rule("I003", "empty-value", _E, _STABLE, "i18n",
          "A value is empty or whitespace only."),
     Rule("I004", "duplicate-key", _E, _STABLE, "i18n",
-         "A key is defined twice in a file."),
+         "A key is defined twice in a file, or in two files of one locale."),
     Rule("I005", "locale-mismatch", _E, _STABLE, "i18n",
-         "The locales declared for a surface differ from its catalogs; optionally, surfaces "
-         "serve different locales."),
+         "The locales declared for a surface differ from its catalogs; with same-locales, "
+         "surfaces serve different locales."),
     Rule("I006", "partial-namespace", _E, _STABLE, "i18n",
          "A partial namespace is incomplete: a locale translates it entirely or not at all."),
     Rule("I101", "placeholder-unknown", _E, _STABLE, "i18n",
@@ -80,7 +82,7 @@ RULES: tuple[Rule, ...] = (
          "A Go template is unbalanced: {{if}}, {{range}} or {{with}} without its {{end}}, "
          "a stray {{end}}."),
     Rule("I105", "printf-invalid", _E, _STABLE, "i18n",
-         "A format string its runtime refuses, such as a bare % in a formatted Android string."),
+         "A format string its runtime refuses: Java or C printf, Python % or str.format."),
     Rule("I106", "icu-apostrophe", _E, _STABLE, "i18n",
          "An apostrophe before { in ICU, which quotes the argument out of the message."),
     Rule("I201", "plural-categories", _E, _STABLE, "i18n",
@@ -104,15 +106,17 @@ RULES: tuple[Rule, ...] = (
     Rule("I404", "edge-whitespace", _W, _STABLE, "i18n",
          "Leading or trailing whitespace differs from the source."),
     Rule("C001", "constant-missing", _E, _STABLE, "constants",
-         "An expected value is missing from a source."),
+         "A source of a constants set lacks a value that the others declare or that is "
+         "expected."),
     Rule("C002", "constant-extra", _E, _STABLE, "constants",
-         "A source has a value that the others do not have."),
+         "A source of a constants set declares a value that the others lack or that is not "
+         "expected."),
     Rule("A001", "compose-clipped-number", _E, _STABLE, "a11y",
          "Numeric text is clipped in Compose instead of wrapping or ending with an ellipsis."),
     Rule("A002", "fixed-height-text", _E, _PREVIEW, "a11y",
          "Text sits in a fixed height that large text sizes overflow."),
     Rule("A003", "compose-semantics-erased", _E, _STABLE, "a11y",
-         "clearAndSetSemantics erases the actions of its children."),
+         "clearAndSetSemantics erases an action that screen readers need."),
     Rule("A004", "swiftui-fixed-font-size", _E, _STABLE, "a11y",
          "A SwiftUI font size that does not scale with Dynamic Type."),
 )  # fmt: skip

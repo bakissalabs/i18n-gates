@@ -1,0 +1,14 @@
+{
+  "account": {
+    "title": "Your account",
+    "owner": "{name}'s account"
+  },
+  "transactions": {
+    "title": "Recent transactions",
+    "count": "{count, plural, one {# transaction} other {# transactions}}",
+    "empty": "No transactions yet"
+  },
+  "cards": {
+    "add": "Add a card"
+  }
+}

@@ -1,0 +1,16 @@
+[email_subject_statement]
+other = "Votre relevé Acme de {{.Month}}"
+
+[email_greeting]
+other = "Bonjour {{.Name}},"
+
+[email_payment_reminder]
+other = "Votre paiement de {{.Amount}} est dû le {{.Date}}.{{if .Overdue}} Il est en retard : merci de le régler aujourd’hui."
+
+[email_transfers_summary]
+one = "Vous avez effectué {{.Count}} virement ce mois-ci."
+many = "Vous avez effectué {{.Count}} de virements ce mois-ci."
+other = "Vous avez effectué {{.Count}} virements ce mois-ci."
+
+[email_signature]
+other = "L’équipe Acme"

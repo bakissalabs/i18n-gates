@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Acme Wallet</string>
+    <string name="balance_title">Your balance</string>
+    <string name="send_money">Send money</string>
+    <string name="discount">%1$d%% off your next transfer</string>
+    <string name="card_frozen">Your card is frozen</string>
+    <plurals name="transactions_count">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+</resources>

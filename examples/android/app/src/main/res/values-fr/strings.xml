@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="balance_title">Votre solde</string>
+    <string name="send_money">Envoyer de l\'argent</string>
+    <string name="discount">Prochain virement : -%1$d %</string>
+    <string name="card_frozen">Votre carte est bloquée</string>
+    <plurals name="transactions_count">
+        <item quantity="one">%d transaction</item>
+        <item quantity="many">%d de transactions</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+</resources>

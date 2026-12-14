@@ -1,0 +1,15 @@
+[email_subject_statement]
+other = "Your Acme statement for {{.Month}}"
+
+[email_greeting]
+other = "Hello {{.Name}},"
+
+[email_payment_reminder]
+other = "Your payment of {{.Amount}} is due on {{.Date}}.{{if .Overdue}} It is now overdue, so please pay it today.{{end}}"
+
+[email_transfers_summary]
+one = "You made {{.Count}} transfer this month."
+other = "You made {{.Count}} transfers this month."
+
+[email_signature]
+other = "The Acme team"

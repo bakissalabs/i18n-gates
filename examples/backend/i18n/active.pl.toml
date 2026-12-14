@@ -1,0 +1,17 @@
+[email_subject_statement]
+other = "Twoje zestawienie Acme za {{.Month}}"
+
+[email_greeting]
+other = "Dzień dobry, {{.Name}}!"
+
+[email_payment_reminder]
+other = "Twoja płatność w wysokości {{.Amount}} jest wymagalna {{.Date}}.{{if .Overdue}} Termin minął, więc zapłać dzisiaj.{{end}}"
+
+[email_transfers_summary]
+one = "W tym miesiącu wykonano {{.Count}} przelew."
+few = "W tym miesiącu wykonano {{.Count}} przelewy."
+many = "W tym miesiącu wykonano {{.Count}} przelewów."
+other = "W tym miesiącu wykonano {{.Count}} przelewu."
+
+[email_signature]
+other = "Zespół Acme"

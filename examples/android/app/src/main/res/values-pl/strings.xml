@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="balance_title">Twoje saldo</string>
+    <string name="send_money">Wyślij pieniądze</string>
+    <string name="discount">%1$d%% zniżki na następny przelew</string>
+    <plurals name="transactions_count">
+        <item quantity="one">%d transakcja</item>
+        <item quantity="few">%d transakcje</item>
+        <item quantity="many">%d transakcji</item>
+        <item quantity="other">%d transakcji</item>
+    </plurals>
+</resources>
