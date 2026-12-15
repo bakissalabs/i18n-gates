@@ -548,6 +548,60 @@
               "defaultConfiguration": {
                 "level": "error"
               }
+            },
+            {
+              "id": "A005",
+              "name": "swiftui-fixed-width-symbol",
+              "shortDescription": {
+                "text": "An SF Symbol that grows with the text sits in a width that does not."
+              },
+              "fullDescription": {
+                "text": "An SF Symbol that grows with the text sits in a width that does not."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A005.md",
+              "help": {
+                "text": "An SF Symbol that grows with the text sits in a width that does not. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A005.md",
+                "markdown": "An SF Symbol that grows with the text sits in a width that does not. See [A005 swiftui-fixed-width-symbol](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A005.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "A006",
+              "name": "middle-truncated-single-line",
+              "shortDescription": {
+                "text": "An identifier cut in the middle on a single line, which large text leaves with two ends."
+              },
+              "fullDescription": {
+                "text": "An identifier cut in the middle on a single line, which large text leaves with two ends."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A006.md",
+              "help": {
+                "text": "An identifier cut in the middle on a single line, which large text leaves with two ends. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A006.md",
+                "markdown": "An identifier cut in the middle on a single line, which large text leaves with two ends. See [A006 middle-truncated-single-line](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A006.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "A007",
+              "name": "header-title-overlay",
+              "shortDescription": {
+                "text": "A header title laid over the controls of its row, which large text slides under."
+              },
+              "fullDescription": {
+                "text": "A header title laid over the controls of its row, which large text slides under."
+              },
+              "helpUri": "https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A007.md",
+              "help": {
+                "text": "A header title laid over the controls of its row, which large text slides under. See https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A007.md",
+                "markdown": "A header title laid over the controls of its row, which large text slides under. See [A007 header-title-overlay](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A007.md)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
             }
           ]
         }

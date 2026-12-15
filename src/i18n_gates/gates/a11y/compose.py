@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
+from i18n_gates import config
+from i18n_gates.gates.a11y import titles
 from i18n_gates.gates.a11y.syntax import Argument, Source
 from i18n_gates.gates.a11y.tokenizer import Kind
 from i18n_gates.model import Finding
@@ -89,11 +91,18 @@ SEMANTIC_ACTIONS = frozenset((
 HIDING = frozenset(("hideFromAccessibility", "invisibleToUser"))
 
 
-def check(source: Source, numeric: tuple[re.Pattern[str], ...]) -> Iterator[Finding]:
+def check(
+    source: Source,
+    numeric: tuple[re.Pattern[str], ...],
+    hero: tuple[re.Pattern[str], ...] = (),
+    overlay: config.TitleOverlay | None = None,
+) -> Iterator[Finding]:
     """Run the Compose rules on a Kotlin source."""
-    yield from _clipped_numbers(source, numeric)
+    yield from _clipped_numbers(source, numeric, hero)
     yield from _fixed_heights(source)
     yield from _erased_actions(source)
+    yield from _middle_truncation(source)
+    yield from titles.check(source, overlay)
 
 
 def _calls(source: Source, names: frozenset[str]) -> Iterator[int]:
@@ -127,15 +136,32 @@ def _text_argument(arguments: list[Argument]) -> Argument | None:
 # ----------------------------------------------------------------------------- A001
 
 
-def _clipped_numbers(source: Source, numeric: tuple[re.Pattern[str], ...]) -> Iterator[Finding]:
+def _compose_texts(source: Source) -> Iterator[int]:
+    """The ``Text`` and ``BasicText`` calls that are Compose's, not Glance's."""
     glance = _text_is_glance(source)
     for index in _calls(source, _TEXTS):
         if source.text(index) == "Text" and (glance or _qualified_glance(source, index)):
             continue
+        yield index
+
+
+def _clipped_numbers(
+    source: Source, numeric: tuple[re.Pattern[str], ...], hero: tuple[re.Pattern[str], ...] = ()
+) -> Iterator[Finding]:
+    for index in _compose_texts(source):
         arguments = source.arguments(index + 1)
+        named = _named(arguments)
+        is_hero = bool(hero) and _is_hero(source, index, hero)
+        if is_hero and _is_one_line(source, named) and "autoSize" not in named:
+            yield source.finding(
+                "A001",
+                "the hero amount is limited to maxLines = 1 without autoSize: it ends with an "
+                "ellipsis before it has shrunk at all; add autoSize = TextAutoSize.StepBased()",
+                index,
+            )
         clip = _clip(source, arguments)
         text = _text_argument(arguments)
-        if clip is None or text is None or not _is_numeric(source, text, numeric):
+        if clip is None or text is None or not (is_hero or _is_numeric(source, text, numeric)):
             continue
         yield source.finding(
             "A001",
@@ -181,6 +207,17 @@ def _text_is_glance(source: Source) -> bool:
         return explicit == _GLANCE_TEXT
     compose = any(package.startswith("androidx.compose.") for package in stars)
     return _GLANCE_TEXT in stars and not compose
+
+
+def _is_hero(source: Source, index: int, hero: tuple[re.Pattern[str], ...]) -> bool:
+    """Whether a ``numeric-hero`` pattern matches anywhere in the call at ``index``."""
+    code = source.code(index, source.partner[index + 1] + 1)
+    return any(pattern.search(code) for pattern in hero)
+
+
+def _is_one_line(source: Source, named: dict[str, Argument]) -> bool:
+    max_lines = named.get("maxLines")
+    return max_lines is not None and source.texts(max_lines.start, max_lines.end) == ("1",)
 
 
 def _qualified_glance(source: Source, index: int) -> bool:
@@ -506,3 +543,28 @@ def _describe(source: Source, marker: int) -> str:
     if paren is None:
         return f"{name} ="
     return f"{source.text(paren - 1)}({name} = …)"
+
+
+# ----------------------------------------------------------------------------- A006
+
+
+def _middle_truncation(source: Source) -> Iterator[Finding]:
+    """Report a ``Text`` limited to one line that is cut in the middle.
+
+    An identifier (a name, an address) cut with ``TextOverflow.MiddleEllipsis`` on a single
+    line keeps its two ends at a large font scale, and nothing between them.
+    """
+    for index in _compose_texts(source):
+        named = _named(source.arguments(index + 1))
+        overflow = named.get("overflow")
+        if (
+            overflow is not None
+            and _is_one_line(source, named)
+            and source.texts(overflow.start, overflow.end)[-1] == "MiddleEllipsis"
+        ):
+            yield source.finding(
+                "A006",
+                "maxLines = 1 with TextOverflow.MiddleEllipsis: at large font scales only the "
+                "two ends of the text remain; let the line count follow the font scale",
+                index,
+            )

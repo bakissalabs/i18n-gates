@@ -119,6 +119,13 @@ RULES: tuple[Rule, ...] = (
          "clearAndSetSemantics erases an action that screen readers need."),
     Rule("A004", "swiftui-fixed-font-size", _E, _STABLE, "a11y",
          "A SwiftUI font size that does not scale with Dynamic Type."),
+    Rule("A005", "swiftui-fixed-width-symbol", _E, _STABLE, "a11y",
+         "An SF Symbol that grows with the text sits in a width that does not."),
+    Rule("A006", "middle-truncated-single-line", _E, _STABLE, "a11y",
+         "An identifier cut in the middle on a single line, which large text leaves with "
+         "two ends."),
+    Rule("A007", "header-title-overlay", _E, _STABLE, "a11y",
+         "A header title laid over the controls of its row, which large text slides under."),
 )  # fmt: skip
 
 BY_ID: dict[str, Rule] = {rule.id: rule for rule in RULES}

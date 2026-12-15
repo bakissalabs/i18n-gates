@@ -6,6 +6,7 @@ import re
 
 import pytest
 
+from i18n_gates import config
 from i18n_gates.gates.a11y import compose
 from i18n_gates.gates.a11y.syntax import Source
 from i18n_gates.gates.a11y.tokenizer import tokenize
@@ -416,3 +417,121 @@ def test_the_chain_may_go_on_after_the_clear() -> None:
 )
 def test_semantics_that_erase_no_action(code: str) -> None:
     assert at(code) == []
+
+
+# ------------------------------------------------------------------- A001, the hero amount
+
+
+def hero(code: str) -> list[str]:
+    """The A001 findings of a snippet when ``Type.displayAmount`` marks the hero amount."""
+    source = Source("Main.kt", tokenize(code, "kotlin"), "kotlin")
+    return [
+        f"{finding.location.line}:{finding.location.column} {finding.message}"
+        for finding in compose.check(source, (), (re.compile(r"Type\.displayAmount\b"),))
+        if finding.rule == "A001"
+    ]
+
+
+def test_a_hero_amount_that_ellipsizes_without_shrinking_is_refused() -> None:
+    code = """
+Text(
+    text = balance,
+    style = Type.displayAmount,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+)
+"""
+    assert hero(code) == [
+        "2:1 the hero amount is limited to maxLines = 1 without autoSize: it ends with an "
+        "ellipsis before it has shrunk at all; add autoSize = TextAutoSize.StepBased()"
+    ]
+
+
+def test_a_hero_amount_without_an_ellipsis_is_clipped_and_shrinks_nothing() -> None:
+    code = "Text(text = balance, style = Type.displayAmount, maxLines = 1)"
+    assert len(hero(code)) == 2
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "Text(text = balance, style = Type.displayAmount, maxLines = 1, "
+        "overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased())",
+        "Text(text = balance, style = Type.displayAmount)",
+        "Text(text = balance, style = Type.body, maxLines = 1, overflow = TextOverflow.Ellipsis)",
+    ],
+)
+def test_a_hero_amount_that_shrinks_first_is_admitted(code: str) -> None:
+    assert hero(code) == []
+
+
+# ----------------------------------------------------------------------------- A006
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "Text(name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)",
+        "Text(text = name, overflow = TextOverflow.MiddleEllipsis, maxLines = 1)",
+        "BasicText(name, maxLines = 1, overflow = MiddleEllipsis)",
+    ],
+)
+def test_an_identifier_cut_in_the_middle_on_one_line_is_refused(call: str) -> None:
+    assert [line.split()[1] for line in findings(call)] == ["A006"]
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "Text(name, maxLines = 2, overflow = TextOverflow.MiddleEllipsis)",
+        "Text(name, overflow = TextOverflow.MiddleEllipsis)",
+        "Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)",
+    ],
+)
+def test_other_overflows_are_admitted_by_a006(call: str) -> None:
+    assert [line for line in findings(call) if " A006 " in line] == []
+
+
+def test_a_glance_text_is_not_checked_by_a006() -> None:
+    code = (
+        "import androidx.glance.text.Text\n"
+        "Text(name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)"
+    )
+    assert findings(code) == []
+
+
+# ----------------------------------------------------------------------------- A007
+
+
+def overlays(code: str) -> list[str]:
+    """The A007 findings of a snippet, configured with the marker ``CaptionedTitle``."""
+    source = Source("Main.kt", tokenize(code, "kotlin"), "kotlin")
+    overlay = config.TitleOverlay(markers=("CaptionedTitle",), container="HeaderBar")
+    return [f.message for f in compose.check(source, (), (), overlay) if f.rule == "A007"]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "Box { CaptionedTitle(title = t, modifier = Modifier.align(Alignment.Center)) }",
+        "Box(modifier = Modifier.align(Alignment.Center)) { CaptionedTitle(title = t) }",
+        "Box { Row { CaptionedTitle(title = t) } }\n"
+        "Box(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter)) "
+        "{ Column { CaptionedTitle(title = t) } }",
+    ],
+)
+def test_a_marker_aligned_in_its_parent_is_refused(code: str) -> None:
+    assert len(overlays(code)) == 1
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "Row { CaptionedTitle(title = t) }",
+        "Box { CaptionedTitle(title = t) }",
+        "@Composable fun CaptionedTitle(title: String) { Box(Modifier.align(Center)) { } }",
+        "Box { Other(title = t, modifier = Modifier.align(Alignment.Center)) }",
+    ],
+)
+def test_a_marker_that_is_not_aligned_is_admitted(code: str) -> None:
+    assert overlays(code) == []

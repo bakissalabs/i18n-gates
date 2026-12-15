@@ -222,6 +222,9 @@ to suspend it.
 | [A002](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A002.md) | `fixed-height-text` | error, preview | Text in a fixed height that large text sizes overflow, in Compose and SwiftUI |
 | [A003](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A003.md) | `compose-semantics-erased` | error | `clearAndSetSemantics` that erases an action screen readers need |
 | [A004](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A004.md) | `swiftui-fixed-font-size` | error | A SwiftUI font size that does not scale with Dynamic Type |
+| [A005](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A005.md) | `swiftui-fixed-width-symbol` | error | An SF Symbol that grows with the text in a width that does not |
+| [A006](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A006.md) | `middle-truncated-single-line` | error | An identifier cut in the middle on a single line, in SwiftUI and Compose |
+| [A007](https://github.com/bakissalabs/i18n-gates/blob/main/docs/rules/A007.md) | `header-title-overlay` | error, off until `title-overlay` is set | A header title laid over the controls of its row |
 
 A preview rule runs with `--preview`, or when `[rules]` names it. `--strict` makes warnings
 fail too. `[rules]`, `ignore` and `explain` accept the ID or the slug. A rule ID is never
@@ -303,6 +306,9 @@ I402 = "warn"
 | | `expected` | The values every source must declare; without it, every source declares the same set | none |
 | `[a11y]` | `compose`, `swiftui` | Directories or files of Compose and SwiftUI code | `[]` |
 | | `numeric-text` | Regular expressions of the calls that produce numeric text (A001) | `[]` |
+| | `numeric-hero` | Regular expressions that mark a Compose hero amount, searched in the whole call: it must shrink with `autoSize` before it ends with an ellipsis (A001) | `[]` |
+| | `fixed-metrics` | Regular expressions of SwiftUI values that never scale, such as density tokens (A005) | `[]` |
+| | `title-overlay` | `{ markers, container }`: the views that mark a header title, and the view that lays a header out (A007) | none |
 | `[rules]` | | Severity by rule: `"error"`, `"warn"` (reported as a warning) or `"off"` | the rule's default |
 
 In Kotlin and Swift, an a11y finding is suspended on its line, or alone on the line above,

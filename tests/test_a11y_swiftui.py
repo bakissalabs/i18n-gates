@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
+from i18n_gates import config
 from i18n_gates.gates.a11y import swiftui
 from i18n_gates.gates.a11y.syntax import Source
 from i18n_gates.gates.a11y.tokenizer import tokenize
@@ -256,3 +259,140 @@ def test_fixed_fonts_on_text(code: str) -> None:
 )
 def test_sizes_that_scale_or_size_a_picture(code: str) -> None:
     assert at(code) == []
+
+
+# ----------------------------------------------------------------------------- A005
+
+
+def symbols(code: str, metrics: tuple[str, ...] = ()) -> list[str]:
+    """The A005 findings of a snippet, with the configured fixed metrics."""
+    source = Source("V.swift", tokenize(code, "swift"), "swift")
+    patterns = tuple(re.compile(metric) for metric in metrics)
+    return [
+        f"{finding.location.line}:{finding.location.column} {finding.rule}"
+        for finding in swiftui.check(source, patterns)
+        if finding.rule == "A005"
+    ]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        'Image(systemName: "star").font(.body).frame(width: 22)',
+        'Image(systemName: "star")\n    .font(.body)\n    .foregroundStyle(.red)\n'
+        "    .frame(width: 22, height: 30)",
+        'let column: CGFloat = 24\nImage(systemName: "star").font(.body).frame(width: column)',
+    ],
+)
+def test_a_symbol_that_follows_the_text_in_a_fixed_width_is_refused(code: str) -> None:
+    assert len(symbols(code)) == 1
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        'Image(systemName: "star").frame(width: 22)',  # no font: the symbol does not grow
+        'Image(systemName: "star").font(.body).resizable().frame(width: 22)',
+        'Image(systemName: "star").font(.body).frame(width: 30, height: 30)',  # a badge
+        "@ScaledMetric var column: CGFloat = 22\n"
+        'Image(systemName: "star").font(.body).frame(width: column)',
+        'Image(systemName: "star").font(.body).frame(width: size)',  # cannot be told
+        'Image(systemName: "star").font(.body).frame(minWidth: 22)',
+        'Image("star").font(.body).frame(width: 22)',  # not a symbol
+    ],
+)
+def test_a_symbol_that_scales_or_is_unknown_is_admitted(code: str) -> None:
+    assert symbols(code) == []
+
+
+def test_a_width_made_of_configured_fixed_metrics_is_refused() -> None:
+    code = 'Image(systemName: "star").font(.body).frame(width: d.fontBody + d.xs)'
+    assert symbols(code) == []
+    assert len(symbols(code, (r"\bd\.\w+",))) == 1
+
+
+def test_a_configured_metric_next_to_a_scaled_one_is_admitted() -> None:
+    code = (
+        "@ScaledMetric var icon: CGFloat = 22\n"
+        'Image(systemName: "star").font(.body).frame(width: icon + d.xs)'
+    )
+    assert symbols(code, (r"\bd\.\w+",)) == []
+
+
+# ----------------------------------------------------------------------------- A006
+
+
+def truncations(code: str) -> list[str]:
+    """The ``line:column rule`` of each A006 finding."""
+    return [line for line in at(code) if line.split()[1] == "A006"]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "Text(name).lineLimit(1).truncationMode(.middle)",
+        "Text(name)\n    .truncationMode(.middle)\n    .font(.body)\n    .lineLimit(1)",
+    ],
+)
+def test_an_identifier_cut_in_the_middle_on_one_line_is_refused(code: str) -> None:
+    assert len(truncations(code)) == 1
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "Text(name).lineLimit(1).truncationMode(.tail)",
+        "Text(name).truncationMode(.middle)",
+        "Text(name).lineLimit(2).truncationMode(.middle)",
+        "Text(name).lineLimit(1)\nText(other).truncationMode(.middle)",  # another view
+    ],
+)
+def test_other_truncations_are_admitted(code: str) -> None:
+    assert truncations(code) == []
+
+
+# ----------------------------------------------------------------------------- A007
+
+
+def overlays(code: str, markers: tuple[str, ...] = ("CaptionedTitle",)) -> list[str]:
+    """The A007 findings of a snippet, configured with ``markers``."""
+    source = Source("V.swift", tokenize(code, "swift"), "swift")
+    overlay = config.TitleOverlay(markers=markers, container="HeaderBar")
+    return [f.message for f in swiftui.check(source, (), overlay) if f.rule == "A007"]
+
+
+def test_a_marker_laid_in_a_zstack_is_refused() -> None:
+    code = """
+ZStack {
+    HStack { Button("Back") { } ; Spacer() }
+    CaptionedTitle(title: month)
+}
+"""
+    assert overlays(code) == [
+        "CaptionedTitle is laid in a ZStack, over the controls of its row: at large Dynamic "
+        "Type sizes the title slides under them; put the title in HeaderBar"
+    ]
+
+
+def test_a_marker_nested_in_a_stack_inside_a_zstack_is_refused() -> None:
+    code = "ZStack(alignment: .center) {\n    VStack {\n        CaptionedTitle(title: t)\n    }\n}"
+    assert len(overlays(code)) == 1
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        'HStack { Button("Back") { } ; CaptionedTitle(title: t) }',
+        "ZStack { Color.red }\nCaptionedTitle(title: t)",
+        "struct CaptionedTitle: View { var body: some View { ZStack { Text(t) } } }",
+        "ZStack { Other(title: t) }",
+    ],
+)
+def test_a_marker_outside_a_zstack_is_admitted(code: str) -> None:
+    assert overlays(code) == []
+
+
+def test_without_configuration_the_rule_is_silent() -> None:
+    code = "ZStack { CaptionedTitle(title: t) }"
+    source = Source("V.swift", tokenize(code, "swift"), "swift")
+    assert [f for f in swiftui.check(source) if f.rule == "A007"] == []

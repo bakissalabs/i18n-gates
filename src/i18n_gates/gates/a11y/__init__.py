@@ -23,7 +23,7 @@ from i18n_gates.gates.a11y.tokenizer import Language, LexError, Suppression, tok
 from i18n_gates.model import Finding, Location
 
 #: The rules this gate reports, besides G001 and G002.
-RULES = ("A001", "A002", "A003", "A004")
+RULES = ("A001", "A002", "A003", "A004", "A005", "A006", "A007")
 
 
 class Platform(NamedTuple):
@@ -55,9 +55,12 @@ def run(settings: config.Config, project: Project) -> list[Finding]:
     if a11y is None:
         raise AssertionError("the runner only starts configured gates")
     numeric = tuple(re.compile(pattern) for pattern in a11y.numeric_text)
+    hero = tuple(re.compile(pattern) for pattern in a11y.numeric_hero)
+    fixed = tuple(re.compile(pattern) for pattern in a11y.fixed_metrics)
+    overlay = a11y.title_overlay
     checks: dict[str, Callable[[Source], Iterable[Finding]]] = {
-        "compose": lambda source: compose.check(source, numeric),
-        "swiftui": swiftui.check,
+        "compose": lambda source: compose.check(source, numeric, hero, overlay),
+        "swiftui": lambda source: swiftui.check(source, fixed, overlay),
     }
     findings: list[Finding] = []
     for platform in PLATFORMS:

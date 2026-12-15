@@ -340,6 +340,22 @@ class Constants:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class TitleOverlay:
+    """Header titles that must not be laid over the controls of their row (A007)."""
+
+    markers: tuple[str, ...] = option(
+        "Names of the views that mark a header title, such as a caption view the title "
+        "always carries.",
+        single=True,
+        min_items=1,
+    )
+    container: str | None = option(
+        "Name of the view that lays a header row out, shown in the message as the fix.",
+        default=None,
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class A11y:
     """The a11y gate: SwiftUI and Compose patterns that break large text or screen readers."""
 
@@ -353,6 +369,21 @@ class A11y:
         "Regular expressions of calls that produce numeric text (A001).",
         default=(),
         parse=_regex,
+    )
+    numeric_hero: tuple[str, ...] = option(
+        "Regular expressions that mark a Compose text as the hero amount of a screen, searched "
+        "in the whole call: it must shrink with autoSize before it ends with an ellipsis (A001).",
+        default=(),
+        parse=_regex,
+    )
+    fixed_metrics: tuple[str, ...] = option(
+        "Regular expressions of SwiftUI values that never scale with Dynamic Type, such as "
+        "density tokens: a width that matches one is fixed (A005).",
+        default=(),
+        parse=_regex,
+    )
+    title_overlay: TitleOverlay | None = option(
+        "The header titles A007 looks for; without it, A007 reports nothing.", default=None
     )
 
 

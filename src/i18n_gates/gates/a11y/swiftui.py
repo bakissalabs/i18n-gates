@@ -1,4 +1,7 @@
-"""The SwiftUI rules: fixed heights on text (A002) and fixed font sizes (A004).
+"""The SwiftUI rules: A002, A004, A005, A006 and A007.
+
+Fixed heights on text (A002), fixed font sizes (A004), symbols in a fixed width (A005),
+identifiers cut in the middle on one line (A006) and overlaid titles (A007).
 
 As in Compose, a site is reported only when it is a defect on any reading: a height or a size
 whose value scales, or cannot be told, is left alone.
@@ -7,8 +10,11 @@ whose value scales, or cannot be told, is left alone.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterator
 
+from i18n_gates import config
+from i18n_gates.gates.a11y import titles
 from i18n_gates.gates.a11y.syntax import Argument, Link, Source
 from i18n_gates.gates.a11y.tokenizer import Kind
 from i18n_gates.model import Finding
@@ -41,12 +47,19 @@ _SWIFT_MODIFIERS = frozenset((
 ))  # fmt: skip
 
 
-def check(source: Source) -> Iterator[Finding]:
+def check(
+    source: Source,
+    fixed_metrics: tuple[re.Pattern[str], ...] = (),
+    overlay: config.TitleOverlay | None = None,
+) -> Iterator[Finding]:
     """Run the SwiftUI rules on a Swift source."""
     scaled = _scaled_metrics(source)
     constants = _constants(source)
     yield from _fixed_heights(source, scaled, constants)
     yield from _fixed_fonts(source, scaled, constants)
+    yield from _symbols_in_fixed_width(source, scaled, constants, fixed_metrics)
+    yield from _middle_truncation(source)
+    yield from titles.check(source, overlay)
 
 
 def _named(arguments: list[Argument]) -> dict[str, Argument]:
@@ -414,3 +427,116 @@ def _sizes_a_picture(source: Source, system: int) -> bool:
             return False
         images = images or name == "Image"
     return images
+
+
+# ----------------------------------------------------------------------------- A005
+
+
+def _symbols_in_fixed_width(
+    source: Source,
+    scaled: frozenset[str],
+    constants: dict[str, float],
+    fixed_metrics: tuple[re.Pattern[str], ...],
+) -> Iterator[Finding]:
+    """Report an SF Symbol sized by ``.font`` that sits in a ``.frame(width:)`` that is fixed.
+
+    The symbol grows with the text, its column does not: at large sizes the glyph overflows
+    onto the text beside it. Left alone: a ``.resizable()`` symbol, which bends to its frame;
+    a square frame, which is a badge the glyph does not command; and a width that scales or
+    cannot be told (a parameter, a geometry).
+    """
+    for index, token in enumerate(source.tokens):
+        if (
+            token.text != "Image"
+            or source.text(index + 1) != "("
+            or source.text(index - 1) in _NOT_A_VIEW
+            or "systemName" not in _named(source.arguments(index + 1))
+        ):
+            continue
+        links = source.chain_after(source.expression_end(index))
+        names = {source.text(link.name) for link in links}
+        if "font" not in names or "resizable" in names:
+            continue
+        widths = _column_widths(source, links)
+        if not widths or not all(
+            _is_fixed_width(source, width, scaled, constants, fixed_metrics) for width in widths
+        ):
+            continue
+        spelled = source.excerpt(widths[0].start, widths[0].end)
+        yield source.finding(
+            "A005",
+            f"an SF Symbol sized by .font sits in .frame(width: {spelled}): the symbol grows "
+            "with Dynamic Type, its column does not, and at large sizes it overflows onto the "
+            "text beside it; size the width with a @ScaledMetric",
+            index,
+        )
+
+
+def _column_widths(source: Source, links: list[Link]) -> list[Argument]:
+    """The ``width:`` of each non-square ``.frame`` of a chain."""
+    widths: list[Argument] = []
+    for link in links:
+        if source.text(link.name) != "frame" or link.paren is None:
+            continue
+        named = _named(source.arguments(link.paren))
+        width = named.get("width")
+        height = named.get("height")
+        if width is None or (
+            height is not None
+            and source.texts(width.start, width.end) == source.texts(height.start, height.end)
+        ):
+            continue
+        widths.append(width)
+    return widths
+
+
+def _is_fixed_width(
+    source: Source,
+    width: Argument,
+    scaled: frozenset[str],
+    constants: dict[str, float],
+    fixed_metrics: tuple[re.Pattern[str], ...],
+) -> bool:
+    """Whether a width is a number, a constant of the file or a configured fixed metric."""
+    if _fixed_value(source, width, scaled, constants) is not None:
+        return True
+    if any(text in scaled or text in _SCALING for text in source.texts(width.start, width.end)):
+        return False
+    code = source.code(width.start, width.end)
+    return any(pattern.search(code) for pattern in fixed_metrics)
+
+
+# ----------------------------------------------------------------------------- A006
+
+
+def _middle_truncation(source: Source) -> Iterator[Finding]:
+    """Report ``.truncationMode(.middle)`` on a view limited to ``.lineLimit(1)``.
+
+    An identifier (a name, an address) cut in the middle on a single line keeps its two ends
+    at a large text size, and nothing between them: let the line grow with the text size.
+    """
+    for index, token in enumerate(source.tokens):
+        if (
+            token.text != "truncationMode"
+            or source.text(index - 1) not in _DOTS
+            or source.text(index + 1) != "("
+            or source.texts(index + 2, source.partner[index + 1])
+            not in ((".", "middle"), ("middle",))
+        ):
+            continue
+        root = source.chain_root(index - 1)
+        links = source.chain_after(source.expression_end(root))
+        one_line = any(
+            source.text(link.name) == "lineLimit"
+            and link.paren is not None
+            and source.texts(link.paren + 1, source.partner[link.paren]) == ("1",)
+            for link in links
+        )
+        if one_line:
+            yield source.finding(
+                "A006",
+                ".truncationMode(.middle) on a view limited to .lineLimit(1): at large text "
+                "sizes only the two ends of the text remain; let the line count follow the "
+                "text size",
+                index,
+            )

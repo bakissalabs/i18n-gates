@@ -28,10 +28,10 @@ DELIVERED = tuple(
 )
 
 
-def test_the_registry_declares_thirty_rules_with_unique_ids_and_slugs() -> None:
-    assert len(rules.RULES) == 30
-    assert len(rules.BY_ID) == 30
-    assert len(rules.BY_SLUG) == 30
+def test_the_registry_declares_thirty_three_rules_with_unique_ids_and_slugs() -> None:
+    assert len(rules.RULES) == 33
+    assert len(rules.BY_ID) == 33
+    assert len(rules.BY_SLUG) == 33
     for rule in rules.RULES:
         assert re.fullmatch(r"[GICA]\d{3}", rule.id), rule.id
         assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", rule.slug), rule.slug

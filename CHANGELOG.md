@@ -8,6 +8,20 @@ a minor version, since it may require a plural category that passed before.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+### Added
+
+- A005 `swiftui-fixed-width-symbol`: an SF Symbol sized by `.font` in a `.frame(width:)` that
+  does not scale; the option `fixed-metrics` names the values of a project that never scale.
+- A006 `middle-truncated-single-line`: `.truncationMode(.middle)` with `.lineLimit(1)` in
+  SwiftUI, `maxLines = 1` with `TextOverflow.MiddleEllipsis` in Compose.
+- A007 `header-title-overlay`: a header title laid in a `ZStack` or aligned with
+  `Modifier.align`; it reports nothing until `[a11y] title-overlay` names the views that mark a
+  title.
+- The option `[a11y] numeric-hero`: a Compose hero amount that ends with an ellipsis without
+  `autoSize` is reported as A001.
+
 ## [1.0.1] - 2026-12-14
 
 ### Fixed
@@ -49,6 +63,7 @@ The first release.
   `Save 50% on %1$s`: Java reads `% o` as an octal conversion with the space flag and throws
   at runtime. A fix is planned for the next patch release.
 
-[Unreleased]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/bakissalabs/i18n-gates/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/bakissalabs/i18n-gates/releases/tag/v1.0.0

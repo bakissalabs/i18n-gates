@@ -84,6 +84,26 @@
             "type": "string"
           },
           "default": []
+        },
+        "numeric-hero": {
+          "description": "Regular expressions that mark a Compose text as the hero amount of a screen, searched in the whole call: it must shrink with autoSize before it ends with an ellipsis (A001).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "fixed-metrics": {
+          "description": "Regular expressions of SwiftUI values that never scale with Dynamic Type, such as density tokens: a width that matches one is fixed (A005).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "title-overlay": {
+          "description": "The header titles A007 looks for; without it, A007 reports nothing.",
+          "$ref": "#/$defs/TitleOverlay"
         }
       },
       "additionalProperties": false
@@ -461,6 +481,35 @@
         "name",
         "format",
         "files"
+      ]
+    },
+    "TitleOverlay": {
+      "type": "object",
+      "description": "Header titles that must not be laid over the controls of their row (A007).",
+      "properties": {
+        "markers": {
+          "description": "Names of the views that mark a header title, such as a caption view the title always carries.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "container": {
+          "description": "Name of the view that lays a header row out, shown in the message as the fix.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "markers"
       ]
     }
   }
