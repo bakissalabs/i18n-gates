@@ -19,6 +19,9 @@ a minor version, since it may require a plural category that passed before.
 - A007 `header-title-overlay`: a header title laid in a `ZStack` or aligned with
   `Modifier.align`; it reports nothing until `[a11y] title-overlay` names the views that mark a
   title.
+- The options `[a11y] numeric-style` (A001), `interactive-composables` (A003) and
+  `fixed-metrics` (A002 on Compose heights, A005), so that a project's own typography,
+  action composables and design tokens are read.
 - The option `[a11y] numeric-hero`: a Compose hero amount that ends with an ellipsis without
   `autoSize` is reported as A001.
 

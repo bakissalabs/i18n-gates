@@ -376,9 +376,20 @@ class A11y:
         default=(),
         parse=_regex,
     )
+    numeric_style: tuple[str, ...] = option(
+        "Regular expressions of the text styles of amounts, searched in the style argument of a "
+        "Compose text: a text in such a style is numeric (A001).",
+        default=(),
+        parse=_regex,
+    )
+    interactive_composables: tuple[str, ...] = option(
+        "Names of the composables of the project that are actions, given their action as a "
+        "trailing lambda (A003).",
+        default=(),
+    )
     fixed_metrics: tuple[str, ...] = option(
-        "Regular expressions of SwiftUI values that never scale with Dynamic Type, such as "
-        "density tokens: a width that matches one is fixed (A005).",
+        "Regular expressions of values that never scale with the text, such as density tokens: "
+        "a SwiftUI width (A005) or a Compose height (A002) that matches one is fixed.",
         default=(),
         parse=_regex,
     )

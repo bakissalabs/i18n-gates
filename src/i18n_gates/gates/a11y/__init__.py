@@ -55,12 +55,17 @@ def run(settings: config.Config, project: Project) -> list[Finding]:
     if a11y is None:
         raise AssertionError("the runner only starts configured gates")
     numeric = tuple(re.compile(pattern) for pattern in a11y.numeric_text)
-    hero = tuple(re.compile(pattern) for pattern in a11y.numeric_hero)
     fixed = tuple(re.compile(pattern) for pattern in a11y.fixed_metrics)
-    overlay = a11y.title_overlay
+    options = compose.Options(
+        hero=tuple(re.compile(pattern) for pattern in a11y.numeric_hero),
+        style=tuple(re.compile(pattern) for pattern in a11y.numeric_style),
+        metrics=fixed,
+        actions=frozenset(a11y.interactive_composables),
+        overlay=a11y.title_overlay,
+    )
     checks: dict[str, Callable[[Source], Iterable[Finding]]] = {
-        "compose": lambda source: compose.check(source, numeric, hero, overlay),
-        "swiftui": lambda source: swiftui.check(source, fixed, overlay),
+        "compose": lambda source: compose.check(source, numeric, options),
+        "swiftui": lambda source: swiftui.check(source, fixed, a11y.title_overlay),
     }
     findings: list[Finding] = []
     for platform in PLATFORMS:

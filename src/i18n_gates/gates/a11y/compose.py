@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from typing import NamedTuple
 
 from i18n_gates import config
 from i18n_gates.gates.a11y import titles
@@ -50,6 +51,8 @@ CONTAINERS = frozenset((
 #: Above this height (dp), a layout holds two lines of text at the largest font scale, and is
 #: most often a banner or a card sized for its picture: its text is not what the height cuts.
 CONTAINER_HEIGHT_LIMIT = 96
+#: A layout longer than this (lines) is a screen, whose height says nothing of the text in it.
+LAYOUT_LINES = 40
 _HEIGHTS = frozenset(("height", "requiredHeight"))
 _SIZES = frozenset(("size", "requiredSize"))
 _HEIGHT_SETTERS = _HEIGHTS | _SIZES
@@ -91,18 +94,28 @@ SEMANTIC_ACTIONS = frozenset((
 HIDING = frozenset(("hideFromAccessibility", "invisibleToUser"))
 
 
+class Options(NamedTuple):
+    """What the configuration adds to the Compose rules."""
+
+    hero: tuple[re.Pattern[str], ...] = ()
+    style: tuple[re.Pattern[str], ...] = ()
+    metrics: tuple[re.Pattern[str], ...] = ()
+    actions: frozenset[str] = frozenset()
+    overlay: config.TitleOverlay | None = None
+
+
+NO_OPTIONS = Options()
+
+
 def check(
-    source: Source,
-    numeric: tuple[re.Pattern[str], ...],
-    hero: tuple[re.Pattern[str], ...] = (),
-    overlay: config.TitleOverlay | None = None,
+    source: Source, numeric: tuple[re.Pattern[str], ...], options: Options = NO_OPTIONS
 ) -> Iterator[Finding]:
     """Run the Compose rules on a Kotlin source."""
-    yield from _clipped_numbers(source, numeric, hero)
-    yield from _fixed_heights(source)
-    yield from _erased_actions(source)
+    yield from _clipped_numbers(source, numeric, options)
+    yield from _fixed_heights(source, options.metrics)
+    yield from _erased_actions(source, INTERACTIVE_COMPOSABLES | options.actions)
     yield from _middle_truncation(source)
-    yield from titles.check(source, overlay)
+    yield from titles.check(source, options.overlay)
 
 
 def _calls(source: Source, names: frozenset[str]) -> Iterator[int]:
@@ -146,12 +159,19 @@ def _compose_texts(source: Source) -> Iterator[int]:
 
 
 def _clipped_numbers(
-    source: Source, numeric: tuple[re.Pattern[str], ...], hero: tuple[re.Pattern[str], ...] = ()
+    source: Source, numeric: tuple[re.Pattern[str], ...], options: Options
 ) -> Iterator[Finding]:
     for index in _compose_texts(source):
         arguments = source.arguments(index + 1)
         named = _named(arguments)
-        is_hero = bool(hero) and _is_hero(source, index, hero)
+        is_hero = bool(options.hero) and _matches_call(source, index, options.hero)
+        style = named.get("style")
+        is_amount = is_hero or (
+            style is not None
+            and any(
+                pattern.search(source.code(style.start, style.end)) for pattern in options.style
+            )
+        )
         if is_hero and _is_one_line(source, named) and "autoSize" not in named:
             yield source.finding(
                 "A001",
@@ -161,7 +181,7 @@ def _clipped_numbers(
             )
         clip = _clip(source, arguments)
         text = _text_argument(arguments)
-        if clip is None or text is None or not (is_hero or _is_numeric(source, text, numeric)):
+        if clip is None or text is None or not (is_amount or _is_numeric(source, text, numeric)):
             continue
         yield source.finding(
             "A001",
@@ -209,10 +229,10 @@ def _text_is_glance(source: Source) -> bool:
     return _GLANCE_TEXT in stars and not compose
 
 
-def _is_hero(source: Source, index: int, hero: tuple[re.Pattern[str], ...]) -> bool:
-    """Whether a ``numeric-hero`` pattern matches anywhere in the call at ``index``."""
+def _matches_call(source: Source, index: int, patterns: tuple[re.Pattern[str], ...]) -> bool:
+    """Whether a pattern matches anywhere in the call at ``index``, strings and comments aside."""
     code = source.code(index, source.partner[index + 1] + 1)
-    return any(pattern.search(code) for pattern in hero)
+    return any(pattern.search(code) for pattern in patterns)
 
 
 def _is_one_line(source: Source, named: dict[str, Argument]) -> bool:
@@ -287,7 +307,7 @@ def _modifiers(source: Source, arguments: list[Argument]) -> Iterator[Argument]:
             yield argument
 
 
-def _fixed_heights(source: Source) -> Iterator[Finding]:
+def _fixed_heights(source: Source, metrics: tuple[re.Pattern[str], ...]) -> Iterator[Finding]:
     for index in _calls(source, _SIZED):
         paren = index + 1
         arguments = source.arguments(paren)
@@ -296,9 +316,9 @@ def _fixed_heights(source: Source) -> Iterator[Finding]:
             text = _text_argument(arguments)
             if text is not None and source.is_glyph(text.start, text.end):
                 continue
-            fixed = _fixed_height(source, arguments, container=False)
+            fixed = _fixed_height(source, arguments, metrics, container=False)
             if fixed is not None:
-                anchor, call, _value = fixed
+                anchor, call, _value, _by_metric = fixed
                 yield source.finding(
                     "A002",
                     f"{name} has a fixed height ({call}): a large font "
@@ -310,13 +330,19 @@ def _fixed_heights(source: Source) -> Iterator[Finding]:
         lambdas = source.closures_after(source.partner[paren])
         if not lambdas:
             continue
-        fixed = _fixed_height(source, arguments, container=True)
+        fixed = _fixed_height(source, arguments, metrics, container=True)
         if fixed is None:
             continue
-        text_call = _direct_text(source, lambdas[0][1])
-        if text_call is None:
+        anchor, call, value, by_metric = fixed
+        # A height read from a configured metric is no number: no height limit applies, and
+        # the text may sit anywhere in a layout that is still a row or a card, not a screen.
+        holds_text = (
+            _nested_text(source, lambdas[0][1])
+            if by_metric
+            else _direct_text(source, lambdas[0][1]) is not None
+        )
+        if not holds_text:
             continue
-        anchor, call, value = fixed
         yield source.finding(
             "A002",
             f"{name} has a fixed height ({call}) and holds a Text: a large font size cuts "
@@ -335,12 +361,36 @@ def _direct_text(source: Source, brace: int) -> int | None:
     return None
 
 
-def _fixed_height(
-    source: Source, arguments: list[Argument], *, container: bool
-) -> tuple[int, str, str] | None:
-    """The first modifier that fixes the height to a dp literal: its name, call and value.
+def _nested_text(source: Source, brace: int) -> bool:
+    """Whether a content lambda of at most :data:`LAYOUT_LINES` lines holds a ``Text`` call."""
+    first, last = source.tokens[brace], source.tokens[source.partner[brace]]
+    if last.line - first.line > LAYOUT_LINES:
+        return False
+    return any(
+        source.text(call) in _TEXTS
+        and source.text(call + 1) == "("
+        and not _is_glyph_text(source, call)
+        for call in range(brace + 1, source.partner[brace])
+        if source.is_name(call)
+    )
 
-    Only a literal (``48.dp``, ``40.dp + 8.dp``) is read as fixed: a height held in a
+
+def _is_glyph_text(source: Source, call: int) -> bool:
+    text = _text_argument(source.arguments(call + 1))
+    return text is not None and source.is_glyph(text.start, text.end)
+
+
+def _fixed_height(
+    source: Source,
+    arguments: list[Argument],
+    metrics: tuple[re.Pattern[str], ...],
+    *,
+    container: bool,
+) -> tuple[int, str, str, bool] | None:
+    """The first modifier that fixes the height: its name, call, value, and whether by metric.
+
+    A dp literal (``48.dp``, ``40.dp + 8.dp``) is fixed, and so is a height whose code matches
+    one of the ``fixed-metrics`` patterns. Any other height: a height held in a
     variable, read from a resource (a ``sp`` dimension scales with the font) or derived from
     the text (``with(LocalDensity.current) { 20.sp.toDp() }``) is not reported. A layout's
     square ``size(…)`` is an avatar, an icon or a badge, sized on purpose; only a size with
@@ -352,12 +402,18 @@ def _fixed_height(
             if link.paren is None or name not in _HEIGHT_SETTERS:
                 continue
             height = _height_argument(name, source.arguments(link.paren), container=container)
-            if height is None or not _is_dp_literal(source, height):
+            if height is None:
                 continue
-            if container and not _within_limit(source, height):
+            literal = _is_dp_literal(source, height)
+            by_metric = not literal and any(
+                pattern.search(source.code(height.start, height.end)) for pattern in metrics
+            )
+            if not literal and not by_metric:
+                continue
+            if literal and container and not _within_limit(source, height):
                 continue
             call = source.excerpt(link.name, source.partner[link.paren] + 1)
-            return link.name, call, source.excerpt(height.start, height.end)
+            return link.name, call, source.excerpt(height.start, height.end), by_metric
     return None
 
 
@@ -403,7 +459,7 @@ def _within_limit(source: Source, value: Argument) -> bool:
 # ----------------------------------------------------------------------------- A003
 
 
-def _erased_actions(source: Source) -> Iterator[Finding]:
+def _erased_actions(source: Source, composables: frozenset[str]) -> Iterator[Finding]:
     for index, token in enumerate(source.tokens):
         if (
             token.text != "clearAndSetSemantics"
@@ -419,12 +475,12 @@ def _erased_actions(source: Source) -> Iterator[Finding]:
         # decorative. A block that re-declares an action keeps it.
         if not inside or inside & (SEMANTIC_ACTIONS | HIDING):
             continue
-        finding = _erasure(source, index)
+        finding = _erasure(source, index, composables)
         if finding is not None:
             yield finding
 
 
-def _erasure(source: Source, index: int) -> Finding | None:
+def _erasure(source: Source, index: int, composables: frozenset[str]) -> Finding | None:
     """The action a ``clearAndSetSemantics`` at ``index`` erases, as a finding, if any."""
     root = source.chain_root(index - 1)
     links = source.chain_after(source.expression_end(root))
@@ -452,10 +508,12 @@ def _erasure(source: Source, index: int) -> Finding | None:
         )
     if any(source.text(link.name) in INTERACTIVE_MODIFIERS for link in links[:position]):
         return None  # the node keeps its own action, which is what a screen reader activates
-    return _erased_through_call(source, index, root, source.link_end(links[-1]))
+    return _erased_through_call(source, index, root, source.link_end(links[-1]), composables)
 
 
-def _erased_through_call(source: Source, index: int, root: int, end: int) -> Finding | None:
+def _erased_through_call(
+    source: Source, index: int, root: int, end: int, composables: frozenset[str]
+) -> Finding | None:
     """The action erased on the composable a modifier chain from ``root`` to ``end`` is given."""
     paren = source.enclosing_call(root)
     if paren is None:
@@ -465,7 +523,7 @@ def _erased_through_call(source: Source, index: int, root: int, end: int) -> Fin
         return None  # the chain is part of a larger expression: what it ends up on is unknown
     callee = paren - 1
     name = source.text(callee)
-    if _is_interactive_call(source, callee):
+    if _is_interactive_call(source, callee, composables):
         return source.finding(
             "A003",
             f"clearAndSetSemantics erases the action of {name}: screen readers can focus it "
@@ -481,7 +539,7 @@ def _erased_through_call(source: Source, index: int, root: int, end: int) -> Fin
             inner
             for start, stop in regions
             for inner in range(start, stop)
-            if _is_action(source, inner)
+            if _is_action(source, inner, composables)
         ),
         None,
     )
@@ -489,15 +547,15 @@ def _erased_through_call(source: Source, index: int, root: int, end: int) -> Fin
         return None
     return source.finding(
         "A003",
-        f"clearAndSetSemantics erases the action of {_describe(source, marker)} inside "
-        f"{name}: screen readers cannot reach it; "
+        f"clearAndSetSemantics erases the action of {_describe(source, marker, composables)} "
+        f"inside {name}: screen readers cannot reach it; "
         "re-declare it (onClick(…), customActions) in the block, or use "
         "semantics(mergeDescendants = true)",
         index,
     )
 
 
-def _is_interactive_call(source: Source, callee: int) -> bool:
+def _is_interactive_call(source: Source, callee: int, composables: frozenset[str]) -> bool:
     """Whether a call is an action: an interactive composable, or one handed an action."""
     arguments = source.arguments(callee + 1)
     for argument in arguments:
@@ -505,12 +563,12 @@ def _is_interactive_call(source: Source, callee: int) -> bool:
         if value in _NO_ACTION and (argument.label is None or argument.label in ACTION_PARAMETERS):
             # `Switch(checked, onCheckedChange = null)`: a toggle that its parent operates.
             return False
-    if source.text(callee) in INTERACTIVE_COMPOSABLES:
+    if source.text(callee) in composables:
         return True
     return any(argument.label in ACTION_PARAMETERS for argument in arguments)
 
 
-def _is_action(source: Source, index: int) -> bool:
+def _is_action(source: Source, index: int, composables: frozenset[str]) -> bool:
     """Whether the token at ``index`` starts an interactive element.
 
     An interactive composable that is given an action, an interactive modifier, or an
@@ -520,8 +578,8 @@ def _is_action(source: Source, index: int) -> bool:
     after = source.text(index + 1)
     if token.kind is not Kind.NAME:
         return False
-    if token.text in INTERACTIVE_COMPOSABLES and after in ("(", "{"):
-        return after == "{" or _is_interactive_call(source, index)
+    if token.text in composables and after in ("(", "{"):
+        return after == "{" or _is_interactive_call(source, index, composables)
     if token.text in INTERACTIVE_MODIFIERS:
         return source.text(index - 1) in _DOTS
     return (
@@ -532,12 +590,12 @@ def _is_action(source: Source, index: int) -> bool:
     )
 
 
-def _describe(source: Source, marker: int) -> str:
+def _describe(source: Source, marker: int, composables: frozenset[str]) -> str:
     """How a message names an interactive element: ``.clickable``, ``Switch``, ``Row(onClick)``."""
     name = source.text(marker)
     if name in INTERACTIVE_MODIFIERS:
         return f".{name}"
-    if name in INTERACTIVE_COMPOSABLES:
+    if name in composables:
         return name
     paren = source.enclosing_call(marker)
     if paren is None:

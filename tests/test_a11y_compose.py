@@ -427,7 +427,9 @@ def hero(code: str) -> list[str]:
     source = Source("Main.kt", tokenize(code, "kotlin"), "kotlin")
     return [
         f"{finding.location.line}:{finding.location.column} {finding.message}"
-        for finding in compose.check(source, (), (re.compile(r"Type\.displayAmount\b"),))
+        for finding in compose.check(
+            source, (), compose.Options(hero=(re.compile(r"Type\.displayAmount\b"),))
+        )
         if finding.rule == "A001"
     ]
 
@@ -507,7 +509,11 @@ def overlays(code: str) -> list[str]:
     """The A007 findings of a snippet, configured with the marker ``CaptionedTitle``."""
     source = Source("Main.kt", tokenize(code, "kotlin"), "kotlin")
     overlay = config.TitleOverlay(markers=("CaptionedTitle",), container="HeaderBar")
-    return [f.message for f in compose.check(source, (), (), overlay) if f.rule == "A007"]
+    return [
+        f.message
+        for f in compose.check(source, (), compose.Options(overlay=overlay))
+        if f.rule == "A007"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -535,3 +541,52 @@ def test_a_marker_aligned_in_its_parent_is_refused(code: str) -> None:
 )
 def test_a_marker_that_is_not_aligned_is_admitted(code: str) -> None:
     assert overlays(code) == []
+
+
+# ------------------------------------------------------------- the options of a project
+
+
+def configured(code: str, **options: object) -> list[str]:
+    """The ``line:column rule`` of each finding, with ``compose.Options`` built from ``options``."""
+    source = Source("Main.kt", tokenize(code, "kotlin"), "kotlin")
+    return [
+        f"{finding.location.line}:{finding.location.column} {finding.rule}"
+        for finding in compose.check(source, (), compose.Options(**options))  # type: ignore[arg-type]
+    ]
+
+
+def test_a_text_in_an_amount_style_is_numeric() -> None:
+    code = "Text(label, style = Type.bodyAmount, maxLines = 1)"
+    assert configured(code) == []
+    assert configured(code, style=(re.compile(r"Type\.\w*Amount"),)) == ["1:1 A001"]
+
+
+def test_a_text_in_another_style_is_not_numeric() -> None:
+    code = "Text(label, style = Type.body, maxLines = 1)"
+    assert configured(code, style=(re.compile(r"Type\.\w*Amount"),)) == []
+
+
+def test_a_project_composable_that_is_an_action_is_erased_by_clear_and_set_semantics() -> None:
+    code = """
+Box(modifier = Modifier.clearAndSetSemantics { contentDescription = a11y }) {
+    ActionButton(card = card) { open() }
+}
+"""
+    assert configured(code) == []
+    assert configured(code, actions=frozenset(("ActionButton",))) == ["2:25 A003"]
+
+
+def test_a_height_read_from_a_configured_metric_is_fixed() -> None:
+    code = """
+Row(modifier = Modifier.height(t.fontDisplay.value.dp * 2.2f)) {
+    items.forEach { item -> Column { Text(item.label) } }
+}
+"""
+    assert configured(code) == []
+    assert configured(code, metrics=(re.compile(r"\bt\.\w+"),)) == ["2:25 A002"]
+
+
+def test_a_metric_height_over_a_screen_sized_layout_is_admitted() -> None:
+    body = "\n".join("    Spacer(Modifier.size(1.dp))" for _ in range(45))
+    code = f"Column(modifier = Modifier.height(t.page)) {{\n    Text(title)\n{body}\n}}"
+    assert configured(code, metrics=(re.compile(r"\bt\.\w+"),)) == []

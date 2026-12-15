@@ -307,7 +307,9 @@ I402 = "warn"
 | `[a11y]` | `compose`, `swiftui` | Directories or files of Compose and SwiftUI code | `[]` |
 | | `numeric-text` | Regular expressions of the calls that produce numeric text (A001) | `[]` |
 | | `numeric-hero` | Regular expressions that mark a Compose hero amount, searched in the whole call: it must shrink with `autoSize` before it ends with an ellipsis (A001) | `[]` |
-| | `fixed-metrics` | Regular expressions of SwiftUI values that never scale, such as density tokens (A005) | `[]` |
+| | `numeric-style` | Regular expressions of the text styles of amounts, searched in the `style` of a Compose text (A001) | `[]` |
+| | `interactive-composables` | Names of the project's composables that are actions given as a trailing lambda (A003) | `[]` |
+| | `fixed-metrics` | Regular expressions of values that never scale, such as density tokens: a SwiftUI width (A005) or a Compose height (A002) | `[]` |
 | | `title-overlay` | `{ markers, container }`: the views that mark a header title, and the view that lays a header out (A007) | none |
 | `[rules]` | | Severity by rule: `"error"`, `"warn"` (reported as a warning) or `"off"` | the rule's default |
 
