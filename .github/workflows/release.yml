@@ -2,13 +2,14 @@
 # matrix of ci and the Action on every OS; then one build, uploaded to TestPyPI and, for a final
 # version only, to PyPI, by trusted publishing (no token) with PEP 740 attestations; then the
 # Homebrew formula: pushed to bakissalabs/homebrew-tap for a final version, kept as an artifact
-# of the run for a pre-release, which only TestPyPI serves.
+# of the run for a pre-release, which only TestPyPI serves; last the GitHub release, with the
+# notes of CHANGELOG.md, and for a final version the moving major tag (v1) set on it.
 name: release
 
 on:
   push:
-    # Version tags only: the moving major tag (v1) points users of the Action at the latest
-    # release and publishes nothing.
+    # Version tags only: the moving major tag (v1), which the github job sets, points users of
+    # the Action at the latest release and publishes nothing.
     tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
 
 permissions: {}
@@ -68,6 +69,12 @@ jobs:
           fi
           echo "version=$version" >>"$GITHUB_OUTPUT"
           echo "prerelease=$prerelease" >>"$GITHUB_OUTPUT"
+      - name: The changelog has notes for this version
+        # Checked before anything is published: the github job reads them after PyPI, which
+        # cannot take an upload back, and a re-run reads the same tagged CHANGELOG.md.
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: python tools/release_notes.py CHANGELOG.md "$VERSION" >/dev/null
       - name: Build the sdist and the wheel of the tagged version
         id: build
         env:
@@ -176,3 +183,70 @@ jobs:
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "i18n-gates $VERSION"
           git push origin HEAD:main
+
+  github:
+    needs: [build, testpypi, pypi]
+    # Published once the package is on its index, so that the release never announces a
+    # version that pip cannot install.
+    if: >-
+      !cancelled() && needs.testpypi.result == 'success'
+      && (needs.pypi.result == 'success'
+      || needs.pypi.result == 'skipped' && needs.build.outputs.prerelease == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One at a time across every tag: two runs reading the tags side by side could each see
+    # itself as the newest and move Latest and the major tag back.
+    concurrency:
+      group: release-github
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.build.outputs.version }}
+      PRERELEASE: ${{ needs.build.outputs.prerelease }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every tag, to tell whether this version is the newest one.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Write the notes from the changelog
+        run: python3 tools/release_notes.py CHANGELOG.md "$VERSION" >"$RUNNER_TEMP/notes.md"
+      - name: Publish the GitHub release
+        run: |
+          # A patch of an older line (1.0.2 after 1.1.0) must not take Latest from the newest.
+          newest=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)
+          latest=false
+          if [[ $PRERELEASE == false && $newest == "$TAG" ]]; then
+            latest=true
+          fi
+          flags=(--title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" "--latest=$latest" "--prerelease=$PRERELEASE")
+          # A re-run of the workflow finds the release already there and updates it.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" "${flags[@]}"
+          else
+            gh release create "$TAG" --verify-tag "${flags[@]}"
+          fi
+      - name: Set the major tag on this version
+        if: needs.build.outputs.prerelease == 'false'
+        run: |
+          major="v${VERSION%%.*}"
+          newest=$(git tag --list "$major.*" | grep -E "^$major\.[0-9]+\.[0-9]+$" | sort -V | tail -n1)
+          if [[ $newest != "$TAG" ]]; then
+            echo "$newest is newer than $TAG: $major stays on it."
+            exit 0
+          fi
+          commit=$(git rev-parse "$TAG^{commit}")
+          # An annotated tag, like the version tags, created and moved through the API: the
+          # checkout keeps no credentials.
+          object=$(gh api "repos/$GH_REPO/git/tags" -f tag="$major" -f message="$major" \
+            -f object="$commit" -f type=commit --jq .sha)
+          if gh api "repos/$GH_REPO/git/ref/tags/$major" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$major" -f sha="$object" -F force=true >/dev/null
+          else
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$major" -f sha="$object" >/dev/null
+          fi
+          echo "$major now points at $TAG ($commit)."
