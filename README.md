@@ -41,11 +41,12 @@ who reviewed the change:
 
 ## Getting started
 
-Add a configuration (`i18n-gates init` writes one for you, see below), then run it in CI.
+```bash
+uvx i18n-gates init    # detect the catalogs, write i18n-gates.toml, run a first check
+```
 
-**GitHub Actions.** The Action runs with the runner's own Python (3.11 or later, as on the
-`-latest` runners; elsewhere, run `actions/setup-python` first) and downloads nothing. It
-annotates the pull request and lists the findings in the job summary.
+It needs Python 3.11 or later, and nothing else. Then run it on every pull request; the Action
+annotates it and lists the findings in the job summary:
 
 ```yaml
 # .github/workflows/i18n.yml
@@ -61,64 +62,12 @@ jobs:
       - uses: bakissalabs/i18n-gates@v1
 ```
 
-Its inputs, all optional: `config`, `gates`, `baseline`, `format` (default `github`),
-`strict`, `preview`, `sarif-file` and `working-directory`; its outputs: `exit-code`, `errors`,
-`warnings` and `sarif-file`. To send the findings to code scanning as well:
+- [Getting started](https://github.com/bakissalabs/i18n-gates/blob/main/docs/getting-started.md): code scanning, other CIs, pinned versions, pre-commit
+  and a baseline for an existing project.
+- [Configuration](https://github.com/bakissalabs/i18n-gates/blob/main/docs/configuration.md): every key of `i18n-gates.toml`, with an example.
+- [Commands](https://github.com/bakissalabs/i18n-gates/blob/main/docs/commands.md): options, report formats and exit codes.
 
-```yaml
-# .github/workflows/i18n.yml
-name: i18n
-on: [pull_request]
-jobs:
-  i18n-gates:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
-    steps:
-      - uses: actions/checkout@v7
-      - id: i18n
-        uses: bakissalabs/i18n-gates@v1
-        with:
-          sarif-file: i18n-gates.sarif
-      - if: ${{ !cancelled() && steps.i18n.outputs.sarif-file }}
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: ${{ steps.i18n.outputs.sarif-file }}
-          category: i18n-gates
-```
-
-**Anywhere else.** It needs Python 3.11 or later, and nothing else.
-
-```bash
-uvx i18n-gates init          # detect the catalogs, write i18n-gates.toml, run a first check
-uvx i18n-gates@1.0.0 check   # or: pipx install i18n-gates, brew install bakissalabs/tap/i18n-gates
-```
-
-`init` recognizes String Catalogs, Android `res/values*/strings.xml`, `messages/*.json`,
-`locales/*/translation.json`, gettext catalogs and Flutter projects (it reads `l10n.yaml`).
-
-**Pin the version in CI**: `i18n-gates@1.0.0` with uvx, a full commit SHA for the Action
-(`uses: bakissalabs/i18n-gates@<sha> # v1.0.0`). A minor release may ship a newer CLDR, which
-can require a plural form that passed before; you then upgrade on purpose.
-
-**pre-commit.** The hook runs on the whole project when a catalog, the configuration, or a Go,
-Swift, Kotlin, TypeScript, JavaScript or Dart file changes.
-
-```yaml
-repos:
-  - repo: https://github.com/bakissalabs/i18n-gates
-    rev: v1.0.0
-    hooks:
-      - id: i18n-gates
-```
-
-**An existing project.** `i18n-gates baseline` records the current findings in
-`i18n-gates.baseline.json`; from then on `check` fails on new findings only, and tells you how
-many recorded ones are fixed. A file that cannot be read (G001) or an input that matches
-nothing (G002) is never recorded: it always fails. Expect I201 on French, Spanish, Italian and
-Portuguese catalogs written with `one` and `other` only: add their `many` form, or set the
-categories you choose with `[i18n] plurals`.
+The same documentation reads on [bakissa.com](https://bakissa.com/kits/i18n-gates/docs).
 
 ### The example app
 
@@ -145,20 +94,6 @@ examples/web/messages/pl.json:8:15  error  I201  "transactions.count": plural {c
 Found 12 errors and 0 warnings.
 ```
 <!-- /examples-output -->
-
-### Commands
-
-| Command | What it does |
-|---|---|
-| `i18n-gates check` | Runs the gates; the default command. `--gate i18n,constants` runs some of them, `--config PATH` reads another file, `--strict` fails on warnings too, `--preview` enables the preview rules, `--fix` applies the safe fixes (I301), `--no-baseline` reports every finding |
-| `--format` | `text` (default), `github` (pull request annotations), `sarif` (code scanning), `gitlab` (Code Quality), `junit` (Bitrise, Jenkins, CircleCI, Azure DevOps) or `json` |
-| `i18n-gates init` | Detects the catalogs, writes a commented `i18n-gates.toml`, runs `check`; `--force` overwrites |
-| `i18n-gates baseline` | Records the current findings, so that `check` fails on new ones only |
-| `i18n-gates explain I201` | Prints the page of a rule, offline |
-| `i18n-gates plurals pl` | Prints the CLDR plural categories of a locale, with sample numbers |
-
-Exit codes: 0 no error (warnings pass, unless `--strict`), 1 at least one error, 2 a
-configuration or usage error, 3 an internal error (with the version and where to report it).
 
 ## Formats
 
@@ -229,93 +164,6 @@ to suspend it.
 A preview rule runs with `--preview`, or when `[rules]` names it. `--strict` makes warnings
 fail too. `[rules]`, `ignore` and `explain` accept the ID or the slug. A rule ID is never
 reused; new rules take the next number of their family.
-
-## Configuration
-
-`i18n-gates.toml`, at the root of the repository (or anywhere with `--config`). An unknown key
-is an error, with a suggestion. The JSON Schema is
-[`schema/i18n-gates.schema.json`](https://github.com/bakissalabs/i18n-gates/blob/main/schema/i18n-gates.schema.json).
-
-```toml
-version = 1
-
-[i18n]
-source-locale = "en-US"
-brand-names = ["Acme"]
-
-[[i18n.surfaces]]
-name = "ios"
-format = "xcstrings"
-files = "ios/Acme/Localizable.xcstrings"
-
-[[i18n.surfaces]]
-name = "android"
-format = "android-strings"
-files = "android/app/src/main/res/values{android}/strings.xml"
-# The locales the app serves, read from its code instead of copied here.
-locales = { from = "android/app/src/main/java/com/acme/SupportedLocales.kt", pattern = '"([a-z]{2}-[A-Z]{2})"' }
-
-[[i18n.surfaces]]
-name = "backend"
-format = "json"
-placeholders = "go-template"
-files = "backend/i18n/{locale}.json"
-
-[[i18n.surfaces]]
-name = "web"
-format = "json"
-placeholders = "icu"
-files = "web/messages/{locale}.json"
-partial = [{ keys = "legal.*", locales = ["en-US", "fr-FR"] }]
-ignore = [{ rule = "I002", keys = "debug.*", reason = "debug strings are English-only" }]
-
-[[constants.sets]]
-name = "error-codes"
-sources = [
-  { name = "go", files = "backend/internal/apperr/*.go" },
-  { name = "swift", files = "ios/Acme/Core/ServerError.swift" },
-  { name = "kotlin", files = "android/app/src/main/java/com/acme/ServerError.kt" },
-]
-
-[a11y]
-compose = "android/app/src/main/java"
-swiftui = "ios/Acme"
-numeric-text = ['formatMoney\(', 'formatPrice\(']
-
-[rules]
-I402 = "warn"
-```
-
-| Section | Key | Meaning | Default |
-|---|---|---|---|
-| | `version` | The configuration format: `1` | required |
-| `[i18n]` | `source-locale` | The locale every other locale is compared with | required, unless each surface sets its own |
-| | `brand-names` | Names written identically in every language (I302) | `[]` |
-| | `brand-apostrophe` | `"forbid"` also reports a suffix after an apostrophe (`Acme'yı`) (I302) | `"allow"` |
-| | `same-locales` | Every surface serves the same locales (I005) | `false` |
-| | `plurals` | Categories to require per language instead of CLDR's (I201), or for a locale CLDR does not know (I203) | `{}` |
-| | `length-ratio`, `length-ratio-min-length` | The longest translation, as a multiple of its source, and the source length under which it does not apply (I401) | `1.6`, `12` |
-| | `untranslated-allow` | Values allowed to stay identical to the source (I402) | `[]` |
-| | `ignore` | Rules suspended for some keys or locales: `{ rule, keys, locales, reason }`; also accepted in a surface | `[]` |
-| `[[i18n.surfaces]]` | `name`, `format`, `files` | A set of catalogs. `files` takes `*`, `**`, `{locale}`, or `{android}` for a resource folder qualifier | required |
-| | `placeholders` | The placeholder syntax, when it is not the format's own | the format's |
-| | `source-locale` | The source locale of this surface | `[i18n]`'s |
-| | `locales` | The locales served: a list, or `{ from, pattern }` to read them from code | the catalogs found |
-| | `partial` | Keys only some locales translate, all or none: `{ keys, locales }` (I006) | `[]` |
-| `[[constants.sets]]` | `name`, `sources` | Values to compare: each source is `{ name, files }`, with `language` or `pattern` when the extension does not tell | required |
-| | `expected` | The values every source must declare; without it, every source declares the same set | none |
-| `[a11y]` | `compose`, `swiftui` | Directories or files of Compose and SwiftUI code | `[]` |
-| | `numeric-text` | Regular expressions of the calls that produce numeric text (A001) | `[]` |
-| | `numeric-hero` | Regular expressions that mark a Compose hero amount, searched in the whole call: it must shrink with `autoSize` before it ends with an ellipsis (A001) | `[]` |
-| | `numeric-style` | Regular expressions of the text styles of amounts, searched in the `style` of a Compose text (A001) | `[]` |
-| | `interactive-composables` | Names of the project's composables that are actions given as a trailing lambda (A003) | `[]` |
-| | `fixed-metrics` | Regular expressions of values that never scale, such as density tokens: a SwiftUI width (A005) or a Compose height (A002) | `[]` |
-| | `title-overlay` | `{ markers, container }`: the views that mark a header title, and the view that lays a header out (A007) | none |
-| `[rules]` | | Severity by rule: `"error"`, `"warn"` (reported as a warning) or `"off"` | the rule's default |
-
-In Kotlin and Swift, an a11y finding is suspended on its line, or alone on the line above,
-with a reason: `// i18n-gates: ignore A003 -- decorative chart`. A suppression without a
-reason suspends nothing.
 
 ## Compared with other tools
 

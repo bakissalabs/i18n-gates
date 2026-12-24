@@ -8,6 +8,14 @@ a minor version, since it may require a plural category that passed before.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-24
+
+### Changed
+
+- The documentation has its own pages, `docs/getting-started.md`, `docs/configuration.md` and
+  `docs/commands.md`, also read on
+  [bakissa.com](https://bakissa.com/kits/i18n-gates/docs); the README keeps the essentials.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added
@@ -66,7 +74,8 @@ The first release.
   `Save 50% on %1$s`: Java reads `% o` as an octal conversion with the space flag and throws
   at runtime. A fix is planned for the next patch release.
 
-[Unreleased]: https://github.com/bakissalabs/i18n-gates/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/bakissalabs/i18n-gates/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/bakissalabs/i18n-gates/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/bakissalabs/i18n-gates/releases/tag/v1.0.0
