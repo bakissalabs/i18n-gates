@@ -70,7 +70,7 @@ jobs:
 ## Any other CI
 
 ```bash
-uvx i18n-gates@1.1.1 check
+uvx i18n-gates@1.1.2 check
 ```
 
 `--format` prints what the CI displays: `gitlab` for GitLab Code Quality, `junit` for Bitrise,
@@ -78,8 +78,8 @@ Jenkins, CircleCI and Azure DevOps, `sarif` for code scanning.
 
 ## Pin the version
 
-In CI, use `i18n-gates@1.1.1` with uvx, a full commit SHA for the Action (`uses:
-bakissalabs/i18n-gates@<sha> # v1.1.1`). A minor release may ship a newer CLDR, which can
+In CI, use `i18n-gates@1.1.2` with uvx, a full commit SHA for the Action (`uses:
+bakissalabs/i18n-gates@<sha> # v1.1.2`). A minor release may ship a newer CLDR, which can
 require a plural form that passed before; you then upgrade on purpose.
 
 ## pre-commit
@@ -90,7 +90,7 @@ TypeScript, JavaScript or Dart file changes.
 ```yaml
 repos:
   - repo: https://github.com/bakissalabs/i18n-gates
-    rev: v1.1.1
+    rev: v1.1.2
     hooks:
       - id: i18n-gates
 ```

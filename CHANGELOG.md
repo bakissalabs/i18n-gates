@@ -8,6 +8,12 @@ a minor version, since it may require a plural category that passed before.
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-24
+
+### Fixed
+
+- `docs/configuration.md` was empty in 1.1.1; it describes every key again.
+
 ## [1.1.1] - 2026-12-24
 
 ### Changed
@@ -74,7 +80,8 @@ The first release.
   `Save 50% on %1$s`: Java reads `% o` as an octal conversion with the space flag and throws
   at runtime. A fix is planned for the next patch release.
 
-[Unreleased]: https://github.com/bakissalabs/i18n-gates/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/bakissalabs/i18n-gates/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/bakissalabs/i18n-gates/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/bakissalabs/i18n-gates/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/bakissalabs/i18n-gates/compare/v1.0.0...v1.0.1
